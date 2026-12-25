@@ -21,7 +21,6 @@ enable_anonymous_sign_ins = false
 minimum_password_length = 8
 
 [auth.email]
-enable_signup = true
 # Geliştirmede kapalı; yayından önce e-posta servisiyle birlikte açılacak.
 enable_confirmations = false
 

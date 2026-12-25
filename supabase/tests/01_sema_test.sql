@@ -47,7 +47,7 @@ select results_eq(
           then has_any_column_privilege(r.rol, c.oid, y.yetki)
         else has_table_privilege(r.rol, c.oid, y.yetki)
       end
-    order by 1, 2 collate "C", 3$$,
+    order by 1, (n.nspname || '.' || c.relname) collate "C", 3$$,
   $$values
     ('authenticated', 'public.household_members', 'SELECT'),
     ('authenticated', 'public.households', 'SELECT'),
