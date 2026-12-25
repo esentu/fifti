@@ -5,6 +5,7 @@ Bu listedeki her ücretli ya da hukuki adım kurucuların onayıyla yapılır.
 ## Hukuk ve gizlilik
 - [ ] KVKK aydınlatma metni
 - [ ] Gizlilik politikası (web'de erişilebilir bir sayfa)
+- [ ] İki metinde de yazıyor: yanlış davet kodu denemelerini sınırlamak için IP adresi en fazla yaklaşık 1 gün saklanır; canlıda silindiği kontrol edildi
 - [ ] Kullanım koşulları
 - [ ] Uygulama içinden hesap ve veri silme (App Store ve Google Play şartı)
 - [ ] App Store gizlilik etiketleri ve Google Play veri güvenliği formu
