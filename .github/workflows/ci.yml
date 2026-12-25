@@ -8,10 +8,12 @@ on:
 permissions:
   contents: read
 
-# Aynı PR'a ya da dala yeni commit gelince eski çalışma iptal edilir.
+# Aynı PR'a yeni commit gelince eski çalışma iptal edilir. main'de her commit
+# kendi grubundadır; GitHub aynı grupta bekleyen çalışmayı da iptal ettiği için
+# art arda merge'lerde her commit'in sonucu ancak böyle görünür.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   kontroller:
