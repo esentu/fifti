@@ -1,0 +1,29 @@
+export const spacing = {
+  xs: 4,
+  sm: 8,
+  md: 16,
+  lg: 24,
+  xl: 32,
+  xxl: 48,
+} as const;
+
+export const radius = {
+  /** Metin alanı ve bilgi kutusu */
+  md: 12,
+  /** Kart */
+  lg: 20,
+  /** Düğme */
+  pill: 999,
+} as const;
+
+export const size = {
+  /** Dokunulan her öğenin en küçük genişliği ve yüksekliği */
+  touchTarget: 44,
+  /** Düğme ve metin alanının en küçük yüksekliği; yazı büyürse öğe de büyür */
+  control: 52,
+  /** Tablet ve yatay ekranda içeriğin en büyük genişliği */
+  contentMaxWidth: 480,
+  outline: 1,
+  /** Odaktaki, seçili ya da hatalı öğenin kenarlığı */
+  outlineStrong: 2,
+} as const;
