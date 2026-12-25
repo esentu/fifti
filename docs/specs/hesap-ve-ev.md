@@ -4,7 +4,7 @@ Kaynak: `docs/plan.md`, `docs/decisions.md`. İş: #1, #12. Bu spec'i kullanan i
 
 **Hedef:** İki kişi kendi telefonunda hesap açar, biri ev kurar, diğeri davet koduyla katılır ve ikisi de aynı evi görür.
 
-Kriter numaraları (ör. `H4.2`) issue, PR ve testlerde kullanılır. Kriterler kurucu kararlarına dayanır. `(öneri, S-n)` işaretli kısımlar karar değildir; "Açık sorular" tablosunda kurucu cevabını bekler.
+Kriter numaraları (ör. `H4.2`) issue, PR ve testlerde kullanılır. Kurucu kararları "Verilen kararlar" tablosundadır; öbür ayrıntılar bu kararlardan türetilmiştir.
 
 ## Akış
 1. Oturum yok → giriş ya da kayıt.
@@ -20,7 +20,7 @@ Yeni bir kullanıcı olarak e-posta ve şifreyle hesap açmak istiyorum ki evimi
 - **H1.2** E-posta biçimi geçersizse ya da zorunlu bir alan boşsa istek gönderilmez, hata ilgili alanın altında görünür.
 - **H1.3** Şifre en az 8 karakterdir; harf ya da rakam şartı yoktur. Daha kısaysa hesap açılmaz. Kural ekranda yazar.
 - **H1.4** Kayıtlı bir e-postayla ikinci hesap açılmaz; E1 mesajı ve giriş ekranına geçiş görünür. Yalnızca e-posta doğrulaması kapalıyken geçerlidir (bkz. Sonraya kalanlar).
-- **H1.5** Kayıtta ad zorunludur ve en fazla 20 karakterdir. Üyeler ev ekranında adlarıyla görünür; e-posta diğer üyeye gösterilmez.
+- **H1.5** Kayıtta ad zorunludur ve en fazla 20 karakterdir; yalnızca boşluktan oluşan ad kabul edilmez. Ad yoksa ya da geçersizse sunucu da hesabı açmaz. Üyeler ev ekranında adlarıyla görünür; e-posta diğer üyeye gösterilmez.
 
 ### H2. Giriş
 Hesabı olan bir kullanıcı olarak giriş yapmak istiyorum ki evime ulaşayım.
@@ -68,22 +68,24 @@ Evi olmayan bir kullanıcı olarak aldığım kodla eve katılmak istiyorum ki a
 - **H6.4** Evi kuran kişi, ev ekranını yeniden açınca ya da aşağı çekip yenileyince ikinci üyeyi görür. Açık ekran kendiliğinden güncellenmez.
 - **H6.5** Aynı kodla aynı anda iki kişi katılmaya çalışırsa yalnızca biri katılır, diğeri E5 görür. Evde hiçbir durumda 3 üye olmaz.
 - **H6.6** Zaten evi olan kullanıcının katılma isteğini sunucu reddeder (E6); mevcut üyeliği değişmez.
-- **H6.7** Yanlış kod denemesi sunucuda 15 dakikada 5 ile sınırlanır; sınır hem hesap hem IP başına sayılır. Sınırdayken E7 görünür ve doğru kod da kabul edilmez. Yanlış deneme olarak E3, E4 ve E5 sayılır (öneri, S-1).
+- **H6.7** Yanlış kod denemesi sunucuda 15 dakikada 5 ile sınırlanır; sınır hem hesap hem IP başına sayılır. Sınırdayken E7 görünür ve doğru kod da kabul edilmez. Yanlış deneme olarak E3, E4 ve E5 sayılır.
 - **H6.8** Katılmadan önce, kodu yazan kişiye evin adı ya da üyeleri gösterilmez.
 
 ### H7. Ev silme
 Evde tek üye olan bir kullanıcı olarak evimi silmek istiyorum ki yanlışlıkla kurduğum evden çıkıp başka bir eve katılabileyim ya da yeniden kurabileyim.
 
+Karar, tek üyeli evin silinebilmesi, silmenin geri alınamaması, yinelenen silme, iki üyeli evde seçeneğin görünmemesi ve silinen evin kodudur. Vazgeçme, aynı anda gelen istekler ve E10 product'ın bu karardan türettiği ayrıntılardır.
+
 - **H7.1** Evde tek üye olan kişi ev ekranından evini silebilir. Evde iki üye varken silme seçeneği görünmez.
 - **H7.2** Silmeden önce onay istenir. Vazgeçilirse ev, üyelik ve kod değişmez.
-- **H7.3** Silme tamamlanınca akışın 2. adımı görünür; kişi yeni ev kurabilir ya da kodla katılabilir. Silinen ev yeniden girişte de görünmez. Silme geri alınamaz ve onay adımı bunu söyler (öneri, S-3).
+- **H7.3** Silme tamamlanınca akışın 2. adımı görünür; kişi yeni ev kurabilir ya da kodla katılabilir. Silinen ev yeniden girişte de görünmez. Silme geri alınamaz ve onay adımı bunu söyler.
 - **H7.4** Silinen evin davet kodu o anda geçersiz olur; kodu yazan kişi E3 görür.
 - **H7.5** Silme ve katılma isteği aynı anda gelirse yalnızca biri başarılı olur:
   - Önce silme işlenirse ev silinir; katılmak isteyen E3 görür ve evi olmaz.
   - Önce katılma işlenirse ev iki üyeyle kalır; silme reddedilir (E10) ve silmek isteyen kişi ev ekranında iki üyeyi görür.
   - Hiçbir durumda silinmiş eve üyelik ya da üyesiz ev kalmaz.
-- **H7.6** Evde iki üye varsa silme isteğini sunucu reddeder (E10); ev ve üyelikler değişmez. Üye olmayan kişinin silme isteğini de sunucu reddeder. İkisi de uygulama arayüzü atlanarak test edilir.
-- **H7.7** Silmenin yanıtı kaybolur ve istek yinelenirse kişi hata görmeden akışın 2. adımına gider (öneri, S-4).
+- **H7.6** Evde iki üye varsa silme isteğini sunucu reddeder (E10); ev ve üyelikler değişmez. Var olan bir evin üyesi olmayan kişinin silme isteğini de sunucu reddeder. İkisi de uygulama arayüzü atlanarak test edilir. Ev zaten silinmişse H7.7 geçerlidir.
+- **H7.7** Silmenin yanıtı kaybolur ve istek yinelenirse kişi hata görmeden akışın 2. adımına gider. Silme isteği belirli bir evi hedefler; geç gelen bir yineleme, kişinin bu arada kurduğu ya da katıldığı evi silmez ve kişi o evin ekranında kalır.
 
 ## Hata durumları
 Metinler anlamı belirler; son yazımı designer #4'te TR ve EN olarak kesinleştirir.
@@ -105,7 +107,7 @@ Metinler anlamı belirler; son yazımı designer #4'te TR ve EN olarak kesinleş
 - **E.2** Hata sonrasında formdaki bilgiler korunur (şifre alanı hariç olabilir) ve teknik hata metni gösterilmez.
 - **E.3** Bağlantı yokken uygulama açılırsa oturum kapanmaz; E8 ve yeniden deneme seçeneği görünür.
 - **E.4** Yanıt gelmeden bağlantı koparsa yeniden deneme çift kayıt oluşturmaz; işlem sunucuda tamamlandıysa yinelenen kurma ya da katılma isteğinde kullanıcı hata görmeden kendi ev ekranına gider. Katılan kişi kendi evi için E5 görmez.
-- **E.5** Katılmada birden çok hata aynı anda geçerliyse yalnızca biri döner. Zaten evi olan kişi E5 değil E6 alır; sınırdaki kişi doğru kodla da E7 alır (H6.7). Tam sıra: E6 → E7 → E3 → E5 → E4; örneğin evi dolduran kodun süresi de geçmişse E5 döner (öneri, S-2).
+- **E.5** Katılmada birden çok hata aynı anda geçerliyse yalnızca biri döner. Zaten evi olan kişi E5 değil E6 alır; sınırdaki kişi doğru kodla da E7 alır (H6.7). Tam sıra: E6 → E7 → E3 → E5 → E4; örneğin evi dolduran kodun süresi de geçmişse E5 döner.
 
 ## Bütün hikâyeler için
 - **G.1** Bütün metinler TR ve EN vardır; ekranda çeviri anahtarı görünmez.
@@ -123,7 +125,7 @@ Metinler anlamı belirler; son yazımı designer #4'te TR ve EN olarak kesinleş
 - Çevrimdışı kullanım
 
 ## Verilen kararlar
-Kurucular 2026-12-26'da onayladı; gerekçeler `docs/decisions.md` içinde. Eski issue ve PR yorumlarındaki AS ve V numaraları buradan izlenir.
+Kurucular 2026-12-26'da onayladı; gerekçeler `docs/decisions.md` içinde. Eski issue ve PR yorumlarındaki AS, V ve S numaraları buradan izlenir.
 
 | Konu | Karar | Kriter | Eski no |
 | --- | --- | --- | --- |
@@ -131,7 +133,13 @@ Kurucular 2026-12-26'da onayladı; gerekçeler `docs/decisions.md` içinde. Eski
 | Üye adı | Kayıtta zorunlu, en fazla 20 karakter | H1.5 | AS-2, AS-11 |
 | Ev adı | En fazla 30 karakter | H4.2 | AS-11 |
 | Deneme sınırı | 15 dakikada 5 yanlış deneme, hesap ve IP başına; sınırdayken doğru kod da reddedilir | H6.7, E7 | AS-3, V-7 |
-| Ev silme | Evde tek üye olan kişi evini silebilir | H7 | AS-5 |
+| Sayılan denemeler | E3, E4 ve E5 | H6.7 | S-1 |
+| Hata sırası | E6 → E7 → E3 → E5 → E4 | E.5 | S-2 |
+| Ev silme | Evde tek üye olan kişi evini silebilir; iki üyeli evde seçenek görünmez | H7.1 | AS-5 |
+| Silmeyi geri alma | Yok; onay adımı bunu söyler | H7.3 | S-3 |
+| Silinen evin kodu | E3 verir | H7.4 | |
+| Yinelenen silme | Hatasız, "Ev kur" / "Kodla katıl" açılır | H7.7 | S-4 |
+| Adsız hesap | Açılmaz | H1.5 | |
 | İkinci üyenin görünmesi | Ekran yenilenince | H6.4 | AS-6 |
 | Dil | Telefonun listesindeki ilk desteklenen dil, yoksa İngilizce | G.6 | AS-8 |
 | Kod karakterleri | Büyük harf ve rakam; I, O, 0, 1 hariç | H5.1 | AS-10 |
@@ -150,18 +158,9 @@ Kurucular 2026-12-26'da onayladı; gerekçeler `docs/decisions.md` içinde. Eski
 | Şifre sıfırlama; o zamana kadar "Şifremi unuttum" konmaz | Yayından önce, e-posta servisiyle | AS-4 |
 | E-posta doğrulaması. Açılınca Supabase kayıtlı e-posta için hata döndürmez, E1 bu hâliyle gösterilemez; H1.1, H1.4, H2.2, E1 ve E2 yeniden ele alınır | Yayından önce, e-posta servisiyle | V-1, V-5 |
 | Evden ayrılma ve kalan verinin ne olacağı. O zamana kadar iki üyeli evden çıkılamaz; yanlış eve katılan kişi için de çözüm yoktur | Ayrı hikâyeyle, giderlerden önce | AS-5 |
-| Uygulama içinden hesap silme | Evden ayrılmayla birlikte | AS-7 |
+| Uygulama içinden hesap silme; son üye hesabını silince ev de silinir | Evden ayrılmayla birlikte | AS-7 |
+| Ev silmenin geri alınamamasına yeniden bakma | Görevler ve giderler gelince | S-3 |
 | Gerçek zamanlı eşitleme | Görevlerle | AS-6 |
 | Uygulama içinde dil seçimi | Ayarlar ekranıyla | AS-8 |
 | Ev adı ve ev tipini değiştirme | Ayarlar ekranıyla | AS-9 |
-| Apple ve Google ile giriş | Sonraki bir sprint | |
-
-## Açık sorular
-Kararı kurucular verir. Öneriler product görüşüdür, karar değildir.
-
-| No | Soru | Öneri | Alternatif | Etkilediği iş |
-| --- | --- | --- | --- | --- |
-| S-1 | Deneme sınırında hangi hatalar yanlış deneme sayılsın? (H6.7) | E3, E4 ve E5: var olan kodları arayan da sınırlanır | Yalnızca E3: süresi dolmuş gerçek kodu yineleyen kişi sınıra takılmaz | #6 |
-| S-2 | Birden çok katılma hatasında tam sıra ne olsun? (E.5) | E6 → E7 → E3 → E5 → E4: dolu evde yeni kod istemek işe yaramaz | E4, E5'ten önce: kişi yeni kod ister, sonra evin dolu olduğunu öğrenir | #6 |
-| S-3 | Ev silme geri alınabilsin mi? (H7.3) | Hayır: Sprint 1'de evde ad, tip ve kod dışında veri yok | Bir süre geri alınabilir: ek iş, veri saklanır | #4, #5, #6, #8 |
-| S-4 | Yanıtı kaybolan silme yinelenince ne görünsün? (H7.7) | Hatasız akışın 2. adımı; E.4 ile aynı yaklaşım | Hata mesajı: ev silinmişken yanıltır | #6, #8 |
+| Apple ve Google ile giriş; zorunlu ada yeniden bakılır | Sonraki bir sprint | |

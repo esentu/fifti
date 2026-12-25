@@ -39,3 +39,13 @@
 | 2026-12-26 | Ekran testleri için `@testing-library/react-native` + `test-renderer` | Expo'nun önerdiği yol; ikincisi birincinin zorunlu eşi (#2) |
 | 2026-12-26 | `react-dom`, `react-native-reanimated`, `react-native-worklets` ve `react-native-gesture-handler` doğrudan bağımlılık olarak sabitlenir | expo-router zaten getiriyor; sabitlenmezse npm, SDK 58'in beklediğinden yeni sürümler kuruyor (#2) |
 | 2026-12-26 | React Compiler açık | Expo'nun varsayılan şablonunda da açık; kod azken açmak sonradan açmaktan kolay (#2) |
+| 2026-12-26 | Yanlış kod denemesi sınırında "yanlış kod", "süresi dolmuş kod" ve "dolu ev" sonuçları sayılır | Tek ve basit kural; bulunan bir kodun durumu sınırsız yoklanamaz (S-1) |
+| 2026-12-26 | Katılmada birden çok hata varsa sıra: zaten evi var → çok fazla deneme → yanlış kod → dolu ev → süresi dolmuş kod | Testler tek sonuç bekler; dolu evde yeni kod istemek işe yaramaz (S-2) |
+| 2026-12-26 | Ev silme geri alınamaz, onay adımı bunu söyler; görevler ve giderler gelince yeniden bakılır | Sprint 1'de evde ad, tip ve kod dışında veri yok; sonra silinecek veri artar (S-3) |
+| 2026-12-26 | Yanıtı kaybolan ev silme yinelenince hata görünmez, "Ev kur / Kodla katıl" açılır | Ev zaten silinmiştir; hata göstermek yanıltır (S-4) |
+| 2026-12-26 | İki üyeli evde silme seçeneği görünmez; silinen evin kodu "yanlış kod" sonucunu verir | Ev yalnızca tek üyeliyken silinebilir; silinen evin kodu artık yoktur |
+| 2026-12-26 | Sprint 1 veri modeli: 5 tablo; davet kodu ayrı ve API'ye kapalı yerde; yazma yalnızca sunucu fonksiyonuyla | Kod her ev sorgusunda telefona inmez; iki kişi ve tek ev kuralları sunucuda korunur (#5) |
+| 2026-12-26 | Adsız hesap açılmaz; Apple ve Google girişi gelince yeniden bakılır | Zorunlu ad kuralı sunucuda da korunur (#5) |
+| 2026-12-26 | Deneme sınırı için tutulan IP adresi en fazla yaklaşık 1 gün saklanır ve gizlilik metnine yazılır. IP güvenilir çıkmazsa karar kuruculara döner | IP kişisel veri sayılabilir, en az tutulur; IP başlığının taklit edilemediği henüz doğrulanmadı (#5) |
+| 2026-12-26 | Son üye hesabını silince ev de silinir | Yoksa sahipsiz eve kodla girilebilirdi (#5) |
+| 2026-12-26 | Güvenlik testleri GitHub Actions'ta yerel Supabase ile çalışır | Her PR'da temiz veritabanı, gizli anahtar gerekmez, herkese açık depoda ücretsiz (#5) |
