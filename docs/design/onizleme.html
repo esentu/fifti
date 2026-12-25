@@ -42,6 +42,7 @@ section > h2 { font-size: 24px; margin: 0 0 16px; }
 .btn { width: 100%; min-height: 52px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 22px; font-weight: 600; padding: 8px 16px; }
 .btn.main { background: var(--primary); color: var(--onPrimary); }
 .btn.second { background: var(--surface); border: 1px solid var(--outline); color: var(--text); }
+.btn.off { background: var(--background); border: 1px solid var(--outline); color: var(--textMuted); }
 .btn.del { color: var(--danger); min-height: 44px; }
 .txt { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--link); font-size: 16px; font-weight: 600; }
 .input { min-height: 52px; border: 1px solid var(--outline); border-radius: 12px; background: var(--surface); padding: 0 16px; display: flex; align-items: center; justify-content: space-between; }
@@ -59,7 +60,7 @@ section > h2 { font-size: 24px; margin: 0 0 16px; }
 .card { background: var(--surface); border: 1px solid var(--divider); border-radius: 20px; padding: 16px; }
 .card.tap { border-color: var(--outline); display: flex; align-items: center; gap: 12px; }
 .row { min-height: 44px; display: flex; align-items: center; gap: 12px; }
-.row .you { margin-left: auto; }
+.row .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .codebig { font-size: 36px; line-height: 44px; font-weight: 700; letter-spacing: 6px; text-align: center; padding-left: 6px; }
 .logo { display: inline-flex; gap: calc(var(--s) * .04); height: var(--s); flex: none; }
 .logo b { display: block; width: calc(var(--s) / 2); height: var(--s); }
@@ -212,7 +213,7 @@ const TEXTS = {
   "home.invite.expiredHelp": ["Yenilersen 7 gün geçerli yeni bir kod alırsın.","Get a new code and it will work for 7 days."],
   "homeDelete.action": ["Evi sil","Delete home"],
   "homeDelete.confirmTitle": ["Ev silinsin mi?","Delete this home?"],
-  "homeDelete.confirmBody": ["%{home} ve davet kodu kalıcı olarak silinir. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin.","%{home} and its invite code will be permanently deleted. You keep your account and can set up or join another home."],
+  "homeDelete.confirmBody": ["%{home} ve davet kodu silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin.","%{home} and its invite code will be deleted. This can't be undone. You keep your account and can set up or join another home."],
   "homeDelete.cancel": ["Vazgeç","Cancel"],
   "homeDelete.confirm": ["Evi sil","Delete home"],
   "homeDelete.deleting": ["Ev siliniyor","Deleting your home"],
@@ -277,16 +278,17 @@ const create = ({ name = '', type, errors = {}, error, action, busy } = {}) => `
 const join = ({ code = '', fieldError, error, action, busy, keyboard } = {}) => `${back()}<div class="stack"><div class="stack8">${title('homeJoin.title')}<p class="t-body muted">${t('homeJoin.subtitle')}</p></div>
   ${field('code', { value: code, hint: 'field.code.hint', error: fieldError, focus: keyboard, code: true })}${error ? box(error, 'bad', action) : ''}${main('homeJoin.submit', busy)}</div>
   ${keyboard ? `<div class="kb">${lang === 'tr' ? 'Klavye' : 'Keyboard'}</div>` : ''}`;
-const home = ({ two, expired, renewed, top, topKind, topAction, dialog, deleteError } = {}) => {
+const home = ({ two, expired, renewed, top, topKind, topAction, dialog, deleteError, renewError } = {}) => {
   const s = sample();
+  const unsure = renewError || deleteError;
   const invite = expired
     ? `<div class="card stack16"><h5 class="t-heading">${t('home.invite.title')}</h5><div><p class="t-label err center">${t('home.invite.expired')}</p><p class="codebig muted">K7M4PX</p></div><p class="t-body muted">${t('home.invite.expiredHelp')}</p>${main('home.invite.renew')}</div>`
-    : `<div class="card stack16"><h5 class="t-heading">${t('home.invite.title')}</h5>${renewed ? box('home.invite.renewed', 'info') : `<p class="t-body muted">${t('home.invite.help')}</p>`}<div><p class="codebig">${renewed ? 'R9TB3H' : 'K7M4PX'}</p><p class="t-cap muted center">${t('home.invite.validUntil', s)}</p></div>
-      ${main('home.invite.share')}<div class="stack8">${second('home.invite.renew')}<p class="t-cap muted center">${t('home.invite.renewHint')}</p></div></div>`;
+    : `<div class="card stack16"><h5 class="t-heading">${t('home.invite.title')}</h5>${renewed ? box('home.invite.renewed', 'info') : `<p class="t-body muted">${t('home.invite.help')}</p>`}<div><p class="codebig${unsure ? ' muted' : ''}">${renewed ? 'R9TB3H' : 'K7M4PX'}</p><p class="t-cap muted center">${t('home.invite.validUntil', s)}</p></div>
+      ${unsure ? `<div class="btn off">${t('home.invite.share')}</div>` : main('home.invite.share')}${renewError ? box(renewError) : ''}<div class="stack8">${second('home.invite.renew')}<p class="t-cap muted center">${t('home.invite.renewHint')}</p></div></div>`;
   return `${bar()}<div class="stack">${top ? box(top, topKind, topAction) : ''}
     <div class="center stack8">${logo(72, !two)}<h4 class="t-title">${s.home}</h4><p class="t-body muted">${t('home.type.couple')}</p></div>
-    <div class="stack16"><div class="card"><h5 class="t-heading">${t('home.members')}</h5><div class="row"><span class="half a"></span>${s.a}<span class="you muted">${t('home.you')}</span></div>
-    <div class="row${two ? '' : ' muted'}"><span class="half ${two ? 'b' : 'n'}"></span>${two ? s.b : t('home.waiting')}</div></div>${two ? box('home.complete', 'info') : invite}</div>
+    <div class="stack16"><div class="card"><h5 class="t-heading">${t('home.members')}</h5><div class="row"><span class="half a"></span><span class="name">${s.a}</span><span class="muted">${t('home.you')}</span></div>
+    <div class="row${two ? '' : ' muted'}"><span class="half ${two ? 'b' : 'n'}"></span><span class="name">${two ? s.b : t('home.waiting')}</span></div></div>${two ? box('home.complete', 'info') : invite}</div>
     ${two ? '' : `<div style="margin-top:32px" class="stack16">${deleteError ? box(deleteError) : ''}<div class="btn del">${t('homeDelete.action')}</div></div>`}</div>
     ${dialog ? `<div class="veil"><div class="dialog stack8"><h5 class="t-heading">${t('homeDelete.confirmTitle')}</h5><p class="t-body">${t('homeDelete.confirmBody', s)}</p><div>${link('homeDelete.cancel')}<span class="txt err">${t('homeDelete.confirm')}</span></div></div></div>` : ''}`;
 };
@@ -329,13 +331,14 @@ const screens = () => {
     ['ev-ekrani', 'Ev ekranı', [
       ['Tek üye', home()],
       ['Kod yenilendi', home({ renewed: true })],
+      ['Kod yenilenemedi (E8), paylaşma kapalı', home({ renewError: 'error.offline' })],
       ['Süresi dolmuş kod', home({ expired: true })],
       ['Ev silme onayı', home({ dialog: true })],
-      ['Ev silinemedi (E8)', home({ deleteError: 'error.offline' })],
+      ['Ev silinemedi (E8), paylaşma kapalı', home({ deleteError: 'error.offline' })],
       ['İki üye', home({ two: true })],
       ['Yenileme başarısız (E8)', home({ two: true, top: 'error.offline', topKind: 'bad', topAction: 'common.retry' })],
       ['Kod yenilenirken ikinci kişi katıldı', home({ two: true, top: 'error.renewHomeFull', topKind: 'info' })],
-      ['Ev silinirken ikinci kişi katıldı', home({ two: true, top: 'error.deleteHomeFull', topKind: 'bad' })],
+      ['Ev silinirken ikinci kişi katıldı (E10)', home({ two: true, top: 'error.deleteHomeFull', topKind: 'bad' })],
     ]],
   ];
 };

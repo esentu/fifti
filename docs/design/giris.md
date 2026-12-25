@@ -23,7 +23,7 @@ Hikâye: H2. Oturum yokken ilk açılan ekran.
 - **Boş:** Alanlar boş. Klavye kendiliğinden açılmaz.
 - **Alan hatası:** `field.email.required`, `field.email.invalid`, `field.password.required`. Şifre uzunluğu burada denetlenmez.
 - **Yükleniyor:** Ana düğme, etiketi `signIn.submitting`.
-- **Hata:** E2, E7 (sunucu çok sık denemeyi reddederse), E8, E9 mesaj kutusunda. E2 hangi alanın yanlış olduğunu söylemez; alanların kenarlığı kırmızı olmaz.
+- **Hata:** E2, E7 (Supabase Auth'un kendi deneme sınırı; H6.7'deki kod denemesi kuralı değildir), E8, E9 mesaj kutusunda. E2 hangi alanın yanlış olduğunu söylemez; alanların kenarlığı kırmızı olmaz.
 - **Başarılı:** Evi olan ev ekranına, olmayan ev seçimine gider. Geri hareketi girişe dönmez.
 
 ## Klavye açıkken

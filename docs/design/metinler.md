@@ -5,7 +5,7 @@ Sprint 1 ekranlarının bütün metinleri. Anahtarlar öneridir; frontend #7 ve 
 - Dil: sade, sıcak, "sen". Hata metni kişiyi suçlamaz, ne yapılacağını söyler.
 - `%{ad}` yerine değer gelir. Türkçede değere ek getirilmez (`%{home}'i` gibi), çünkü ek ada göre değişir.
 - `\n` satır sonudur.
-- E1-E9 numaraları `docs/specs/hesap-ve-ev.md` içindedir. Spec'teki taslaktan yalnızca E4'ün İngilizcesi ve E7'nin Türkçesi değişti.
+- E1-E10 numaraları `docs/specs/hesap-ve-ev.md` içindedir. Spec'teki taslaktan yalnızca E4'ün İngilizcesi, E7'nin Türkçesi ve E10'un iki dildeki metni değişti.
 
 ## Açılış ve ortak
 
@@ -128,7 +128,7 @@ Sprint 1 ekranlarının bütün metinleri. Anahtarlar öneridir; frontend #7 ve 
 | --- | --- | --- | --- |
 | `homeDelete.action` | Evi sil | Delete home |  |
 | `homeDelete.confirmTitle` | Ev silinsin mi? | Delete this home? |  |
-| `homeDelete.confirmBody` | %{home} ve davet kodu kalıcı olarak silinir. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin. | %{home} and its invite code will be permanently deleted. You keep your account and can set up or join another home. |  |
+| `homeDelete.confirmBody` | %{home} ve davet kodu silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin. | %{home} and its invite code will be deleted. This can't be undone. You keep your account and can set up or join another home. |  |
 | `homeDelete.cancel` | Vazgeç | Cancel |  |
 | `homeDelete.confirm` | Evi sil | Delete home |  |
 | `homeDelete.deleting` | Ev siliniyor | Deleting your home | Yalnızca ekran okuyucu |
@@ -144,8 +144,8 @@ Sprint 1 ekranlarının bütün metinleri. Anahtarlar öneridir; frontend #7 ve 
 | `error.codeExpired` | Bu kodun süresi dolmuş. Evdeki kişiden yeni kod iste. | This code has expired. Ask the person who sent it for a new one. | E4; EN değişti |
 | `error.homeFull` | Bu evde zaten iki kişi var. | This home already has two people. | E5 |
 | `error.alreadyInHome` | Zaten bir evdesin. | You're already in a home. | E6 |
-| `error.tooManyAttempts` | Çok fazla deneme oldu. Biraz sonra yeniden dene. | Too many attempts. Try again later. | E7; TR değişti |
+| `error.tooManyAttempts` | Çok fazla deneme oldu. Biraz sonra yeniden dene. | Too many attempts. Try again later. | E7; TR değişti. Giriş ve kayıtta Supabase Auth'un kendi sınırı için de kullanılır |
 | `error.offline` | İnternet bağlantısı yok. Bağlanıp yeniden dene. | No internet connection. Connect and try again. | E8 |
 | `error.unexpected` | Bir sorun oluştu. Yeniden dene. | Something went wrong. Try again. | E9 |
-| `error.renewHomeFull` | İkinci kişi eve katılmış. Yeni koda gerek kalmadı. | The second person has joined. You don't need a new code. | Spec'te numarası yok |
-| `error.deleteHomeFull` | İkinci kişi eve katıldığı için ev silinmedi. | The second person has joined, so the home wasn't deleted. | Spec'te numarası yok |
+| `error.renewHomeFull` | İkinci kişi eve katılmış. Yeni koda gerek kalmadı. | The second person has joined. You don't need a new code. | H5.6; spec'te hata numarası yok |
+| `error.deleteHomeFull` | İkinci kişi eve katıldığı için ev silinmedi. | The second person has joined, so the home wasn't deleted. | E10; TR ve EN değişti |

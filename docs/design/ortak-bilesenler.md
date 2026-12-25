@@ -28,6 +28,8 @@ Hepsi en az 44px yüksek ve geniş; `label` yazı stili, `accessibilityRole="but
 
 **Yükleniyor:** Yazının yerine aynı renkte dönen gösterge gelir, düğmenin ölçüsü değişmez, ikinci basış çalışmaz. `accessibilityState={{ busy: true, disabled: true }}`, etiket ilgili "submitting" metni olur. Formdaki alanlar da düzenlemeye kapanır; geri ve çıkış açık kalır.
 
+**Kapalı:** Zemin `background`, kenarlık `outline`, yazı `textMuted`, ölçüler aynı. `accessibilityState={{ disabled: true }}`. Yalnızca ev ekranında; başka bir istek sürerken ya da kod belirsizken (`ev-ekrani.md`).
+
 **Eksik form:** Düğme soluklaştırılmaz. Basılınca istek gönderilmez, eksik alanlar gösterilir.
 
 ## Metin alanı
@@ -37,6 +39,7 @@ Hepsi en az 44px yüksek ve geniş; `label` yazı stili, `accessibilityRole="but
 - Hata düğmeye basınca görünür, yazarken değil. Hatalı alan düzenlenmeye başlayınca hatası kalkar ve yardım metni geri gelir.
 - Birden çok alan hatalıysa hepsi gösterilir, odak ilkine gider.
 - Ekran okuyucu: `accessibilityLabel` alan etiketi, `accessibilityHint` o anda görünen yardım ya da hata metni.
+- Alan hatası ayrıca mesaj kutusu gibi duyurulur (aşağıdaki "Görününce okunur" kuralı); ipucu kapalıyken ya da odak alandan ayrılmamışken de duyulur. Birden çok alan hatalıysa yalnızca ilkinin hatası duyurulur.
 - Alanda sınırı aşan ad sessizce kesilmez; `tooLong` hatası gösterilir. Uzunluk, baştaki ve sondaki boşluklar atıldıktan sonra sayılır.
 
 **Şifre alanı:** Sağ içte `field.password.show` / `field.password.hide` metin düğmesi (en az 44x44). Ekran okuyucu etiketi `showLabel` / `hideLabel`. Şifre gizli başlar. Şifrede boşluklar atılmaz.
@@ -63,6 +66,9 @@ Hepsi en az 44px yüksek ve geniş; `label` yazı stili, `accessibilityRole="but
 | E2, E7 | Mesaj kutusu | - |
 | E5 | Mesaj kutusu | `homeJoin.createInstead` |
 | E6 | Mesaj kutusu | `common.goHome` |
+| E10 | Ev ekranının üstündeki mesaj kutusu | - |
+| E8, E9 (kod yenileme, ev silme) | İlgili düğmenin kartında ya da üstünde mesaj kutusu | Yok; aynı düğmeyle yeniden denenir |
+| E8, E9 (ev ekranını yenileme) | Ev ekranının üstündeki mesaj kutusu | `common.retry` |
 | E8, E9 (formda) | Mesaj kutusu | Yok; formun kendi düğmesiyle yeniden denenir |
 | E8, E9 (ekran açılırken) | Açılış ekranı | `common.retry` |
 

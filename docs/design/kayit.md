@@ -25,7 +25,7 @@ Hikâye: H1. Giriş ekranından açılır.
 - **Boş:** Alanlar boş, yardım metinleri görünür. Giriş ekranında yazılan e-posta buraya taşınır.
 - **Alan hatası:** `field.memberName.required`, `field.memberName.tooLong`, `field.email.required`, `field.email.invalid`, `field.password.required`, `field.password.tooShort`.
 - **Yükleniyor:** Ana düğme, etiketi `signUp.submitting`.
-- **Hata:** E1 mesaj kutusunda, düğmesi girişe götürür ve yazılan e-postayı taşır. E7, E8, E9 mesaj kutusunda.
+- **Hata:** E1 mesaj kutusunda, düğmesi girişe götürür ve yazılan e-postayı taşır. E7 (Supabase Auth'un kendi sınırı; H6.7 değildir), E8, E9 mesaj kutusunda.
 - **Başarılı:** Ev seçimine gider. Geri hareketi kayda dönmez.
 
 ## Klavye açıkken
