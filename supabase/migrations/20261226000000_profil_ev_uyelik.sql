@@ -10,8 +10,10 @@ grant usage on schema private to authenticated;
 
 -- Tablolar -------------------------------------------------------------------
 
--- Ad kuralındaki desen, görünmeyen boşlukları da (bölünmez, sıfır genişlikli)
--- kenar boşluğu sayar; böylece yalnızca boşluktan oluşan ad kabul edilmez.
+-- Ad kuralları (üye ve ev adı için aynı):
+--   trimmed: kenarda boşluk yok; bölünmez ve sıfır genişlikli boşluk dahil.
+--   visible: en az bir görünen karakter var. Görünmeyen karakterler yalnızca
+--            tek başlarına yasak; emoji ve bazı yazılar onları içerebilir.
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text not null,
@@ -19,7 +21,9 @@ create table public.profiles (
   constraint profiles_display_name_length
     check (char_length(display_name) between 1 and 20),
   constraint profiles_display_name_trimmed
-    check (display_name !~ '^[\s\u00a0\u200b\u2060\u3000\ufeff]|[\s\u00a0\u200b\u2060\u3000\ufeff]$')
+    check (display_name !~ '^[\s\u00a0\u200b\u2060\u3000\ufeff]|[\s\u00a0\u200b\u2060\u3000\ufeff]$'),
+  constraint profiles_display_name_visible
+    check (regexp_replace(display_name, '[\s\u0001-\u001f\u007f-\u00a0\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\U000e0000-\U000e0fff]', '', 'g') <> '')
 );
 
 create table public.households (
@@ -33,6 +37,8 @@ create table public.households (
     check (char_length(name) between 1 and 30),
   constraint households_name_trimmed
     check (name !~ '^[\s\u00a0\u200b\u2060\u3000\ufeff]|[\s\u00a0\u200b\u2060\u3000\ufeff]$'),
+  constraint households_name_visible
+    check (regexp_replace(name, '[\s\u0001-\u001f\u007f-\u00a0\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180e\u200b-\u200f\u202a-\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\U000e0000-\U000e0fff]', '', 'g') <> ''),
   constraint households_type_valid
     check (type in ('couple', 'family', 'roommates'))
 );
