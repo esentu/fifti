@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Aynı PR'a yeni commit gelince eski çalışma iptal edilir. main'de her commit
+# kendi grubundadır; GitHub aynı grupta bekleyen çalışmayı da iptal ettiği için
+# art arda merge'lerde her commit'in sonucu ancak böyle görünür.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  kontroller:
+    # Bu ad main koruma kuralında kullanılır; değişirse kural da güncellenmeli.
+    name: CI kontrolleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Eylemler tam commit SHA'sına sabitlenir; sürüm yanındaki yorumdadır.
+      - name: Kodu al
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Node kur
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        id: kurulum
+        run: npm ci
+
+      # Kurulum başarılıysa üç kontrol de çalışır; biri kırılsa bile
+      # diğerlerinin sonucu görünür. Herhangi biri kırılırsa iş kırmızı olur.
+      - name: Tip kontrolü
+        if: ${{ !cancelled() && steps.kurulum.outcome == 'success' }}
+        run: npm run typecheck
+
+      - name: Lint
+        if: ${{ !cancelled() && steps.kurulum.outcome == 'success' }}
+        run: npm run lint
+
+      - name: Testler
+        if: ${{ !cancelled() && steps.kurulum.outcome == 'success' }}
+        run: npm test -- --ci
