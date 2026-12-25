@@ -49,3 +49,9 @@
 | 2026-12-26 | Deneme sınırı için tutulan IP adresi en fazla yaklaşık 1 gün saklanır ve gizlilik metnine yazılır. IP güvenilir çıkmazsa karar kuruculara döner | IP kişisel veri sayılabilir, en az tutulur; IP başlığının taklit edilemediği henüz doğrulanmadı (#5) |
 | 2026-12-26 | Son üye hesabını silince ev de silinir | Yoksa sahipsiz eve kodla girilebilirdi (#5) |
 | 2026-12-26 | Güvenlik testleri GitHub Actions'ta yerel Supabase ile çalışır | Her PR'da temiz veritabanı, gizli anahtar gerekmez, herkese açık depoda ücretsiz (#5) |
+| 2026-12-26 | Ana düğme mavi; mercan yalnızca logo ve süslerde | Mercan açık zeminde metin için yeterli kontrast vermez (#4) |
+| 2026-12-26 | Ev rozeti tek üyede yarım, iki üyede tam daire | İki yarımın bir bütün olması logonun anlamı; evin durumu bir bakışta görünür (#4) |
+| 2026-12-26 | Kayıtta şifre bir kez yazılır, "Göster" düğmesi var | Yazılan şifre görülerek kontrol edilir, ikinci alan gerekmez (#4) |
+| 2026-12-26 | Çıkış ve kod yenileme onay sormaz, ev silme sorar | Yeniden giriş yapılabilir ve yeni kod alınabilir; ev silme geri alınamaz (#4) |
+| 2026-12-26 | Davet mesajında ev adı yok | Katılmadan önce ev adının gösterilmemesi kararıyla uyumlu (#4) |
+| 2026-12-26 | Kod yenilenirken ya da ev silinirken ikinci kişi katılmışsa işlem yapılmaz, ekran iki üyeli hâle geçer | Dolu evde kod geçersizdir ve iki üyeli ev silinemez (#4) |

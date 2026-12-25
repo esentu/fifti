@@ -4,7 +4,7 @@ Kaynak: `docs/plan.md`, `docs/decisions.md`. İş: #1, #12. Bu spec'i kullanan i
 
 **Hedef:** İki kişi kendi telefonunda hesap açar, biri ev kurar, diğeri davet koduyla katılır ve ikisi de aynı evi görür.
 
-Kriter numaraları (ör. `H4.2`) issue, PR ve testlerde kullanılır. Kurucu kararları "Verilen kararlar" tablosundadır; öbür ayrıntılar bu kararlardan türetilmiştir.
+Kriter numaraları (ör. `H4.2`) issue, PR ve testlerde kullanılır. Kurucu kararlarının tamamı `docs/decisions.md` dosyasındadır (ör. kodun 6 karakter ve 7 gün olması); bu spec'le ilgili 2026-12-26 kararları "Verilen kararlar" tablosunda özetlenir. İkisinde de olmayan ayrıntıları product türetmiştir.
 
 ## Akış
 1. Oturum yok → giriş ya da kayıt.
@@ -18,7 +18,7 @@ Yeni bir kullanıcı olarak e-posta ve şifreyle hesap açmak istiyorum ki evimi
 
 - **H1.1** Geçerli e-posta ve şifreyle hesap açılır. Geliştirme ortamında doğrulama e-postası beklenmeden oturum başlar ve akışın 2. adımı görünür.
 - **H1.2** E-posta biçimi geçersizse ya da zorunlu bir alan boşsa istek gönderilmez, hata ilgili alanın altında görünür.
-- **H1.3** Şifre en az 8 karakterdir; harf ya da rakam şartı yoktur. Daha kısaysa hesap açılmaz. Kural ekranda yazar.
+- **H1.3** Şifre en az 8 karakterdir; harf ya da rakam şartı yoktur. Daha kısaysa hesap açılmaz. Kural ekranda yazar. Şifre bir kez yazılır; "Göster" ile görülebilir.
 - **H1.4** Kayıtlı bir e-postayla ikinci hesap açılmaz; E1 mesajı ve giriş ekranına geçiş görünür. Yalnızca e-posta doğrulaması kapalıyken geçerlidir (bkz. Sonraya kalanlar).
 - **H1.5** Kayıtta ad zorunludur ve en fazla 20 karakterdir; yalnızca boşluktan oluşan ad kabul edilmez. Ad yoksa ya da geçersizse sunucu da hesabı açmaz. Üyeler ev ekranında adlarıyla görünür; e-posta diğer üyeye gösterilmez.
 
@@ -33,7 +33,7 @@ Hesabı olan bir kullanıcı olarak giriş yapmak istiyorum ki evime ulaşayım.
 ### H3. Çıkış
 Oturumu açık bir kullanıcı olarak çıkış yapmak istiyorum ki telefonumu kullanan başkası evimi görmesin.
 
-- **H3.1** Çıkış, hem evi olan hem de evi olmayan kullanıcı için erişilebilirdir.
+- **H3.1** Çıkış, hem evi olan hem de evi olmayan kullanıcı için erişilebilirdir ve onay sormaz.
 - **H3.2** Çıkıştan sonra giriş ekranı açılır; geri hareketiyle ya da uygulamayı yeniden açarak ev verisine dönülemez.
 - **H3.3** Aynı telefonda başka hesapla girilince önceki hesabın verisi görünmez.
 - **H3.4** Çıkış üyeliği değiştirmez; yeniden girince aynı ev görünür.
@@ -53,10 +53,10 @@ Evde tek üye olan bir kullanıcı olarak davet kodunu paylaşmak ve gerekirse y
 
 - **H5.1** Kod 6 karakterdir ve oluşturulduğu andan itibaren 7 gün geçerlidir. Süreyi sunucu saati belirler. Kod İngiliz alfabesinin büyük harflerinden ve rakamlardan oluşur; I, O, 0 ve 1 kullanılmaz.
 - **H5.2** Ev ekranında kod ve son geçerlilik zamanı görünür.
-- **H5.3** "Paylaş" telefonun paylaşım menüsünü açar; metin kodu içerir ve uygulama dilindedir.
-- **H5.4** "Yenile" yeni bir kod ve yeni bir 7 günlük süre verir; eski kod o anda geçersiz olur.
+- **H5.3** "Paylaş" telefonun paylaşım menüsünü açar; metin kodu içerir, ev adını içermez ve uygulama dilindedir.
+- **H5.4** "Yenile" yeni bir kod ve yeni bir 7 günlük süre verir; eski kod o anda geçersiz olur. Onay sorulmaz.
 - **H5.5** Süresi dolan kod ev ekranında "süresi doldu" olarak görünür, paylaşılamaz ve yenilenebilir.
-- **H5.6** Ev iki kişi olunca kod geçersizdir; ev ekranında kod, paylaşma ve yenileme görünmez. Sunucu da yenileme isteğini reddeder.
+- **H5.6** Ev iki kişi olunca kod geçersizdir; ev ekranında kod, paylaşma ve yenileme görünmez. Sunucu da yenileme isteğini reddeder (E11): yenileme sırasında ikinci kişi katılmışsa yeni kod oluşmaz ve ekran iki üyeli hâle geçer.
 - **H5.7** Kodu yalnızca evin üyesi görebilir ve yenileyebilir.
 
 ### H6. Kodla katılma
@@ -74,7 +74,7 @@ Evi olmayan bir kullanıcı olarak aldığım kodla eve katılmak istiyorum ki a
 ### H7. Ev silme
 Evde tek üye olan bir kullanıcı olarak evimi silmek istiyorum ki yanlışlıkla kurduğum evden çıkıp başka bir eve katılabileyim ya da yeniden kurabileyim.
 
-Karar, tek üyeli evin silinebilmesi, silmenin geri alınamaması, yinelenen silme, iki üyeli evde seçeneğin görünmemesi ve silinen evin kodudur. Vazgeçme, aynı anda gelen istekler ve E10 product'ın bu karardan türettiği ayrıntılardır.
+Karar, tek üyeli evin onay sorularak silinebilmesi, silmenin geri alınamaması, yinelenen silme, iki üyeli evde seçeneğin görünmemesi, silinen evin kodu ve bu sırada ikinci kişi katılmışsa silinmemesidir. Öbür ayrıntıları product bu kararlardan türetmiştir.
 
 - **H7.1** Evde tek üye olan kişi ev ekranından evini silebilir. Evde iki üye varken silme seçeneği görünmez.
 - **H7.2** Silmeden önce onay istenir. Vazgeçilirse ev, üyelik ve kod değişmez.
@@ -88,26 +88,29 @@ Karar, tek üyeli evin silinebilmesi, silmenin geri alınamaması, yinelenen sil
 - **H7.7** Silmenin yanıtı kaybolur ve istek yinelenirse kişi hata görmeden akışın 2. adımına gider. Silme isteği belirli bir evi hedefler; geç gelen bir yineleme, kişinin bu arada kurduğu ya da katıldığı evi silmez ve kişi o evin ekranında kalır.
 
 ## Hata durumları
-Metinler anlamı belirler; son yazımı designer #4'te TR ve EN olarak kesinleştirir.
+Metinler anlamı belirler; son yazım ve metin anahtarları #4'ün `docs/design/metinler.md` dosyasındadır.
 
 | No | Durum | TR | EN | Kullanıcı ne yapabilir |
 | --- | --- | --- | --- | --- |
 | E1 | Kayıtlı e-posta | Bu e-postayla bir hesap var. Giriş yapabilirsin. | An account with this email already exists. You can sign in. | Girişe geçer |
 | E2 | Yanlış e-posta ya da şifre | E-posta ya da şifre yanlış. | Incorrect email or password. | Yeniden dener |
 | E3 | Yanlış kod | Bu kod geçerli değil. Kodu kontrol edip yeniden dene. | This code isn't valid. Check it and try again. | Kodu düzeltir |
-| E4 | Süresi dolmuş kod | Bu kodun süresi dolmuş. Evdeki kişiden yeni kod iste. | This code has expired. Ask your housemate for a new one. | Yeni kod ister |
+| E4 | Süresi dolmuş kod | Bu kodun süresi dolmuş. Evdeki kişiden yeni kod iste. | This code has expired. Ask the person who sent it for a new one. | Yeni kod ister |
 | E5 | Dolu ev | Bu evde zaten iki kişi var. | This home already has two people. | Başka kod girer ya da ev kurar |
 | E6 | Zaten evi olan kullanıcı | Zaten bir evdesin. | You're already in a home. | Ev ekranına gider; evde tek üyeyse evini silip (H7) katılabilir |
-| E7 | Çok fazla deneme | Çok fazla deneme yaptın. Biraz sonra yeniden dene. | Too many attempts. Try again later. | Bekler |
+| E7 | Çok fazla deneme: katılmada H6.7; giriş ve kayıtta Supabase Auth'un kendi sınırı (E.6) | Çok fazla deneme oldu. Biraz sonra yeniden dene. | Too many attempts. Try again later. | Bekler |
 | E8 | Bağlantı yok | İnternet bağlantısı yok. Bağlanıp yeniden dene. | No internet connection. Connect and try again. | Yeniden dener |
 | E9 | Beklenmeyen hata | Bir sorun oluştu. Yeniden dene. | Something went wrong. Try again. | Yeniden dener |
-| E10 | İki üyeli evi silme | Bu evde iki kişi var, ev silinemez. | This home has two people, so it can't be deleted. | Ev ekranına döner |
+| E10 | Silinmek istenen evde iki üye var | İkinci kişi eve katıldığı için ev silinmedi. | The second person has joined, so the home wasn't deleted. | İki üyeli ev ekranını görür |
+| E11 | Kodu yenilenmek istenen evde iki üye var | İkinci kişi eve katılmış. Yeni koda gerek kalmadı. | The second person has joined. You don't need a new code. | İki üyeli ev ekranını görür |
 
 - **E.1** Yenilenerek geçersiz olan eski kod E3 verir. Evi dolduran son kod E5 verir. Kodu yazan kişi böylece sürenin dolduğunu ya da evin dolu olduğunu öğrenir.
 - **E.2** Hata sonrasında formdaki bilgiler korunur (şifre alanı hariç olabilir) ve teknik hata metni gösterilmez.
 - **E.3** Bağlantı yokken uygulama açılırsa oturum kapanmaz; E8 ve yeniden deneme seçeneği görünür.
 - **E.4** Yanıt gelmeden bağlantı koparsa yeniden deneme çift kayıt oluşturmaz; işlem sunucuda tamamlandıysa yinelenen kurma ya da katılma isteğinde kullanıcı hata görmeden kendi ev ekranına gider. Katılan kişi kendi evi için E5 görmez.
 - **E.5** Katılmada birden çok hata aynı anda geçerliyse yalnızca biri döner. Zaten evi olan kişi E5 değil E6 alır; sınırdaki kişi doğru kodla da E7 alır (H6.7). Tam sıra: E6 → E7 → E3 → E5 → E4; örneğin evi dolduran kodun süresi de geçmişse E5 döner.
+- **E.6** Supabase Auth giriş ya da kayıtta sık denemeyi reddederse de E7 metni görünür. Bu, H6.7'deki 15 dakikada 5 kuralı değildir; sınırı Supabase belirler. (Türetilmiş ayrıntı, kurucu kararı değil.)
+- **E.7** Sunucu E10 ve E11'i E9'dan ayırt edilebilir döndürür. Metin anahtarları: E10 `error.deleteHomeFull`, E11 `error.renewHomeFull`.
 
 ## Bütün hikâyeler için
 - **G.1** Bütün metinler TR ve EN vardır; ekranda çeviri anahtarı görünmez.
@@ -130,6 +133,7 @@ Kurucular 2026-12-26'da onayladı; gerekçeler `docs/decisions.md` içinde. Eski
 | Konu | Karar | Kriter | Eski no |
 | --- | --- | --- | --- |
 | Şifre | En az 8 karakter, harf ya da rakam şartı yok | H1.3 | AS-1 |
+| Şifre alanı | Bir kez yazılır, "Göster" var | H1.3 | |
 | Üye adı | Kayıtta zorunlu, en fazla 20 karakter | H1.5 | AS-2, AS-11 |
 | Ev adı | En fazla 30 karakter | H4.2 | AS-11 |
 | Deneme sınırı | 15 dakikada 5 yanlış deneme, hesap ve IP başına; sınırdayken doğru kod da reddedilir | H6.7, E7 | AS-3, V-7 |
@@ -150,6 +154,9 @@ Kurucular 2026-12-26'da onayladı; gerekçeler `docs/decisions.md` içinde. Eski
 | Katılma öncesi | Ev adı ve üyeler gösterilmez | H6.8 | V-4 |
 | Kod hataları | Sürenin dolduğu ve evin dolu olduğu söylenir | E.1, E4, E5 | V-6 |
 | Yinelenen katılma | Kişi kendi evi için "dolu" görmez | E.4, E.5 | V-8 |
+| Davet mesajı | Ev adını içermez | H5.3 | |
+| Onay adımı | Ev silme sorar; çıkış ve kod yenileme sormaz | H3.1, H5.4, H7.2 | |
+| İşlem sırasında ikinci kişi katılırsa | Kod yenilenmez, ev silinmez; ekran iki üyeli hâle geçer | H5.6, H7.5, E10, E11 | |
 | Bağlantısız çıkış | Bu telefonda tamamlanır | H3.5 | V-9 |
 
 ## Sonraya kalanlar
