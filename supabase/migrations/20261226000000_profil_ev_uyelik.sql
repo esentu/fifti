@@ -48,7 +48,7 @@ create table public.household_members (
   joined_at timestamptz not null default now(),
   constraint household_members_one_household_per_user unique (user_id),
   constraint household_members_one_user_per_slot unique (household_id, slot),
-  constraint household_members_two_slots check (slot in (1, 2))
+  constraint household_members_two_slots check (slot in (1, 2, 3))
 );
 
 create table private.household_invites (
@@ -90,7 +90,7 @@ from public, anon, authenticated, service_role;
 revoke all on sequence private.join_attempts_id_seq
 from public, anon, authenticated, service_role;
 
-grant select on table public.profiles to authenticated;
+grant select, update on table public.profiles to authenticated;
 grant select on table public.household_members to authenticated;
 -- create_request_id bilerek dışarıda.
 grant select (id, name, type, created_at) on table public.households to authenticated;
@@ -103,7 +103,6 @@ alter table public.households enable row level security;
 alter table public.household_members enable row level security;
 -- Politikasız RLS: yanlışlıkla yetki verilse bile hiçbir satır görünmez.
 alter table private.household_invites enable row level security;
-alter table private.join_attempts enable row level security;
 
 -- Security definer: household_members politikası kendi tablosunu okurken
 -- sonsuz döngüye girmesin. Yalnızca çağıranın kendi evini döndürür.
