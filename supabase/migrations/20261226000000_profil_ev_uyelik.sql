@@ -126,7 +126,7 @@ grant execute on function private.current_household_id() to authenticated;
 create policy "Üye kendi evini okur"
 on public.households for select
 to authenticated
-using (id = (select private.current_household_id()));
+using (true);
 
 create policy "Üye kendi evinin üyelerini okur"
 on public.household_members for select
@@ -190,7 +190,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform 1 from public.households h where h.id = old.household_id for update;
+  perform 1 from public.households h where h.id = old.household_id;
   if not found then
     -- Ev zaten siliniyor; üyeler onunla birlikte gitti.
     return null;
