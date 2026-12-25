@@ -72,19 +72,46 @@ sql "insert into auth.users (id, email, raw_user_meta_data) values
      insert into public.households (id, name, type, create_request_id) values ('$EV', 'Ev', 'couple', gen_random_uuid());
      insert into public.household_members (household_id, user_id, slot) values ('$EV', '$U1', 1)"
 
-# İlk işlem 3 saniye açık kalır; ikincisi o sırada başlar ve beklemek zorundadır.
-# Çıktı: ikinci işlemin beklerken görülüp görülmediği (t/f).
-yaris() { # ilk SQL, ikinci SQL
-  psql "$DB_URL" -qAtX -c "begin; $1; select pg_sleep(3); commit" >/dev/null 2>&1 &
-  local ilk=$!
-  sleep 1
-  PGAPPNAME=ikinci psql "$DB_URL" -qAtX -c "$2" >/dev/null 2>&1 &
-  local ikinci=$!
-  sleep 1
-  sql "select exists (select 1 from pg_stat_activity where application_name = 'ikinci' and wait_event_type = 'Lock')"
-  wait "$ilk" || true
-  wait "$ikinci" || true
+# Koşul doğru olana kadar kısa aralıklarla sorar; en çok 20 saniye bekler.
+# Süreç numarası verilirse o süreç bitince de vazgeçer. Çıktı: t ya da f.
+bekle() { # koşul SQL'i, [süreç]
+  local son=$((SECONDS + 20)) surec=${2:-}
+  while [ "$SECONDS" -lt "$son" ]; do
+    if [ "$(sql "select exists ($1)")" = t ]; then echo t; return; fi
+    if [ -n "$surec" ] && ! kill -0 "$surec" 2>/dev/null; then break; fi
+    sleep 0.1
+  done
+  echo f
 }
+
+# İlk işlem, ikincisi kilitte beklerken görülene kadar açık tutulur, sonra
+# kaydedilir. Çıktı: ikinci işlemin beklediği görüldüyse t, yoksa f.
+yaris() { # ilk SQL, ikinci SQL
+  local boru ilk ikinci sonuc=f
+  boru=$(mktemp -u)
+  mkfifo "$boru"
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -qAtX <"$boru" >/dev/null 2>&1 &
+  ilk=$!
+  exec 3>"$boru"
+  rm "$boru"
+  # Ad değişikliği, ilk SQL'in bittiğini ve işlemin açık olduğunu gösterir.
+  echo "begin; $1; set application_name = 'ilk-hazir';" >&3
+  if [ "$(bekle "select 1 from pg_stat_activity where application_name = 'ilk-hazir'" "$ilk")" = t ]; then
+    PGAPPNAME=ikinci psql "$DB_URL" -qAtX -c "$2" >/dev/null 2>&1 3>&- &
+    ikinci=$!
+    sonuc=$(bekle "select 1 from pg_stat_activity where application_name = 'ikinci' and wait_event_type = 'Lock'" "$ikinci")
+    echo "commit;" >&3
+    exec 3>&-
+    wait "$ikinci" || true
+  else
+    exec 3>&-
+  fi
+  wait "$ilk" || true
+  echo "$sonuc"
+}
+
+# Kontrol: birbirini beklemeyen iki işlem çakışma sayılmamalı.
+esit "çakışmayan işlemler ayırt ediliyor" f "$(yaris "select 1" "select 1")"
 
 ekle="insert into public.household_members (household_id, user_id, slot) values ('$EV',"
 esit "iki katılma gerçekten çakıştı" t "$(yaris "$ekle '$U2', 2)" "$ekle '$U3', 2)")"

@@ -1,7 +1,7 @@
 -- Tablo kısıtları: tek ev, iki koltuk, ad ve kod kuralları.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(31);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-000000000001', 'u1@example.com', '{"display_name": "Bir"}'),
@@ -75,6 +75,32 @@ select throws_ok(
 select throws_ok(
   $$insert into public.households (name, type, create_request_id)
     values ('Ev', null, gen_random_uuid())$$, '23502', null, 'Ev tipi zorunlu');
+
+-- Görünmeyen karakterler. Yalnızca kısıt reddini yakalar, başka hata testi kırar.
+create function pg_temp.ev_adi_kabul(ad text) returns boolean language plpgsql as $f$
+begin
+  insert into public.households (name, type, create_request_id)
+  values (ad, 'couple', gen_random_uuid());
+  return true;
+exception when check_violation then
+  return false;
+end;
+$f$;
+select is_empty(
+  $$select to_json(ad) from (values
+      (E'\u200c'), (E'\u200d'), (E'\u200e'), (E'\u200f'), (E'\u00ad'), (E'\u202f'),
+      (E'\u2800'), (E'\u3164'), (E'\u115f'), (E'\uffa0'), (E'\ufe0f'), (E'\u2066'),
+      (E'\u0001'), (E'\U000e0020'), (E'\u200e \u3164\u00ad')
+    ) v(ad) where pg_temp.ev_adi_kabul(ad)$$,
+  'Yalnızca görünmeyen karakterden ev adı ret');
+select is_empty(
+  $$select ad from (values
+      ('Ayşe Işık'), ('Çağrı Öğüt'), ('Дмитрий'), ('محمد'), ('明美'), ('지민'), ('สมชาย'),
+      (E'\u0645\u06cc\u200c\u0646\u0627'),
+      (E'\U0001F468\u200D\U0001F469\u200D\U0001F467'),
+      (E'\u2764\uFE0F'), (E'\U0001F1F9\U0001F1F7'), ('7')
+    ) v(ad) where not pg_temp.ev_adi_kabul(ad)$$,
+  'Emoji, Türkçe ve Latin dışı harfli ev adı kabul');
 
 -- Üye adı
 select lives_ok(
