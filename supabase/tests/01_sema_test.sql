@@ -34,7 +34,7 @@ select is_empty(
 
 -- Tablo ya da sütun düzeyinde verilmiş bütün yetkiler.
 select results_eq(
-  $$select r.rol, n.nspname || '.' || c.relname, y.yetki
+  $$select (r.rol || ' ' || n.nspname || '.' || c.relname || ' ' || y.yetki) collate "default"
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
     cross join (values ('anon'), ('authenticated'), ('service_role')) r(rol)
@@ -47,11 +47,12 @@ select results_eq(
           then has_any_column_privilege(r.rol, c.oid, y.yetki)
         else has_table_privilege(r.rol, c.oid, y.yetki)
       end
-    order by 1, (n.nspname || '.' || c.relname) collate "C", 3$$,
-  $$values
-    ('authenticated', 'public.household_members', 'SELECT'),
-    ('authenticated', 'public.households', 'SELECT'),
-    ('authenticated', 'public.profiles', 'SELECT')$$,
+    order by 1$$,
+  array[
+    'authenticated public.household_members SELECT',
+    'authenticated public.households SELECT',
+    'authenticated public.profiles SELECT'
+  ],
   'Verilen tek yetki: authenticated için public tabloları okuma'
 );
 
