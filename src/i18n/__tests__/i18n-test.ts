@@ -37,6 +37,10 @@ describe('dil seçimi', () => {
     expect(resolveLanguage([{ languageCode }])).toBe(expected);
   });
 
+  test('yalnızca birinci dile bakılır: İngilizce, Türkçe sıralamasında İngilizce', () => {
+    expect(resolveLanguage([{ languageCode: 'en' }, { languageCode: 'tr' }])).toBe('en');
+  });
+
   test('cihaz dili okunamazsa İngilizce', () => {
     expect(resolveLanguage([])).toBe('en');
   });
