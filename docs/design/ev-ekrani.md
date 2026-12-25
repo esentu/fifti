@@ -50,7 +50,7 @@ Yenileme ya da silme E8 veya E9 ile biterse istek sunucuda tamamlanmış, ekrand
 - **Yenileme:** Aşağı çekme hareketi (sistem göstergesi). Mevcut bilgiler ekranda kalır. Ekran yeniden açılınca ve uygulama arka plandan öne gelince de bilgi kendiliğinden yenilenir (H6.4); süresi bu arada dolan kod da böylece doğru görünür (H5.5).
 - **Yenileyince ev bulunamazsa:** Hata gösterilmez, ev seçimi bilgi kutusu olmadan açılır.
 - **Yenileme başarısız (E8, E9):** Üstteki mesaj kutusunda hata, düğmesi `common.retry`; son bilinen bilgiler ekranda kalır.
-- **Bu sırada ikinci kişi katıldıysa:** Yenile ya da sil isteği sunucuda reddedilir. Ekran iki üyeli hâle geçer, üstteki mesaj kutusunda `error.renewHomeFull` (bilgi) ya da `error.deleteHomeFull` (E10, hata) görünür.
+- **Bu sırada ikinci kişi katıldıysa:** Yenile ya da sil isteği sunucuda reddedilir. Ekran iki üyeli hâle geçer, üstteki mesaj kutusunda `error.renewHomeFull` (E11, bilgi) ya da `error.deleteHomeFull` (E10, hata) görünür.
 - **Boş durum:** Yoktur; evde her zaman en az bir üye vardır.
 - **Çıkış:** Onay sormaz, bağlantı olmasa da çalışır.
 

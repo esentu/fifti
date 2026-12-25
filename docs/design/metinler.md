@@ -5,7 +5,7 @@ Sprint 1 ekranlarının bütün metinleri. Anahtarlar öneridir; frontend #7 ve 
 - Dil: sade, sıcak, "sen". Hata metni kişiyi suçlamaz, ne yapılacağını söyler.
 - `%{ad}` yerine değer gelir. Türkçede değere ek getirilmez (`%{home}'i` gibi), çünkü ek ada göre değişir.
 - `\n` satır sonudur.
-- E1-E10 numaraları `docs/specs/hesap-ve-ev.md` içindedir. Spec'teki taslaktan yalnızca E4'ün İngilizcesi, E7'nin Türkçesi ve E10'un iki dildeki metni değişti.
+- E1-E11 numaraları `docs/specs/hesap-ve-ev.md` içindedir.
 
 ## Açılış ve ortak
 
@@ -141,11 +141,11 @@ Sprint 1 ekranlarının bütün metinleri. Anahtarlar öneridir; frontend #7 ve 
 | `error.emailTaken` | Bu e-postayla bir hesap var. Giriş yapabilirsin. | An account with this email already exists. You can sign in. | E1 |
 | `error.wrongCredentials` | E-posta ya da şifre yanlış. | Incorrect email or password. | E2 |
 | `error.codeInvalid` | Bu kod geçerli değil. Kodu kontrol edip yeniden dene. | This code isn't valid. Check it and try again. | E3 |
-| `error.codeExpired` | Bu kodun süresi dolmuş. Evdeki kişiden yeni kod iste. | This code has expired. Ask the person who sent it for a new one. | E4; EN değişti |
+| `error.codeExpired` | Bu kodun süresi dolmuş. Evdeki kişiden yeni kod iste. | This code has expired. Ask the person who sent it for a new one. | E4 |
 | `error.homeFull` | Bu evde zaten iki kişi var. | This home already has two people. | E5 |
 | `error.alreadyInHome` | Zaten bir evdesin. | You're already in a home. | E6 |
-| `error.tooManyAttempts` | Çok fazla deneme oldu. Biraz sonra yeniden dene. | Too many attempts. Try again later. | E7; TR değişti. Giriş ve kayıtta Supabase Auth'un kendi sınırı için de kullanılır |
+| `error.tooManyAttempts` | Çok fazla deneme oldu. Biraz sonra yeniden dene. | Too many attempts. Try again later. | E7. Giriş ve kayıtta Supabase Auth'un kendi sınırı için de kullanılır |
 | `error.offline` | İnternet bağlantısı yok. Bağlanıp yeniden dene. | No internet connection. Connect and try again. | E8 |
 | `error.unexpected` | Bir sorun oluştu. Yeniden dene. | Something went wrong. Try again. | E9 |
-| `error.renewHomeFull` | İkinci kişi eve katılmış. Yeni koda gerek kalmadı. | The second person has joined. You don't need a new code. | H5.6; spec'te hata numarası yok |
-| `error.deleteHomeFull` | İkinci kişi eve katıldığı için ev silinmedi. | The second person has joined, so the home wasn't deleted. | E10; TR ve EN değişti |
+| `error.renewHomeFull` | İkinci kişi eve katılmış. Yeni koda gerek kalmadı. | The second person has joined. You don't need a new code. | E11 |
+| `error.deleteHomeFull` | İkinci kişi eve katıldığı için ev silinmedi. | The second person has joined, so the home wasn't deleted. | E10 |

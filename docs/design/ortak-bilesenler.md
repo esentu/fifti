@@ -66,7 +66,7 @@ Hepsi en az 44px yüksek ve geniş; `label` yazı stili, `accessibilityRole="but
 | E2, E7 | Mesaj kutusu | - |
 | E5 | Mesaj kutusu | `homeJoin.createInstead` |
 | E6 | Mesaj kutusu | `common.goHome` |
-| E10 | Ev ekranının üstündeki mesaj kutusu | - |
+| E10, E11 | Ev ekranının üstündeki mesaj kutusu | - |
 | E8, E9 (kod yenileme, ev silme) | İlgili düğmenin kartında ya da üstünde mesaj kutusu | Yok; aynı düğmeyle yeniden denenir |
 | E8, E9 (ev ekranını yenileme) | Ev ekranının üstündeki mesaj kutusu | `common.retry` |
 | E8, E9 (formda) | Mesaj kutusu | Yok; formun kendi düğmesiyle yeniden denenir |
