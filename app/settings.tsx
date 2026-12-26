@@ -9,19 +9,21 @@ import { Screen } from '@/components/screen';
 import { ScreenTitle } from '@/components/screen-title';
 import { TopBar } from '@/components/top-bar';
 import { setLanguage, useLanguageChoice, useTranslation } from '@/i18n';
+import { useHousehold } from '@/session/use-household';
 import { setAppearance, size, spacing, useAppearanceChoice, useColors } from '@/theme';
 
-/** Fifti ayarları (docs/design/ayarlar.md) */
+/** Fifti ayarları (docs/design/ayarlar.md). Evi olmayan kişi no-home-settings adresinden açar. */
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const colors = useColors();
   const appearance = useAppearanceChoice();
   const language = useLanguageChoice();
+  const { household } = useHousehold();
 
   return (
     <Screen>
-      <TopBar left={<BackButton onPress={() => router.dismissTo('/home')} />} />
+      <TopBar left={<BackButton onPress={() => router.dismissTo(household ? '/home' : '/home-choice')} />} />
       <ScreenTitle>{t('settings.title')}</ScreenTitle>
       <NameForm />
       <View style={[styles.divider, { backgroundColor: colors.divider }]} />

@@ -36,14 +36,24 @@ export async function callFunction<Result extends { ok: true } | Failed<string>>
   name: string,
   args?: FunctionArgs,
 ): Promise<Result | Failed<RequestFailure>> {
+  // Zincire süzgeç ya da sütun seçimi eklenmez; join_household öyle isteği reddeder.
+  const reply = await send<Result>((supabase) => supabase.rpc(name, args));
+  return reply.ok ? reply.data : reply;
+}
+
+/** İsteği oturumla gönderir; hataları `callFunction`da anlatıldığı gibi adlandırır. */
+export async function send<Data>(
+  request: (
+    supabase: SupabaseClient,
+  ) => PromiseLike<{ data: unknown; error: { code: string } | null; status: number }>,
+): Promise<{ ok: true; data: Data } | Failed<RequestFailure>> {
   const supabase = getSupabase();
   try {
     const failure = await sessionFailure(supabase);
     if (failure) return { ok: false, error: failure };
 
-    // Zincire süzgeç ya da sütun seçimi eklenmez; join_household öyle isteği reddeder.
-    const { data, error, status } = await supabase.rpc(name, args);
-    if (!error) return data as Result;
+    const { data, error, status } = await request(supabase);
+    if (!error) return { ok: true, data: data as Data };
 
     // Hesap silinmiş: oturum kapanır ve giriş ekranı açılır. 401'deki 42501 bunu göstermez;
     // istek oturum belgesi olmadan gitmiştir.

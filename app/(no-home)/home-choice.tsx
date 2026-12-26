@@ -19,7 +19,7 @@ export default function HomeChoiceScreen() {
   const router = useRouter();
   const { homeExit, show, signOut } = useHousehold();
 
-  const open = (path: '/home-create' | '/home-join') => {
+  const open = (path: '/home-create' | '/home-join' | '/no-home-settings') => {
     // Geri dönünce "Ev silindi" ya da "Evden ayrıldın" yeniden görünmez.
     if (homeExit) show(null);
     router.navigate(path);
@@ -28,7 +28,13 @@ export default function HomeChoiceScreen() {
   return (
     <Screen>
       <TopBar
-        left={<Logo size={32} />}
+        left={
+          <Button
+            kind="text"
+            label={t('settings.title')}
+            onPress={() => open('/no-home-settings')}
+          />
+        }
         right={<Button kind="text" label={t('common.signOut')} onPress={signOut} />}
       />
       {homeExit && (
@@ -38,6 +44,7 @@ export default function HomeChoiceScreen() {
         />
       )}
       <View style={styles.heading}>
+        <Logo size={32} />
         <ScreenTitle>{t('homeChoice.title')}</ScreenTitle>
         <AppText color="textMuted">{t('homeChoice.subtitle')}</AppText>
       </View>

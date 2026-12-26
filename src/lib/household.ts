@@ -1,5 +1,6 @@
 import {
   callFunction,
+  send,
   toRequestFailure,
   type Failed,
   type RequestFailure,
@@ -92,6 +93,21 @@ export async function renewInviteCode(currentCode: string) {
   const failure =
     result.error === 'household_full' ? ('full' as const) : toRequestFailure(result.error);
   return { ok: false as const, failure };
+}
+
+/** Evi olmayan kişinin adı; evi olanınki ev bilgisinde gelir. */
+export async function getMyName() {
+  const result = await send<{ display_name: string }>(async (supabase) => {
+    const { data } = await supabase.auth.getSession();
+    return supabase
+      .from('profiles')
+      .select('display_name')
+      .eq('id', data.session?.user.id ?? '')
+      .single()
+      // Kütüphane okumaları kendisi yineler ve hatayı saniyelerce geciktirir; kişi yeniden dener.
+      .retry(false);
+  });
+  return result.ok ? { ok: true as const, name: result.data.display_name } : result;
 }
 
 /** `name` sunucunun sakladığı addır. Aynı adı yeniden göndermek zararsızdır. */

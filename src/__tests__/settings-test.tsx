@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Alert, Appearance, Share, StyleSheet } from 'react-native';
 
@@ -380,5 +381,154 @@ describe('görünen ad', () => {
     expect(requests()).toBe(1);
     await typeName('Def');
     gone(tr.error.unexpected);
+  });
+});
+
+describe('evi olmayan kişi', () => {
+  async function openWithoutHome(texts = tr) {
+    storeSession(server.addAccount('ada@example.com', 'sifre-1234', 'Ada'));
+    const app = await renderRouter('./app');
+    await seeTitle(texts.homeChoice.title);
+    // Canlı bağlantı kurulur.
+    await wait(1_000);
+    await press(texts.settings.title);
+    await seeTitle(texts.settings.title);
+    return app;
+  }
+  const seeName = (name: string) =>
+    waitFor(() => expect(nameField().props).toMatchObject({ value: name, editable: true }));
+  const save = () => screen.getByRole('button', { name: tr.settings.name.save });
+
+  test.each([
+    ['tr', tr],
+    ['en', en],
+  ])('ev seçiminden açılır, ad profilden gelir, geri dönülür (%s)', async (language, texts) => {
+    setPhone(language, 'light');
+    const app = await openWithoutHome(texts);
+    await waitFor(() => expect(nameField(texts).props.value).toBe('Ada'));
+    expect(screen.getByText(texts.settings.subtitle)).toBeTruthy();
+    await press(texts.common.back);
+    await seeTitle(texts.homeChoice.title);
+    expect(app.getPathname()).toBe('/home-choice');
+    expect(router.canGoBack()).toBe(false);
+  });
+
+  test('ad değiştirilir ve sonraki açılışta da görünür; görünüm ve dil çalışır', async () => {
+    await openWithoutHome();
+    await seeName('Ada');
+    await typeName(' Defne ');
+    await press(tr.settings.name.save);
+    await see(tr.settings.name.saved);
+    expect(nameField().props.value).toBe('Defne');
+    await wait(1_000);
+    expect(screen.getByText(tr.settings.name.saved)).toBeTruthy();
+    await press(tr.common.back);
+    await seeTitle(tr.homeChoice.title);
+    await press(tr.settings.title);
+    await seeName('Defne');
+    await choose(2);
+    await choose(5);
+    await press(en.common.back);
+    await seeTitle(en.homeChoice.title);
+    expect(titleColor(en.homeChoice.title)).toBe(darkColors.text);
+  });
+
+  test('ad okunana kadar kapalı; okunamazsa nedeni yazar ve yeniden denenir', async () => {
+    let release = () => {};
+    const hold = () => (server.gate = new Promise((resolve) => (release = resolve)));
+    storeSession(server.addAccount('ada@example.com', 'sifre-1234', 'Ada'));
+    await renderRouter('./app');
+    await seeTitle(tr.homeChoice.title);
+    await wait(1_000);
+    hold();
+    await press(tr.settings.title);
+    await seeTitle(tr.settings.title);
+    expect(nameField().props).toMatchObject({ value: '', editable: false });
+    expect(screen.getByRole('button', { name: tr.common.loading })).toBeBusy();
+    server.online = false;
+    await act(async () => release());
+    await see(tr.error.offline);
+    expect(nameField().props.editable).toBe(false);
+    expect(save()).toBeDisabled();
+    await choose(1);
+    expect(checked()).toEqual([1, 3]);
+
+    server.online = true;
+    server.gate = null;
+    await press(tr.common.retry);
+    await seeName('Ada');
+    gone(tr.error.offline);
+    expect(save()).toBeEnabled();
+  });
+
+  test('E8: yazılan durur, yeniden denenir; kaybolan yanıtın adı sonradan görünür', async () => {
+    await openWithoutHome();
+    await seeName('Ada');
+    server.online = false;
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    await see(tr.error.offline);
+    await wait(1_000);
+    expect(screen.getAllByText(tr.error.offline)).toHaveLength(1);
+    expect(nameField().props.value).toBe('Defne');
+    server.online = true;
+    live.drop();
+    server.lostReplies.add('update_display_name');
+    await press(tr.common.retry);
+    await see(tr.settings.name.saved);
+    gone(tr.error.offline);
+  });
+
+  test('ad başka telefondan değişirse alan yenilenir', async () => {
+    await openWithoutHome();
+    await seeName('Ada');
+    server.accounts.get('ada@example.com')!.name = 'Ada 2';
+    live.announce(['user-1'], 'household_changed');
+    await seeName('Ada 2');
+  });
+
+  test('ayarlar açıkken başka telefondan eve katılınca ev açılır', async () => {
+    const app = await openWithoutHome();
+    await seeName('Ada');
+    await typeName('Taslak');
+    server.addAccount('can@example.com', 'sifre-1234', 'Can');
+    const home = server.addHousehold(['user-2', 'user-1']);
+    live.announce(home.members, 'household_changed');
+    await seeTitle(tr.tab.today);
+    expect(app.getPathname()).toBe('/today');
+    expect(router.canGoBack()).toBe(false);
+    // Evi olanın ayarları "Ev"e döner.
+    await fireEvent.press(screen.getByRole('tab', { name: tr.tab.home }));
+    await press(tr.settings.title);
+    expect(app.getPathname()).toBe('/settings');
+    expect(nameField().props.value).toBe('Ada');
+    await press(tr.common.back);
+    expect(app.getPathname()).toBe('/home');
+  });
+
+  test('ayarlar açıkken evden çıkılınca ev seçimi açılır, ayarlar oradan da çalışır', async () => {
+    const { app, home } = await openSettings();
+    await wait(1_000);
+    home.members.length = 0;
+    live.announce(['user-1'], 'household_changed');
+    await seeTitle(tr.homeChoice.title);
+    expect(app.getPathname()).toBe('/home-choice');
+    expect(router.canGoBack()).toBe(false);
+    await press(tr.settings.title);
+    await seeName('Ada');
+  });
+
+  test('"Ev silindi" bilgisi ayarlardan dönünce görünmez', async () => {
+    const { home } = await openSettings();
+    await press(tr.common.back);
+    await seeTitle(home.name);
+    await press(tr.homeDelete.action);
+    await act(async () => alert.mock.lastCall![2]!.at(-1)!.onPress!());
+    await see(tr.homeDelete.done);
+    await press(tr.settings.title);
+    await seeName('Ada');
+    await press(tr.common.back);
+    await seeTitle(tr.homeChoice.title);
+    gone(tr.homeDelete.done);
   });
 });
