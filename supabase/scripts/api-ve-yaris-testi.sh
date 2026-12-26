@@ -2,6 +2,7 @@
 # pgTAP'ın gösteremediği iki şeyi yerel Supabase'te dener:
 #   1. Gerçek kayıt ve silme yolu (Auth servisi) ile API'nin dışarıya kapalı olması
 #   2. İki bağlantıdan aynı anda gelen işlemler
+# Ev fonksiyonları (#6) için ikisi de burada: gerçek oturumlar ve yarışlar.
 # Çalışan bir yerel Supabase ister: supabase start
 set -euo pipefail
 
@@ -13,8 +14,9 @@ case "$API_URL" in
 esac
 
 hata=0
-yanit=$(mktemp)
-trap 'rm -f "$yanit"' EXIT
+gecici=$(mktemp -d)
+yanit=$gecici/yanit
+trap 'rm -rf "$gecici"' EXIT
 
 esit() { # açıklama, beklenen, gelen
   if [ "$2" = "$3" ]; then
@@ -86,21 +88,22 @@ bekle() { # koşul SQL'i, [süreç]
 
 # İlk işlem, ikincisi kilitte beklerken görülene kadar açık tutulur, sonra
 # kaydedilir. Çıktı: ikinci işlemin beklediği görüldüyse t, yoksa f.
-yaris() { # ilk SQL, ikinci SQL
+# İşlemlerin son satırları $gecici/ilk ve $gecici/ikinci dosyalarına yazılır.
+yaris() { # ilk SQL, ikinci SQL, [ikincisi beklerken ilk işlemin çalıştıracağı SQL]
   local boru ilk ikinci sonuc=f
-  boru=$(mktemp -u)
+  boru=$gecici/boru
   mkfifo "$boru"
-  psql "$DB_URL" -v ON_ERROR_STOP=1 -qAtX <"$boru" >/dev/null 2>&1 &
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -qAtX <"$boru" >"$gecici/ilk" 2>&1 &
   ilk=$!
   exec 3>"$boru"
   rm "$boru"
   # Ad değişikliği, ilk SQL'in bittiğini ve işlemin açık olduğunu gösterir.
   echo "begin; $1; set application_name = 'ilk-hazir';" >&3
   if [ "$(bekle "select 1 from pg_stat_activity where application_name = 'ilk-hazir'" "$ilk")" = t ]; then
-    PGAPPNAME=ikinci psql "$DB_URL" -qAtX -c "$2" >/dev/null 2>&1 3>&- &
+    PGAPPNAME=ikinci psql "$DB_URL" -qAtX -c "$2" >"$gecici/ikinci" 2>&1 3>&- &
     ikinci=$!
     sonuc=$(bekle "select 1 from pg_stat_activity where application_name = 'ikinci' and wait_event_type = 'Lock'" "$ikinci")
-    echo "commit;" >&3
+    echo "${3:+$3;} commit;" >&3
     exec 3>&-
     wait "$ikinci" || true
   else
@@ -122,4 +125,207 @@ esit "iki üye de silindi" 0 "$(sql 'select count(*) from public.household_membe
 esit "üyesiz ev kalmadı" 0 "$(sql 'select count(*) from public.households')"
 
 sql "delete from auth.users where id = '$U3'"
+
+echo "# Ev fonksiyonları: gerçek oturumlar"
+oturum() { # ad; oturum belgesini yazar
+  kayit "{\"email\":\"$1@example.com\",\"password\":\"deneme-1234\",\"data\":{\"display_name\":\"$1\"}}" >/dev/null
+  jq -r '.access_token // empty' "$yanit"
+}
+cagir() { # jwt, fonksiyon, gövde, ek curl seçenekleri; durum kodunu yazar
+  local jwt=$1 fonksiyon=$2 govde=$3
+  shift 3
+  istek POST "/rest/v1/rpc/$fonksiyon" "$jwt" "$govde" "$@"
+}
+alan() { jq -r "$1" "$yanit"; }
+kimlik() { sql "select id from auth.users where email = '$1@example.com'"; }
+deneme() { sql 'select count(*) from private.join_attempts'; }
+
+A=$(oturum ayse); B=$(oturum baris); C=$(oturum cem); D=$(oturum deniz)
+esit "oturumsuz çağrı reddedilir" 401 "$(cagir "$ANON_KEY" get_my_household '{}')"
+esit "A ev kurar" 200 "$(cagir "$A" create_household '{"p_name":"A evi","p_type":"couple","p_request_id":"aaaaaaaa-0000-0000-0000-00000000000a"}')"
+EV_A=$(alan .household.id); KOD_A=$(alan .household.invite.code)
+esit "B ev kurar" 200 "$(cagir "$B" create_household '{"p_name":"B evi","p_type":"family","p_request_id":"aaaaaaaa-0000-0000-0000-00000000000b"}')"
+EV_B=$(alan .household.id); KOD_B=$(alan .household.invite.code)
+
+# G.3: arayüz atlanarak
+cagir "$B" get_my_household '{}' >/dev/null
+esit "B yalnızca kendi evini alır" "$EV_B B evi 1" "$(alan '"\(.household.id) \(.household.name) \(.household.members | length)"')"
+istek GET "/rest/v1/households?select=id,name&id=eq.$EV_A" "$B" '' >/dev/null
+esit "B, A'nın evini okuyamaz" '[]' "$(jq -c . "$yanit")"
+istek GET "/rest/v1/household_members?select=id&household_id=eq.$EV_A" "$B" '' >/dev/null
+esit "B, A'nın üyelerini okuyamaz" '[]' "$(jq -c . "$yanit")"
+istek GET '/rest/v1/profiles?select=display_name' "$B" '' >/dev/null
+esit "B yalnızca kendi adını okur" '[{"display_name":"baris"}]' "$(jq -c . "$yanit")"
+esit "B, A'nın evini değiştiremez" 403 "$(istek PATCH "/rest/v1/households?id=eq.$EV_A" "$B" '{"name":"x"}')"
+cagir "$B" delete_household "{\"p_household_id\":\"$EV_A\"}" >/dev/null
+esit "B, A'nın evini silemez" not_member "$(alan .error)"
+cagir "$B" renew_invite_code "{\"p_current_code\":\"$KOD_A\"}" >/dev/null
+esit "B, A'nın koduyla kod yenileyemez" "$KOD_B" "$(alan .invite.code)"
+cagir "$A" get_my_household '{}' >/dev/null
+esit "A'nın evi ve kodu değişmedi" "$EV_A A evi $KOD_A" "$(alan '"\(.household.id) \(.household.name) \(.household.invite.code)"')"
+esit "private fonksiyon API'de yok" 404 "$(cagir "$A" purge_join_attempts '{}')"
+
+echo "# Deneme sayacı API üzerinden kalıcı"
+esit "yanlış kod normal yanıttır" 200 "$(cagir "$C" join_household '{"p_code":"zzzzzz"}' -H 'cf-connecting-ip: 192.0.2.10')"
+esit "yanlış kod E3 verir" invalid_code "$(alan .error)"
+esit "deneme ve IP kaydedildi" 192.0.2.10 "$(sql 'select host(ip) from private.join_attempts')"
+cagir "$C" join_household '{"p_code":"zzzzzz"}' -H 'Prefer: tx=rollback' >/dev/null
+esit "tx=rollback denemeyi geri almaz" 2 "$(deneme)"
+
+# İstemci sonucu süzerek yanlış kodu hataya düşürebilseydi hem sonucu öğrenir
+# hem de denemeyi geri aldırırdı. Yanlış ve doğru kod aynı yanıtı almalı.
+sql 'truncate private.join_attempts'
+sizinti() { # açıklama, sorgu, Accept
+  local yanlis dogru
+  yanlis="$(cagir "$C" "join_household?$2" '{"p_code":"ZZZZZZ"}' -H "Accept: $3") $(cat "$yanit")"
+  dogru="$(cagir "$C" "join_household?$2" "{\"p_code\":\"$KOD_A\"}" -H "Accept: $3") $(cat "$yanit")"
+  esit "$1: yanıt sonucu ele vermez" "$yanlis" "$dogru"
+  esit "$1: istek reddedilir" 400 "${dogru%% *}"
+}
+TEK='application/vnd.pgrst.object+json'
+sizinti "satır süzgeci" 'pgrst_scalar-%3E%3Eok=eq.true' "$TEK"
+sizinti "sütun dönüşümü" 'select=pgrst_scalar:pgrst_scalar-%3E%3Eerror::int' application/json
+sizinti "yıldızla birlikte dönüşüm" 'select=*,x:pgrst_scalar-%3E%3Eerror::int' application/json
+sizinti "sıralama" 'order=pgrst_scalar-%3E%3Eerror' application/json
+sizinti "taklit metin" "select=x:pgrst_scalar-%3E%3E%22FROM%20(SELECT%20pgrst_source.*%20FROM%20pgrst_source)%20_postgrest_t%22" application/json
+esit "süzgeçli isteklerle eve girilmedi" 1 "$(sql "select count(*) from public.household_members where household_id = '$EV_A'")"
+# İstemci kitaplığının ekleyebileceği zararsız biçimler çalışmaya devam eder.
+esit "tek nesne isteği çalışır" 200 "$(cagir "$C" join_household '{"p_code":"ZZZZZZ"}' -H "Accept: $TEK")"
+esit "select=* çalışır" 200 "$(cagir "$C" 'join_household?select=*' '{"p_code":"ZZZZZZ"}')"
+esit "ikisi de sayılır" 2 "$(deneme)"
+
+paralel() { # istek sayısı, jwt'ler; istekleri aynı anda gönderir, sonuçları sayar
+  local adet=$1 i
+  shift
+  local belgeler=("$@") surecler=()
+  for ((i = 0; i < adet; i++)); do
+    curl -sS -o "$gecici/p$i" -X POST "$API_URL/rest/v1/rpc/join_household" -H "apikey: $ANON_KEY" \
+      -H "Authorization: Bearer ${belgeler[i % ${#belgeler[@]}]}" -H 'Content-Type: application/json' \
+      -H 'cf-connecting-ip: 192.0.2.20' -d '{"p_code":"ZZZZZZ"}' &
+    surecler+=($!)
+  done
+  wait "${surecler[@]}"
+  cat "$gecici"/p[0-9]* | jq -r .error | sort | uniq -c | awk '{print $2"="$1}' | paste -sd ' ' -
+  rm -f "$gecici"/p[0-9]*
+}
+sql 'truncate private.join_attempts'
+esit "tek hesaptan aynı anda 20 istekte sınır 5" "invalid_code=5 too_many_attempts=15" "$(paralel 20 "$C")"
+sql 'truncate private.join_attempts'
+esit "aynı IP'den iki hesapla aynı anda sınır 5" "invalid_code=5 too_many_attempts=15" "$(paralel 20 "$C" "$D")"
+cagir "$C" join_household "{\"p_code\":\"$KOD_A\"}" >/dev/null
+esit "sınırdayken doğru kod da reddedilir" too_many_attempts "$(alan .error)"
+sql 'truncate private.join_attempts'
+
+cagir "$C" join_household "{\"p_code\":\"$KOD_A\"}" >/dev/null
+esit "C doğru kodla A'nın evine katılır" "$EV_A ayse,cem" "$(alan '"\(.household.id) \([.household.members[].display_name] | join(","))"')"
+
+echo "# Ev fonksiyonları: aynı anda işlemler"
+P1=$(kimlik ayse); P2=$(kimlik baris); P3=$(kimlik cem); P4=$(kimlik deniz)
+kisi() { echo "select set_config('request.jwt.claim.sub', '$1', true); select public.$2"; } # kişi, çağrı
+kur() { kisi "$1" "create_household('Ev', 'couple', '$2')"; }
+katil() { kisi "$1" "join_household('$KOD')"; }
+yenile() { kisi "$1" "renew_invite_code('$KOD')"; }
+evsil() { kisi "$1" "delete_household('$EV')"; }
+hesapsil() { echo "delete from auth.users where id = '$1'"; }
+sonuc() { tail -n 1 "$gecici/$1" | jq -r 'if .ok then "ok" else .error end' 2>/dev/null || tail -n 3 "$gecici/$1"; }
+uyeler() { sql "select coalesce(string_agg(p.display_name, ',' order by m.slot), 'yok') from public.household_members m join public.profiles p on p.id = m.user_id"; }
+# Bütün evleri siler; P1'e yeni ev kurar, diğerleri evsiz kalır.
+sifirla() {
+  sql 'delete from public.households; truncate private.join_attempts'
+  sql "$(kur "$P1" "$(sql 'select gen_random_uuid()')")" >/dev/null
+  EV=$(sql 'select id from public.households')
+  KOD=$(sql 'select code from private.household_invites')
+}
+cakisti() { esit "$1: gerçekten çakıştı" t "$(yaris "$2" "$3" "${4:-}")"; }
+
+R1=bbbbbbbb-0000-0000-0000-000000000001; R2=bbbbbbbb-0000-0000-0000-000000000002
+sql 'delete from public.households'
+cakisti "aynı kurma isteği" "$(kur "$P1" $R1)" "$(kur "$P1" $R1)"
+esit "ikisi de aynı evi döndürür (H4.4)" "$(tail -n 1 "$gecici/ilk")" "$(tail -n 1 "$gecici/ikinci")"
+esit "tek ev kuruldu" 1 "$(sql 'select count(*) from public.households')"
+sql 'delete from public.households'
+cakisti "farklı iki kurma" "$(kur "$P1" $R1)" "$(kur "$P1" $R2)"
+esit "ikincisi E6 alır" already_in_household "$(sonuc ikinci)"
+esit "yine tek ev var" 1 "$(sql 'select count(*) from public.households')"
+
+sifirla
+cakisti "iki kişi aynı kodla" "$(katil "$P2")" "$(katil "$P3")"
+esit "biri katılır, diğeri E5 alır (H6.5)" "ok household_full" "$(sonuc ilk) $(sonuc ikinci)"
+esit "evde iki kişi var" ayse,baris "$(uyeler)"
+
+sifirla
+cakisti "aynı kişi iki kez katılır" "$(katil "$P2")" "$(katil "$P2")"
+esit "yineleme hata vermez (E.4)" "ok ok" "$(sonuc ilk) $(sonuc ikinci)"
+
+sifirla
+cakisti "önce katılma, sonra silme" "$(katil "$P2")" "$(evsil "$P1")"
+esit "silme E10 alır (H7.5)" "ok household_not_empty" "$(sonuc ilk) $(sonuc ikinci)"
+esit "ev iki üyeyle kalır" ayse,baris "$(uyeler)"
+
+sifirla
+cakisti "önce silme, sonra katılma" "$(evsil "$P1")" "$(katil "$P2")"
+esit "katılan E3 alır (H7.5)" "ok invalid_code" "$(sonuc ilk) $(sonuc ikinci)"
+esit "ev ve üyelik kalmaz" "0 yok" "$(sql 'select count(*) from public.households') $(uyeler)"
+
+sifirla
+cakisti "önce katılma, sonra yenileme" "$(katil "$P2")" "$(yenile "$P1")"
+esit "yenileme E11 alır (H5.6)" "ok household_full" "$(sonuc ilk) $(sonuc ikinci)"
+esit "yeni kod oluşmaz" "$KOD" "$(sql 'select code from private.household_invites')"
+
+sifirla
+cakisti "önce yenileme, sonra eski kodla katılma" "$(yenile "$P1")" "$(katil "$P2")"
+esit "eski kod E3 alır (H5.4)" "ok invalid_code" "$(sonuc ilk) $(sonuc ikinci)"
+
+sifirla
+cakisti "çift yenileme" "$(yenile "$P1")" "$(yenile "$P1")"
+esit "ikisi de aynı kodu döndürür" "$(tail -n 1 "$gecici/ilk")" "$(tail -n 1 "$gecici/ikinci")"
+
+# Hesap silme önce profili ve üyeliği, sonra evi kilitler. İlk işlem bu yolun
+# ortasında durur; ev silme evi önce kilitleseydi ikisi birbirini beklerdi.
+sifirla
+cakisti "hesap silmenin ortasında ev silme" \
+  "select 1 from public.profiles where id = '$P1' for update; select 1 from public.household_members where user_id = '$P1' for update" \
+  "$(evsil "$P1")" "$(hesapsil "$P1")"
+esit "hesap ve ev silinir, deadlock olmaz" "0 0" "$(sql "select count(*) filter (where id = '$P1') from auth.users") $(sql 'select count(*) from public.households')"
+esit "hesapsız kalan istek reddedilir" 1 "$(grep -c 'Hesap bulunamadı' "$gecici/ikinci")"
+P1=$P4
+
+sifirla
+cakisti "ev silerken hesap silme" "$(evsil "$P1")" "$(hesapsil "$P1")"
+esit "ikisi de tamamlanır" "0 0" "$(sql "select count(*) filter (where id = '$P1') from auth.users") $(sql 'select count(*) from public.households')"
+
+# Kalan iki kişi: P2 ve P3.
+P1=$P2
+sifirla
+cakisti "önce hesap silme, sonra katılma" "$(hesapsil "$P1")" "$(katil "$P3")"
+esit "katılan E3 alır, sahipsiz eve girilmez" "invalid_code yok" "$(sonuc ikinci) $(uyeler)"
+oturum elif >/dev/null; P1=$(kimlik elif)
+sifirla
+cakisti "önce katılma, sonra hesap silme" "$(katil "$P3")" "$(hesapsil "$P1")"
+esit "ev katılanla kalır" cem "$(uyeler)"
+
+echo "# Karışık yük"
+# Üç kişi aynı evde rastgele sırayla işlem yapar. Beklenen hatalar serbest;
+# deadlock ve bozuk durum değil.
+oturum fatma >/dev/null; oturum gul >/dev/null
+P1=$(kimlik fatma); P2=$(kimlik gul)
+: >"$gecici/yuk"
+for ((tur = 0; tur < 25; tur++)); do
+  sifirla
+  sql "insert into private.join_attempts (user_id, attempted_at) select id, now() - interval '2 hours' from public.profiles"
+  surecler=()
+  for is in "$(katil "$P2")" "$(katil "$P3")" "$(evsil "$P1")" "$(yenile "$P1")" "$(kur "$P2" $R1)" \
+    "begin; $(hesapsil "$P3"); rollback"; do
+    psql "$DB_URL" -qAtX -c "$is" >>"$gecici/yuk" 2>&1 &
+    surecler+=($!)
+  done
+  wait "${surecler[@]}" || true
+  bozuk=$(sql "select count(*) from public.households h
+    where (select count(*) from public.household_members m where m.household_id = h.id) not in (1, 2)")
+  [ "$bozuk" = 0 ] || { esit "tur $tur: her evde 1 ya da 2 üye" 0 "$bozuk"; break; }
+done
+esit "karışık yükte beklenmeyen hata yok" 0 "$(grep -c ERROR "$gecici/yuk" || true)"
+if grep -q ERROR "$gecici/yuk"; then grep -A3 ERROR "$gecici/yuk" | sort | uniq -c | head -20; fi
+esit "veritabanı deadlock kaydetmedi" 0 "$(sql "select deadlocks from pg_stat_database where datname = current_database()")"
+
 exit "$hata"

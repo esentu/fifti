@@ -55,3 +55,4 @@
 | 2026-12-26 | Çıkış ve kod yenileme onay sormaz, ev silme sorar | Yeniden giriş yapılabilir ve yeni kod alınabilir; ev silme geri alınamaz (#4) |
 | 2026-12-26 | Davet mesajında ev adı yok | Katılmadan önce ev adının gösterilmemesi kararıyla uyumlu (#4) |
 | 2026-12-26 | Kod yenilenirken ya da ev silinirken ikinci kişi katılmışsa işlem yapılmaz, ekran iki üyeli hâle geçer | Dolu evde kod geçersizdir ve iki üyeli ev silinemez (#4) |
+| 2026-12-26 | `CI kontrolleri` ve `Veritabanı testleri` main için zorunlu; değişiklikler yalnızca PR ile gelir, doğrudan ve zorla gönderim kapalı | Evler arası yalıtımı bozan bir değişiklik merge edilemesin (kurucu onayı) |
