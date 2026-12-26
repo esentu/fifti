@@ -107,6 +107,8 @@ beforeEach(() => {
 afterEach(async () => {
   await cleanup();
   await getSupabase().auth.stopAutoRefresh();
+  // Canlı bağlantı kapanır; sonraki testin bağlantısı onu beklemez.
+  await jest.advanceTimersByTimeAsync(1_000);
   jest.useRealTimers();
   globalThis.fetch = originalFetch;
 });
@@ -404,6 +406,19 @@ describe('tamamlama', () => {
     expect(circle('Bulaşık')).toBeChecked();
   });
 
+  test('gün değişince dünkü işin hatası yeni güne taşınmaz', async () => {
+    await openToday([{ title: 'Bulaşık' }]);
+    server.online = false;
+    await complete('Bulaşık');
+    await see(tr.error.offline);
+    server.online = true;
+    server.today = '2026-12-27';
+    live.announce([ADA], 'tasks_changed');
+    await see('27 Aralık Pazar');
+    gone(tr.error.offline);
+    expect(circle('Bulaşık')).toBeEnabled();
+  });
+
   test('E12: görev silinmişse satır kalkar, nedeni üstte yazar', async () => {
     await openToday([{ title: 'Bulaşık' }, { title: 'Çöp' }]);
     server.tasks[0].deleted = true;
@@ -585,8 +600,10 @@ describe('canlı eşitleme ve gün', () => {
       before: () => void (server.dayEndsAt = new Date(Date.now() - 3_600_000).toISOString()),
     });
     const before = server.count('get_tasks');
-    await wait(300_000);
-    expect(server.count('get_tasks') - before).toBeLessThanOrEqual(5);
+    for (let i = 0; i < 50; i++) await wait(100);
+    expect(server.count('get_tasks')).toBe(before);
+    await wait(60_000);
+    expect(server.count('get_tasks')).toBe(before + 1);
   });
 });
 

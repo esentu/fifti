@@ -61,8 +61,8 @@ beforeEach(() => {
 afterEach(async () => {
   await cleanup();
   await getSupabase().auth.stopAutoRefresh();
-  // Kapanan bağlantının süresi sonraki teste taşmaz.
-  await jest.advanceTimersByTimeAsync(11_000);
+  // Canlı bağlantı kapanır; sonraki testin bağlantısı onu beklemez.
+  await jest.advanceTimersByTimeAsync(1_000);
   jest.useRealTimers();
   globalThis.fetch = originalFetch;
 });
@@ -131,10 +131,14 @@ test('arka planda kapanır, öne gelince açılır ve aradaki değişiklik gör�
   await appState('inactive');
   expect(live.topics()).toEqual([topic(ADA)]);
   await appState('background');
-  await wait(50);
+  await wait(1_000);
   expect(live.sockets).toEqual([]);
 
-  // Hemen dönülse de bağlantı kurulur.
+  await appState('active');
+  await wait(1_000);
+  expect(live.topics()).toEqual([topic(ADA)]);
+  // Bağlantı kapanırken dönülse de yenisi kurulur.
+  await appState('background');
   await appState('active');
   await wait(3_000);
   expect(live.topics()).toEqual([topic(ADA)]);
@@ -146,7 +150,7 @@ test('arka planda kapanır, öne gelince açılır ve aradaki değişiklik gör�
 test('çıkışta kapanır; sonraki hesap yalnızca kendi kanalını dinler', async () => {
   const home = await openHome();
   await signOut();
-  await wait(50);
+  await wait(1_000);
   expect(live.sockets).toEqual([]);
 
   home.members.pop();

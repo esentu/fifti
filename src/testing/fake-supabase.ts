@@ -66,6 +66,7 @@ export const server = {
   tasks: [] as FakeTask[],
   completions: [] as FakeCompletion[],
   today: TODAY,
+  timezone: 'Europe/Istanbul',
   /** Günün bitişi; verilmezse altı saat sonrası */
   dayEndsAt: null as string | null,
   codesIssued: 0,
@@ -90,6 +91,7 @@ export const server = {
     live.reset();
     this.today = TODAY;
     this.dayEndsAt = null;
+    this.timezone = 'Europe/Istanbul';
     this.codesIssued = 0;
     this.tooManyAttempts = false;
     this.lostReplies.clear();
@@ -264,7 +266,7 @@ function callFunction(name: string, args: any, userId: string): object {
       return {
         ok: true,
         household_id: mine.id,
-        timezone: 'Europe/Istanbul',
+        timezone: server.timezone,
         today: server.today,
         day_ends_at: server.dayEndsAt ?? new Date(Date.now() + 6 * HOUR * 1000).toISOString(),
         tasks: server.tasks

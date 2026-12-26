@@ -127,12 +127,10 @@ export function useTaskActions(homeId: string | undefined) {
     complete: (task: Task, together: boolean) => void complete(task, together),
     undo: (task: Task, completion: Completion) => void undo(task, completion),
     undoState: (completion: Completion) => states[completion.id],
-    /** Görev bu arada tamamlandıysa ya da günü değiştiyse eski hata geçersizdir. */
+    /** İş bu arada tamamlandıysa ya da günü değiştiyse `due_on` de değişir; eski hata geçersizdir. */
     completeState: (task: Task) => {
       const state = states[task.id];
-      const outdated =
-        state?.status === 'failed' &&
-        (task.status === 'done' || state.attempt?.dueOn !== task.due_on);
+      const outdated = state?.status === 'failed' && state.attempt?.dueOn !== task.due_on;
       return outdated ? undefined : state;
     },
   };

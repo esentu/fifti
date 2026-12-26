@@ -92,6 +92,8 @@ beforeEach(() => {
 afterEach(async () => {
   await cleanup();
   await getSupabase().auth.stopAutoRefresh();
+  // Canlı bağlantı kapanır; sonraki testin bağlantısı onu beklemez.
+  await jest.advanceTimersByTimeAsync(1_000);
   jest.useRealTimers();
   globalThis.fetch = originalFetch;
 });
@@ -694,19 +696,20 @@ describe('son tamamlama', () => {
   });
 
   test('H12.1: geri alınır, önceki kayıt görünür, yazılanlar kalır', async () => {
+    // Saat telefonun değil evin diliminde yazılır.
+    server.timezone = 'America/New_York';
     const { items } = await openCompleted(
       [['user-2'], { on: '2026-12-25', dueOn: '2026-12-25', completedAt: '2026-12-25T22:30:00Z' }],
       [['user-1', 'user-2']],
     );
     expect(screen.getByText(tr.task.done.together)).toBeTruthy();
-    // Telefon Berlin'de; saat evin diliminde (İstanbul) yazılır.
-    expect(screen.getByText('26 Aralık Cumartesi 13:30')).toBeTruthy();
+    expect(screen.getByText('26 Aralık Cumartesi 05:30')).toBeTruthy();
     await typeTitle('Yeni ad');
     await press(undoLabel);
     await see(tr.task.undone);
     expect(items.map(({ undone }) => undone)).toEqual([false, true]);
     expect(screen.getByText(fill(tr.task.done.other, { name: 'Can' }))).toBeTruthy();
-    expect(screen.getByText('26 Aralık Cumartesi 01:30')).toBeTruthy();
+    expect(screen.getByText('25 Aralık Cuma 17:30')).toBeTruthy();
     expect(screen.getByLabelText(tr.field.taskTitle.label).props.value).toBe('Yeni ad');
   });
 

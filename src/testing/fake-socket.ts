@@ -82,8 +82,11 @@ export class FakeSocket {
     reply();
   }
 
+  /** Gerçek bağlantı gibi hemen kapanmaz. */
   close(code = 1000) {
-    this.end(code);
+    if (this.readyState > 1) return;
+    this.readyState = 2;
+    setTimeout(() => this.end(code), 100);
   }
 
   end(code: number) {
