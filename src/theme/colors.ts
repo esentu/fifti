@@ -28,6 +28,8 @@ export type ThemeColors = {
   dangerSurface: string;
   /** Olumlu bilgi kutusu zemini; üstündeki metin `text` rengindedir */
   highlightSurface: string;
+  /** Alttan açılan panelin arkasındaki karartma */
+  overlay: string;
 };
 
 export const lightColors: ThemeColors = {
@@ -44,6 +46,7 @@ export const lightColors: ThemeColors = {
   danger: '#b8301f',
   dangerSurface: '#fdecea',
   highlightSurface: '#fff1c7',
+  overlay: '#00000080',
 };
 
 export const darkColors: ThemeColors = {
@@ -60,6 +63,7 @@ export const darkColors: ThemeColors = {
   danger: '#ff9c8f',
   dangerSurface: '#3b1d1a',
   highlightSurface: '#3a3113',
+  overlay: '#000000a6',
 };
 
 export const colors = { light: lightColors, dark: darkColors } as const;

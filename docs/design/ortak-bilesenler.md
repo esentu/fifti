@@ -7,11 +7,12 @@ Ekran tarifleri bu dosyadaki bileşenlere adıyla başvurur. Metin anahtarları:
 - İçerik her zaman kaydırılabilir. Metin kesilmez, alt satıra geçer.
 - **Üst satır:** en az 44px yüksek. Solda geri düğmesi ya da logo, sağda `common.signOut` (varsa).
 - **Geri düğmesi:** "‹" işareti ve `common.back`, metin düğmesi. İşaret ekran okuyucudan gizlenir.
+- **Ana ekranlar:** "Bugün" ve "Görevler"de üst satırın yerinde başlık durur; altta alt menü vardır (`alt-menu.md`).
 - Ekran başlığı `title` stilinde, `accessibilityRole="header"`. Yeni ekran açılınca ekran okuyucu odağı başlığa gelir.
 
 ## Klavye açıkken (bütün formlar)
 - Odaktaki alan, altındaki yardım ya da hata metniyle birlikte klavyenin üstünde görünür; ekran gerekirse kayar.
-- Gönderme düğmesi formun devamındadır, klavyenin üstüne yapışmaz; kaydırarak ulaşılır.
+- Gönderme düğmesi formun devamındadır, klavyenin üstüne yapışmaz; kaydırarak ulaşılır. İstisna görev formu: düğme ekranın altında sabit çubuktadır, klavye açıkken klavyenin arkasında kalır (`gorev-formu.md`).
 - Klavye açıkken düğmeye ilk dokunuş çalışır (`keyboardShouldPersistTaps="handled"`).
 - Klavyenin "ileri" tuşu sonraki alana geçer, son alandaki "git" tuşu formu gönderir.
 - Boş yere dokununca ya da kaydırınca klavye kapanır.
@@ -24,11 +25,11 @@ Hepsi en az 44px yüksek ve geniş; `label` yazı stili, `accessibilityRole="but
 | Ana | Zemin `primary`, yazı `onPrimary`, `radius.pill`, tam genişlik, `minHeight` 52. Basılıyken `primaryPressed` | Ekrandaki asıl iş; ekran başına en çok bir |
 | İkincil | Zemin `surface`, kenarlık `outline`, yazı `text`, ölçüler aynı | İkinci seçenek |
 | Metin | Zeminsiz, yazı `link` | Geri, çıkış, ekranlar arası geçiş |
-| Silme | Zeminsiz, yazı `danger` | Yalnızca `homeDelete.action` |
+| Silme | Zeminsiz, yazı `danger` | `homeDelete.action`, `homeLeave.action`, `taskDelete.action` |
 
 **Yükleniyor:** Yazının yerine aynı renkte dönen gösterge gelir, düğmenin ölçüsü değişmez, ikinci basış çalışmaz. `accessibilityState={{ busy: true, disabled: true }}`, etiket ilgili "submitting" metni olur. Formdaki alanlar da düzenlemeye kapanır; geri ve çıkış açık kalır.
 
-**Kapalı:** Zemin `background`, kenarlık `outline`, yazı `textMuted`, ölçüler aynı. `accessibilityState={{ disabled: true }}`. Yalnızca ev ekranında; başka bir istek sürerken ya da kod belirsizken (`ev-ekrani.md`).
+**Kapalı:** Zemin `background`, kenarlık `outline`, yazı `textMuted`, ölçüler aynı. `accessibilityState={{ disabled: true }}`. Zeminsiz düğmede yalnızca yazı `textMuted` olur. Başka bir istek sürerken, kod belirsizken (`ev-ekrani.md`) ya da işlem o an yapılamıyorken kullanılır. Son durumda nedeni hemen altında yazar (G.8); kullanılamayan işlem gizlenmez.
 
 **Eksik form:** Düğme soluklaştırılmaz. Basılınca istek gönderilmez, eksik alanlar gösterilir.
 
@@ -44,11 +45,29 @@ Hepsi en az 44px yüksek ve geniş; `label` yazı stili, `accessibilityRole="but
 
 **Şifre alanı:** Sağ içte `field.password.show` / `field.password.hide` metin düğmesi (en az 44x44). Ekran okuyucu etiketi `showLabel` / `hideLabel`. Şifre gizli başlar. Şifrede boşluklar atılmaz.
 
-## Seçenek listesi (ev tipi)
-- Alt alta üç satır; her satırın tamamı dokunulur, `minHeight` 52, `surface` zemin, `outline` kenarlık, `radius.md`, aralarında `spacing.sm`.
+## Seçenek listesi (ev tipi, sorumlu, ayarlar)
+- Alt alta satırlar; her satırın tamamı dokunulur, `minHeight` 52, `surface` zemin, `outline` kenarlık, `radius.md`, aralarında `spacing.sm`.
 - Solda daire işareti. Seçiliyken kenarlık `link` 2px ve dairenin içi `link` renginde dolu; seçim yalnızca renkle anlatılmaz.
-- Başta hiçbiri seçili değildir.
+- Ev tipinde başta hiçbiri seçili değildir; öbürlerinde ön seçim vardır.
+- Satırda gerekirse metnin altında `caption` açıklama durur.
 - Kapsayıcı `accessibilityRole="radiogroup"`, etiketi soru metni. Satırlar `radio`, `accessibilityState={{ checked }}`.
+
+## Seçenek kutuları (tekrar, gün, zorluk)
+Kısa seçenekler için yan yana tek seçim.
+- Üstte etiket (`label`). Kutular eşit genişlikte, aralarında `spacing.sm`; en az 44x44, `radius.md`, metin ortalı `body`.
+- Seçili değil: zemin `surface`, kenarlık `outline`. Seçili: zemin `primary`, yazı `onPrimary` ve `label` stili.
+- Ayın günlerinde sütun sayısı genişliğe göre: kutu 44px'in altına inmeyecek en çok sütun, en fazla 7 (320 genişlikte 5, 375'te 6). Son satır sola yaslıdır.
+- Yazı 1.3 kattan fazla büyükse metinli kutular tek sütuna iner, hafta günleri 2 sütuna. Ayın günlerinde sütun sayısı kutu en az 44px çarpı yazı katı olacak biçimde azalır.
+- Kapsayıcı `radiogroup`, kutular `radio`, `accessibilityState={{ checked }}`.
+
+## Alttan açılan panel
+Bir görevle ne yapılacağını seçmek için ("Bugün"). `Modal` ile yapılır, ek paket gerekmez.
+- Arkada `overlay`; panel altta, `surface` zemin, üst köşeler `radius.lg`, iç boşluk `lg`, altına güvenli alan eklenir. En çok `size.contentMaxWidth` genişlikte. Sığmazsa içi kayar.
+- Karartılan yere dokununca, Android geri tuşuyla ve `common.cancel` ile kapanır.
+- Ekran okuyucu: `accessibilityViewIsModal`; odak panel başlığına gelir, kapanınca açan satıra döner.
+
+## Boş durum kartı
+`surface` zemin, `divider` kenarlık, `radius.lg`, iç boşluk `lg`, içerik ortalı: 56px logo (süs), `heading` başlık, `textMuted` açıklama, varsa ana düğme. Aralar `md`, başlık ile açıklama arası `sm`.
 
 ## Mesaj kutusu
 - `radius.md`, iç boşluk `md`, metin `body` ve `text` renginde. Altında gerekirse bir metin düğmesi (en az 44px).
@@ -69,6 +88,11 @@ Hepsi en az 44px yüksek ve geniş; `label` yazı stili, `accessibilityRole="but
 | E10, E11 | Ev ekranının üstündeki mesaj kutusu | - |
 | E8, E9 (kod yenileme, ev silme) | İlgili düğmenin kartında ya da üstünde mesaj kutusu | Yok; aynı düğmeyle yeniden denenir |
 | E8, E9 (ev ekranını yenileme) | Ev ekranının üstündeki mesaj kutusu | `common.retry` |
+| E8, E9 (evden ayrılma) | "Evi yönet" kartında, düğmenin üstünde | Yok; aynı düğmeyle yeniden denenir |
+| E15 | Ev ekranının üstündeki mesaj kutusu | - |
+| E8, E9, E13 (tamamlama, geri alma) | Görevin satırında (`bugun.md`) | `common.retry`; E13'te yok |
+| E12 | "Bugün" ya da "Görevler"in üstündeki mesaj kutusu | - |
+| E14 | "Bugün"ün üstünde; görev formunda sorumlu listesinin altında | - |
 | E8, E9 (formda) | Mesaj kutusu | Yok; formun kendi düğmesiyle yeniden denenir |
 | E8, E9 (ekran açılırken) | Açılış ekranı | `common.retry` |
 

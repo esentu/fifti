@@ -9,6 +9,8 @@ export const typography = {
   label: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   /** Yardım ve hata metni */
   caption: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
+  /** Alt menü yazısı, bölüm sayısı ve satır içi kısa vurgu */
+  captionStrong: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   /** Davet kodu */
   code: { fontSize: 36, lineHeight: 44, fontWeight: '700', letterSpacing: 6 },
 } as const;

@@ -6,8 +6,8 @@
 <title>Fifti ekran önizlemesi</title>
 <style>
 /* Renkler src/theme/colors.ts ile aynıdır. */
-.light { --coral: #ff5b4a; --blue: #2d6cdf; --yellow: #ffc531; --background: #f5f7fb; --surface: #ffffff; --text: #171b26; --textMuted: #565e70; --outline: #7a8296; --divider: #dde2ec; --primary: #2d6cdf; --primaryPressed: #2459bd; --onPrimary: #ffffff; --link: #2459bd; --danger: #b8301f; --dangerSurface: #fdecea; --highlightSurface: #fff1c7; }
-.dark { --coral: #ff5b4a; --blue: #2d6cdf; --yellow: #ffc531; --background: #12151d; --surface: #1c212c; --text: #f2f4f9; --textMuted: #aab2c5; --outline: #7c869c; --divider: #303747; --primary: #2d6cdf; --primaryPressed: #2459bd; --onPrimary: #ffffff; --link: #9dbcff; --danger: #ff9c8f; --dangerSurface: #3b1d1a; --highlightSurface: #3a3113; }
+.light { --coral: #ff5b4a; --blue: #2d6cdf; --yellow: #ffc531; --background: #f5f7fb; --surface: #ffffff; --text: #171b26; --textMuted: #565e70; --outline: #7a8296; --divider: #dde2ec; --primary: #2d6cdf; --primaryPressed: #2459bd; --onPrimary: #ffffff; --link: #2459bd; --danger: #b8301f; --dangerSurface: #fdecea; --highlightSurface: #fff1c7; --overlay: #00000080; }
+.dark { --coral: #ff5b4a; --blue: #2d6cdf; --yellow: #ffc531; --background: #12151d; --surface: #1c212c; --text: #f2f4f9; --textMuted: #aab2c5; --outline: #7c869c; --divider: #303747; --primary: #2d6cdf; --primaryPressed: #2459bd; --onPrimary: #ffffff; --link: #9dbcff; --danger: #ff9c8f; --dangerSurface: #3b1d1a; --highlightSurface: #3a3113; --overlay: #000000a6; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #e7eaf1; color: #171b26; }
 .top { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid #c9d0de; padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
@@ -72,12 +72,49 @@ section > h2 { font-size: 24px; margin: 0 0 16px; }
 .half.b { background: var(--blue); border-radius: 0 24px 24px 0; }
 .half.n { border: 2px dashed var(--outline); border-radius: 0 24px 24px 0; }
 .spin { width: 24px; height: 24px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; }
+.phone.tabbed { padding-bottom: 104px; }
+.tabs { position: absolute; left: 0; right: 0; bottom: 0; min-height: 84px; padding-bottom: 20px; display: flex; background: var(--surface); border-top: 1px solid var(--divider); }
+.tabs > div { flex: 1; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--textMuted); }
+.tabs .t-strong { color: inherit; }
+.tabs .pill { width: 56px; height: 28px; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
+.tabs .on { color: var(--text); }
+.tabs .on .pill { background: var(--primary); color: var(--onPrimary); }
+.t-strong { font-size: 14px; line-height: 20px; font-weight: 600; }
+.i-today { width: 20px; height: 20px; border: 2px solid currentColor; border-radius: 50%; position: relative; }
+.i-today::after, .check.on::after { content: ""; position: absolute; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.i-today::after { left: 5px; top: 2px; width: 4px; height: 8px; box-sizing: content-box; }
+.i-tasks { width: 22px; display: grid; gap: 3px; }
+.i-tasks i { height: 4px; background: linear-gradient(currentColor, currentColor) 0 0/4px 4px no-repeat, linear-gradient(currentColor, currentColor) 8px 1px/14px 2px no-repeat; }
+.i-home { width: 22px; height: 20px; background: currentColor; clip-path: polygon(50% 0, 100% 50%, 86% 50%, 86% 100%, 14% 100%, 14% 50%, 0 50%); }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; }
+.task { display: flex; gap: 8px; padding: 8px 0; align-items: flex-start; }
+.task + .task, .manage + .manage { border-top: 1px solid var(--divider); }
+.task .mid2 { flex: 1; min-width: 0; padding: 11px 0; overflow-wrap: anywhere; }
+.task .hit { width: 44px; min-height: 44px; flex: none; display: flex; align-items: center; justify-content: center; margin-left: -8px; }
+.task .more { width: 44px; min-height: 44px; flex: none; display: flex; align-items: center; justify-content: center; margin-right: -8px; color: var(--textMuted); font-weight: 700; }
+.check { position: relative; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--outline); }
+.check.on { background: var(--primary); border-color: var(--primary); color: var(--onPrimary); }
+.check.on::after { left: 8px; top: 3px; width: 6px; height: 12px; box-sizing: content-box; }
+.who { display: inline-flex; align-items: center; gap: 6px; }
+.who .half { width: 8px; height: 16px; margin: 0 4px; }
+.sub { display: flex; align-items: center; justify-content: space-between; padding-left: 44px; }
+.chips { display: grid; gap: 8px; }
+.chip { min-height: 44px; border: 1px solid var(--outline); border-radius: 12px; background: var(--surface); display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px; }
+.chip.on { background: var(--primary); border-color: var(--primary); color: var(--onPrimary); font-weight: 600; }
+.sheetveil { position: absolute; z-index: 1; inset: 0; background: var(--overlay); display: flex; align-items: flex-end; }
+.sheet { width: 100%; background: var(--surface); border-radius: 20px 20px 0 0; padding: 24px 24px 32px; }
+.phone.foot { padding-bottom: 0; }
+.footer { margin: auto -24px 0; padding: 16px 24px 32px; border-top: 1px solid var(--divider); background: var(--background); }
+.manage { padding: 8px 0; }
+.empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding: 24px; }
+body.narrow .phone { width: 320px; min-height: 568px; }
 .mid { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; }
 .kb { position: absolute; left: 0; right: 0; bottom: 0; height: 270px; background: var(--divider); display: flex; align-items: center; justify-content: center; color: var(--text); }
-.veil { position: absolute; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 32px; }
+.veil { position: absolute; z-index: 1; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 32px; }
 .dialog { background: var(--surface); border-radius: 20px; padding: 24px 24px 12px; }
 .dialog div { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0 24px; margin-top: 12px; }
 .txt.err { color: var(--danger); }
+.txt.muted { color: var(--textMuted); }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .swatch { background: #fff; border-radius: 12px; overflow: hidden; font-size: 14px; border: 1px solid #c9d0de; }
 .swatch i { display: block; height: 56px; }
@@ -93,6 +130,7 @@ footer { padding: 32px 24px; }
     <button type="button" data-lang="tr" aria-pressed="true">Türkçe</button>
     <button type="button" data-lang="en" aria-pressed="false">English</button>
   </div>
+  <button type="button" id="narrow" aria-pressed="false">Dar telefon (320)</button>
 </div>
 <p class="intro">Her durum solda açık, sağda koyu temada. Bu sayfa yalnızca görünümü gösterir; telefonlardaki düğmeler çalışmaz. Adlar, e-posta ve kod örnektir.</p>
 <main id="main"></main>
@@ -117,7 +155,8 @@ const COLORS = {
     "link": "#2459bd",
     "danger": "#b8301f",
     "dangerSurface": "#fdecea",
-    "highlightSurface": "#fff1c7"
+    "highlightSurface": "#fff1c7",
+    "overlay": "#00000080"
   },
   "Koyu tema": {
     "background": "#12151d",
@@ -132,7 +171,8 @@ const COLORS = {
     "link": "#9dbcff",
     "danger": "#ff9c8f",
     "dangerSurface": "#3b1d1a",
-    "highlightSurface": "#3a3113"
+    "highlightSurface": "#3a3113",
+    "overlay": "#000000a6"
   }
 };
 const TEXTS = {
@@ -192,6 +232,124 @@ const TEXTS = {
   "homeJoin.submit": ["Eve katıl","Join home"],
   "homeJoin.submitting": ["Eve katılıyorsun","Joining the home"],
   "homeJoin.createInstead": ["Yeni ev kur","Set up a new home"],
+  "tab.today": ["Bugün","Today"],
+  "tab.tasks": ["Görevler","Tasks"],
+  "tab.home": ["Ev","Home"],
+  "today.empty.title": ["Henüz görev yok","No tasks yet"],
+  "today.empty.body": ["Ev işleri, yapılacağı gün burada görünür.","Chores show up here on the day they need doing."],
+  "today.invite.title": ["İkinci kişiyi davet et","Invite the second person"],
+  "today.invite.body": ["Davet kodun Ev sekmesinde.","Your invite code is in the Home tab."],
+  "tasks.empty.body": ["Evin bütün görevleri burada durur.","All of your home's tasks live here."],
+  "common.cancel": ["Vazgeç", "Cancel"],
+  "date.today": ["bugün", "today"],
+  "date.tomorrow": ["yarın", "tomorrow"],
+  "today.empty.add": ["İlk görevi ekle", "Add your first task"],
+  "today.remaining": ["Kalan iş: %{count}", "Left to do: %{count}"],
+  "today.section.overdue": ["Gecikenler", "Overdue"],
+  "today.section.due": ["Bugünün işleri", "Due today"],
+  "today.section.asNeeded": ["Gerektiğinde", "As needed"],
+  "today.section.done": ["Bugün tamamlananlar", "Done today"],
+  "today.dueOn": ["Günü: %{date}", "Due %{date}"],
+  "today.nothing.title": ["Bugün yapılacak iş yok", "Nothing to do today"],
+  "today.nothing.next": ["Sıradaki: %{task}, %{date}", "Next up: %{task}, %{date}"],
+  "today.allDone.title": ["Bugünlük hepsi bitti", "All done for today"],
+  "today.allDone.body": ["Elinize sağlık.", "Nice work."],
+  "task.add": ["Görev ekle", "Add task"],
+  "task.edit": ["Görevi düzenle", "Edit task"],
+  "task.repeat.daily": ["Her gün", "Every day"],
+  "task.repeat.weekly": ["Haftada bir", "Once a week"],
+  "task.repeat.monthly": ["Ayda bir", "Once a month"],
+  "task.repeat.asNeeded": ["Gerektiğinde", "As needed"],
+  "task.repeat.weeklyOn": ["Haftada bir, %{day}", "Weekly on %{day}"],
+  "task.repeat.monthlyOn": ["Ayda bir, ayın %{day}. günü", "Monthly on day %{day}"],
+  "task.next": ["Sıradaki gün: %{date}", "Next: %{date}"],
+  "task.overdue": ["Gecikti: %{date}", "Overdue since %{date}"],
+  "task.assignee.together": ["Birlikte", "Together"],
+  "task.assignee.me": ["Ben", "Me"],
+  "task.assignee.you": ["Sen", "You"],
+  "task.assignee.togetherLater": ["İkinci kişi katılınca ikinizin olur.", "It will belong to both of you once the second person joins."],
+  "task.difficulty.easy": ["Kolay", "Easy"],
+  "task.difficulty.medium": ["Orta", "Medium"],
+  "task.difficulty.hard": ["Zor", "Hard"],
+  "task.choose.me": ["Ben yaptım", "I did it"],
+  "task.choose.together": ["Birlikte yaptık", "We did it together"],
+  "task.choose.togetherLater": ["İkinci kişi katılınca kullanabilirsin.", "You can use this once the second person joins."],
+  "task.done.me": ["Sen yaptın", "Done by you"],
+  "task.done.other": ["%{name} yaptı", "Done by %{name}"],
+  "task.done.together": ["Birlikte yapıldı", "Done together"],
+  "task.formerMember": ["Evden ayrılan kişi", "someone who left the home"],
+  "task.undo": ["Geri al", "Undo"],
+  "task.undone": ["Geri alındı.", "Undone."],
+  "task.completeLabel": ["Tamamla: %{task}", "Mark as done: %{task}"],
+  "task.undoLabel": ["Geri al: %{task}", "Undo: %{task}"],
+  "task.added": ["Eklendi. İlk gün: %{date}.", "Added. First day: %{date}."],
+  "task.addedAsNeeded": ["Eklendi. Bugün ekranında, \"Gerektiğinde\" bölümünde.", "Added. Find it on the Today screen, under \"As needed\"."],
+  "task.saved": ["Kaydedildi. Sıradaki gün: %{date}.", "Saved. Next: %{date}."],
+  "task.savedAsNeeded": ["Kaydedildi.", "Saved."],
+  "taskForm.addTitle": ["Yeni görev", "New task"],
+  "taskForm.editTitle": ["Görevi düzenle", "Edit task"],
+  "taskForm.add": ["Görevi ekle", "Add task"],
+  "taskForm.adding": ["Görev ekleniyor", "Adding the task"],
+  "taskForm.save": ["Kaydet", "Save"],
+  "taskForm.saving": ["Kaydediliyor", "Saving"],
+  "field.taskTitle.label": ["Ne yapılacak?", "What needs doing?"],
+  "field.taskTitle.hint": ["En fazla 50 karakter.", "Up to 50 characters."],
+  "field.taskTitle.required": ["Göreve bir ad ver.", "Give the task a name."],
+  "field.taskTitle.tooLong": ["Görev adı en fazla 50 karakter olabilir.", "A task name can be up to 50 characters."],
+  "field.repeat.label": ["Ne sıklıkta?", "How often?"],
+  "field.weekday.label": ["Hangi gün?", "Which day?"],
+  "field.monthDay.label": ["Ayın hangi günü?", "Which day of the month?"],
+  "field.monthDay.dayLabel": ["Ayın %{day}. günü", "Day %{day}"],
+  "field.monthDay.shortMonths": ["Bu günün olmadığı aylarda ayın son gününe gelir.", "In months without this day, it falls on the last day."],
+  "field.assignee.label": ["Kim yapacak?", "Who will do it?"],
+  "field.difficulty.label": ["Ne kadar zor?", "How hard is it?"],
+  "taskForm.ruleChange": ["Yeni gün düzeni bugünden başlar.", "The new schedule starts today."],
+  "taskForm.last.title": ["Son tamamlama", "Last completed"],
+  "taskForm.last.none": ["Henüz tamamlanmadı.", "Not completed yet."],
+  "taskForm.last.expired": ["24 saatten uzun oldu, artık geri alınamaz.", "It has been more than 24 hours, so this can't be undone."],
+  "weekday.long.mon": ["pazartesi", "Monday"],
+  "weekday.long.tue": ["salı", "Tuesday"],
+  "weekday.long.wed": ["çarşamba", "Wednesday"],
+  "weekday.long.thu": ["perşembe", "Thursday"],
+  "weekday.long.fri": ["cuma", "Friday"],
+  "weekday.long.sat": ["cumartesi", "Saturday"],
+  "weekday.long.sun": ["pazar", "Sunday"],
+  "weekday.short.mon": ["Pzt", "Mon"],
+  "weekday.short.tue": ["Sal", "Tue"],
+  "weekday.short.wed": ["Çar", "Wed"],
+  "weekday.short.thu": ["Per", "Thu"],
+  "weekday.short.fri": ["Cum", "Fri"],
+  "weekday.short.sat": ["Cmt", "Sat"],
+  "weekday.short.sun": ["Paz", "Sun"],
+  "taskDelete.action": ["Görevi sil", "Delete task"],
+  "taskDelete.confirmTitle": ["Görev silinsin mi?", "Delete this task?"],
+  "taskDelete.confirmBody": ["%{task} bütün listelerden kalkar. Bu işlem geri alınamaz.", "%{task} will be removed from every list. This can't be undone."],
+  "taskDelete.deleting": ["Görev siliniyor", "Deleting the task"],
+  "taskDelete.done": ["Görev silindi.", "Task deleted."],
+  "home.invite.full": ["Eviniz tamam, ikiniz de buradasınız. Yeni koda gerek yok.", "Your home is complete, you're both here. No new code needed."],
+  "home.manage": ["Evi yönet", "Manage home"],
+  "homeLeave.action": ["Evden ayrıl", "Leave home"],
+  "homeLeave.hint": ["Diğer kişi ve görevler evde kalır.", "The other person and the tasks stay."],
+  "homeLeave.closed": ["Şu an evde tek kişisin. Çıkmak istersen evi silebilirsin.", "You're the only one here right now. To leave, you can delete the home."],
+  "homeLeave.confirmTitle": ["Evden ayrılmak istiyor musun?", "Leave this home?"],
+  "homeLeave.confirmBody": ["%{name} ve görevler evde kalır. Sen bu evi artık göremezsin; dönmek istersen yeni bir davet kodu gerekir. Hesabın açık kalır.", "%{name} and the tasks stay. You won't be able to see this home anymore; to come back, you'll need a new invite code. You keep your account."],
+  "homeLeave.leaving": ["Evden ayrılıyorsun", "Leaving the home"],
+  "homeLeave.done": ["Evden ayrıldın.", "You left the home."],
+  "homeDelete.hint": ["Ev ve bütün görevler kalıcı olarak silinir.", "The home and all its tasks are deleted for good."],
+  "homeDelete.closed": ["Evde iki kişi varken ev silinemez. İstersen evden ayrılabilirsin.", "A home with two people can't be deleted. You can leave it instead."],
+  "settings.title": ["Fifti ayarları", "Fifti settings"],
+  "settings.subtitle": ["Yalnızca bu telefondaki Fifti'yi değiştirir.", "These only change Fifti on this phone."],
+  "settings.sameAsPhone": ["Telefonla aynı", "Same as phone"],
+  "settings.appearance.label": ["Görünüm", "Appearance"],
+  "settings.appearance.light": ["Açık", "Light"],
+  "settings.appearance.dark": ["Koyu", "Dark"],
+  "settings.language.label": ["Dil", "Language"],
+  "settings.language.tr": ["Türkçe", "Türkçe"],
+  "settings.language.en": ["English", "English"],
+  "error.taskDeleted": ["Bu görev silinmiş.", "This task has been deleted."],
+  "error.undoExpired": ["Bu iş tamamlanalı 24 saatten uzun oldu, artık geri alınamaz.", "This was completed more than 24 hours ago, so it can't be undone."],
+  "error.memberLeft": ["Diğer kişi evden ayrılmış. Seçimini kontrol et.", "The other person has left the home. Check your choice."],
+  "error.lastMember": ["Evde artık yalnızca sen varsın. Çıkmak istersen evi silebilirsin.", "You're the only one left in this home. To leave, you can delete it."],
   "home.type.couple": ["Çift","Couple"],
   "home.type.family": ["Aile","Family"],
   "home.type.housemates": ["Ev arkadaşı","Housemates"],
@@ -201,7 +359,7 @@ const TEXTS = {
   "home.waiting": ["İkinci kişi bekleniyor","Waiting for the second person"],
   "home.complete": ["İkiniz de buradasınız.","You are both here."],
   "home.invite.title": ["Davet kodu","Invite code"],
-  "home.invite.help": ["Kodu evi paylaştığın kişiye gönder. Katılınca ekranı aşağı çekip yenile.","Send this code to the person you live with. Once they join, pull down to refresh."],
+  "home.invite.help": ["Kodu evi paylaştığın kişiye gönder. Katılınca burada görünür.", "Send this code to the person you live with. They will show up here once they join."],
   "home.invite.codeLabel": ["Davet kodu: %{code}","Invite code: %{code}"],
   "home.invite.validUntil": ["Son geçerlilik: %{date}","Valid until: %{date}"],
   "home.invite.share": ["Kodu paylaş","Share code"],
@@ -214,7 +372,7 @@ const TEXTS = {
   "home.invite.expiredHelp": ["Yenilersen 7 gün geçerli yeni bir kod alırsın.","Get a new code and it will work for 7 days."],
   "homeDelete.action": ["Evi sil","Delete home"],
   "homeDelete.confirmTitle": ["Ev silinsin mi?","Delete this home?"],
-  "homeDelete.confirmBody": ["%{home} ve davet kodu silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin.","%{home} and its invite code will be deleted. This can't be undone. You keep your account and can set up or join another home."],
+  "homeDelete.confirmBody": ["%{home}, davet kodu ve bütün görevler silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin.", "%{home}, its invite code and all its tasks will be deleted. This can't be undone. You keep your account and can set up or join another home."],
   "homeDelete.cancel": ["Vazgeç","Cancel"],
   "homeDelete.confirm": ["Evi sil","Delete home"],
   "homeDelete.deleting": ["Ev siliniyor","Deleting your home"],
@@ -248,7 +406,7 @@ const second = (key) => `<div class="btn second">${t(key)}</div>`;
 const link = (key) => `<span class="txt">${t(key)}</span>`;
 const box = (key, kind = 'bad', action) => `<div class="box ${kind} t-body"><p>${t(key)}</p>${action ? link(action) : ''}</div>`;
 const field = (name, { value = '', hint, error, focus, side, code } = {}) => `<div class="stack8"><p class="t-label">${t(`field.${name}.label`)}</p>
-  <div class="input${error ? ' bad' : focus ? ' focus' : ''}${code ? ' code' : ''}"><span>${value}</span>${focus && !value ? '<span class="caret"></span>' : ''}${side ? link(side) : ''}</div>
+  <div class="input${error ? ' bad' : focus ? ' focus' : ''}${code ? ' code' : ''}">${value || !focus ? `<span>${value}</span>` : ''}${focus && !value ? '<span class="caret"></span>' : ''}${side ? link(side) : ''}</div>
   ${error ? `<p class="t-cap err">${t(error)}</p>` : hint ? `<p class="t-cap muted">${t(hint)}</p>` : ''}</div>`;
 const password = (o) => field('password', { side: 'field.password.show', ...o });
 const dots = '••••••••';
@@ -269,7 +427,7 @@ const signUp = ({ name = '', mail = '', pass = '', errors = {}, error, action, b
   ${main('signUp.submit', busy)}${ask('signUp.haveAccount', 'signUp.goToSignIn')}</div>`;
 const choice = (deleted) => {
   const card = (k) => `<div class="card tap"><div class="stack8" style="flex:1"><h5 class="t-heading">${t(`homeChoice.${k}Title`)}</h5><p class="t-body muted">${t(`homeChoice.${k}Body`)}</p></div><span class="t-heading muted">›</span></div>`;
-  return `${bar()}<div class="stack">${deleted ? box('homeDelete.done', 'info') : ''}<div class="stack8">${title('homeChoice.title')}<p class="t-body muted">${t('homeChoice.subtitle')}</p></div>
+  return `${bar()}<div class="stack">${deleted ? box(deleted, 'info') : ''}<div class="stack8">${title('homeChoice.title')}<p class="t-body muted">${t('homeChoice.subtitle')}</p></div>
   <div class="stack16">${card('create')}${card('join')}</div></div>`;
 };
 const create = ({ name = '', type, errors = {}, error, action, busy } = {}) => `${back()}<div class="stack">${title('homeCreate.title')}
@@ -279,23 +437,73 @@ const create = ({ name = '', type, errors = {}, error, action, busy } = {}) => `
 const join = ({ code = '', fieldError, error, action, busy, keyboard } = {}) => `${back()}<div class="stack"><div class="stack8">${title('homeJoin.title')}<p class="t-body muted">${t('homeJoin.subtitle')}</p></div>
   ${field('code', { value: code, hint: 'field.code.hint', error: fieldError, focus: keyboard, code: true })}${error ? box(error, 'bad', action) : ''}${main('homeJoin.submit', busy)}</div>
   ${keyboard ? `<div class="kb">${lang === 'tr' ? 'Klavye' : 'Keyboard'}</div>` : ''}`;
-const home = ({ two, expired, renewed, top, topKind, topAction, dialog, deleteError, renewError } = {}) => {
+const home = ({ two, expired, renewed, top, topKind, topAction, dialog, deleteError, renewError, leaveError } = {}) => {
   const s = sample();
   const unsure = renewError || deleteError;
   const invite = expired
     ? `<div class="card stack16"><h5 class="t-heading">${t('home.invite.title')}</h5><div><p class="t-label err center">${t('home.invite.expired')}</p><p class="codebig muted">K7M4PX</p></div><p class="t-body muted">${t('home.invite.expiredHelp')}</p>${main('home.invite.renew')}</div>`
     : `<div class="card stack16"><h5 class="t-heading">${t('home.invite.title')}</h5>${renewed ? box('home.invite.renewed', 'info') : `<p class="t-body muted">${t('home.invite.help')}</p>`}<div><p class="codebig${unsure ? ' muted' : ''}">${renewed ? 'R9TB3H' : 'K7M4PX'}</p><p class="t-cap muted center">${t('home.invite.validUntil', s)}</p></div>
       ${unsure ? `<div class="btn off">${t('home.invite.share')}</div>` : main('home.invite.share')}${renewError ? box(renewError) : ''}<div class="stack8">${second('home.invite.renew')}<p class="t-cap muted center">${t('home.invite.renewHint')}</p></div></div>`;
-  return `${bar()}<div class="stack">${top ? box(top, topKind, topAction) : ''}
+  const full = `<div class="card stack8"><h5 class="t-heading">${t('home.invite.title')}</h5><p class="t-body muted">${t('home.invite.full')}</p></div>`;
+  const act = (key, open, error) => `<div class="manage">${error ? box(error) : ''}<div class="txt ${open ? 'err' : 'muted'}">${t(`${key}.action`)}</div><p class="t-cap muted">${t(`${key}.${open ? 'hint' : 'closed'}`)}</p></div>`;
+  const manage = `<div class="card"><h5 class="t-heading">${t('home.manage')}</h5>${act('homeLeave', two, leaveError)}${act('homeDelete', !two, deleteError)}</div>`;
+  const kind = dialog === 'leave' ? 'homeLeave' : 'homeDelete';
+  return `<div class="bar" style="flex-wrap:wrap">${link('settings.title')}${link('common.signOut')}</div><div class="stack">${top ? box(top, topKind, topAction) : ''}
     <div class="center stack8">${logo(72, !two)}<h4 class="t-title">${s.home}</h4><p class="t-body muted">${t('home.type.couple')}</p></div>
     <div class="stack16"><div class="card"><h5 class="t-heading">${t('home.members')}</h5><div class="row"><span class="half a"></span><span class="name">${s.a}</span><span class="muted">${t('home.you')}</span></div>
-    <div class="row${two ? '' : ' muted'}"><span class="half ${two ? 'b' : 'n'}"></span><span class="name">${two ? s.b : t('home.waiting')}</span></div></div>${two ? box('home.complete', 'info') : invite}</div>
-    ${two ? '' : `<div style="margin-top:32px" class="stack16">${deleteError ? box(deleteError) : ''}<div class="btn del">${t('homeDelete.action')}</div></div>`}</div>
-    ${dialog ? `<div class="veil"><div class="dialog stack8"><h5 class="t-heading">${t('homeDelete.confirmTitle')}</h5><p class="t-body">${t('homeDelete.confirmBody', s)}</p><div>${link('homeDelete.cancel')}<span class="txt err">${t('homeDelete.confirm')}</span></div></div></div>` : ''}`;
+    <div class="row${two ? '' : ' muted'}"><span class="half ${two ? 'b' : 'n'}"></span><span class="name">${two ? s.b : t('home.waiting')}</span></div></div>${two ? full : invite}${manage}</div>
+    </div>
+    ${dialog ? `<div class="veil"><div class="dialog stack8"><h5 class="t-heading">${t(`${kind}.confirmTitle`)}</h5><p class="t-body">${t(`${kind}.confirmBody`, { home: s.home, name: s.b })}</p><div>${link('common.cancel')}<span class="txt err">${t(`${kind}.action`)}</span></div></div></div>` : ''}`;
 };
+const homeTab = (options) => home(options) + tabs('home');
+
+const tabs = (active) => `<div class="tabs">${['today', 'tasks', 'home'].map((k) => `<div class="${k === active ? 'on' : ''}"><span class="pill"><span class="i-${k}">${k === 'tasks' ? '<i></i><i></i><i></i>' : ''}</span></span><span class="t-strong">${t(`tab.${k}`)}</span></div>`).join('')}</div>`;
+const taskText = () => lang === 'tr'
+  ? { wash: 'Çamaşırları yıka', dish: 'Bulaşıkları yıka', floor: 'Yerleri sil', bin: 'Çöpü çıkar', bulb: 'Balkondaki çiçekleri sula, kuru yaprakları topla', rent: 'Faturaları kontrol et', today: '26 Aralık Cumartesi', thu: '24 Aralık Perşembe', next: '31 Aralık Perşembe', at: '25 Aralık Cuma 19:40', old: '19 Aralık Cumartesi 11:05' }
+  : { wash: 'Do the laundry', dish: 'Wash the dishes', floor: 'Mop the floors', bin: 'Take out the bins', bulb: 'Water the balcony plants and pick off dry leaves', rent: 'Check the bills', today: 'Saturday, December 26', thu: 'Thursday, December 24', next: 'Thursday, December 31', at: 'Friday, December 25 at 7:40 PM', old: 'Saturday, December 19 at 11:05 AM' };
+const who = (w) => { const s = sample(); return `<span class="who t-cap muted">${w === 'both' ? logo(16) : `<span class="half ${w === 'me' ? 'a' : 'b'}"></span>`}${w === 'both' ? t('task.assignee.together') : w === 'me' ? t('task.assignee.you') : s.b}</span>`; };
+const doneBy = (w) => w === 'both' ? t('task.done.together') : w === 'me' ? t('task.done.me') : t('task.done.other', { name: w === 'left' ? t('task.formerMember') : sample().b });
+const task = (name, { by = 'both', done, due, busy, error, times = [] } = {}) => `<div class="task" ${times.length ? 'style="flex-wrap:wrap"' : ''}><span class="hit">${busy ? spin : `<span class="check${done ? ' on' : ''}"></span>`}</span>
+  <div class="mid2"><p class="t-label${done ? ' muted' : ''}">${name}</p>${done ? `<p class="t-cap muted">${doneBy(done)}</p>` : `<p>${who(by)}</p>`}${due ? `<p class="t-cap">${t('today.dueOn', { date: due })}</p>` : ''}
+  ${error ? `<p class="t-cap err">${t(error)}</p>${link('common.retry')}` : ''}</div>${done ? link('task.undo') : '<span class="more">⋯</span>'}
+  ${times.map((w) => `<div class="sub" style="width:100%"><span class="t-cap muted">${doneBy(w)}</span>${link('task.undo')}</div>`).join('')}</div>`;
+const section = (key, rows) => `<div class="card"><h5 class="t-heading">${t(`today.section.${key}`)}</h5>${rows}</div>`;
+const card = (titleText, body, button) => `<div class="card empty">${logo(56)}<div class="stack8"><h5 class="t-heading">${titleText}</h5>${body ? `<p class="t-body muted">${body}</p>` : ''}</div>${button ? main(button) : ''}</div>`;
+const today = ({ parts = '', count, all, noAdd, top, topKind, action, topVars, invite, noDate, sheet } = {}) => { const x = taskText(); return `<div class="stack"><div><div class="head">${title('tab.today')}${noAdd ? '' : link('task.add')}</div>${noDate ? '' : `<p class="t-body muted">${x.today}</p>`}${all ? `<p class="t-strong">${t('today.allDone.title')}</p>` : count ? `<p class="t-strong">${t('today.remaining', { count })}</p>` : ''}</div>
+  ${top ? boxWith(top, topVars, topKind, action) : ''}${invite ? inviteLink() : ''}<div class="stack16">${parts}</div></div>${tabs('today')}${sheet || ''}`; };
+const boxWith = (key, vars, kind = 'bad', action) => `<div class="box ${kind} t-body"><p>${t(key, vars)}</p>${action ? link(action) : ''}</div>`;
+const sheet = (single) => `<div class="sheetveil"><div class="sheet stack16"><h5 class="t-heading">${taskText().floor}</h5>${single
+  ? `${main('task.choose.me')}<div class="stack8"><div class="btn off">${t('task.choose.together')}</div><p class="t-cap muted center">${t('task.choose.togetherLater')}</p></div>`
+  : `${main('task.choose.together')}${second('task.choose.me')}`}<div class="center">${link('task.edit')}</div><div class="center">${link('common.cancel')}</div></div></div>`;
+const list = () => { const x = taskText();
+  const row = (name, repeat, by, day) => `<div class="task" style="align-items:center"><div class="mid2" style="padding:4px 0"><p class="t-label">${name}</p><p class="t-cap muted">${repeat}</p><p>${who(by)}</p>${day ? `<p class="t-cap">${day}</p>` : ''}</div><span class="t-heading muted">›</span></div>`;
+  return `<div class="card">${row(x.floor, t('task.repeat.weeklyOn', { day: t('weekday.long.thu') }), 'both', t('task.overdue', { date: x.thu }))}${row(x.dish, t('task.repeat.daily'), 'me', t('task.next', { date: t('date.today') }))}${row(x.rent, t('task.repeat.monthlyOn', { day: 31 }), 'other', t('task.next', { date: x.next }))}${row(x.bulb, t('task.repeat.asNeeded'), 'both')}</div>`; };
+const tasksList = ({ top, topKind, topVars } = {}) => `<div class="stack"><div class="head">${title('tab.tasks')}${link('task.add')}</div>${top ? boxWith(top, topVars, topKind) : ''}${list()}</div>${tabs('tasks')}`;
+const chips = (label, items, on, cols, extra = '') => `<div class="stack8"><p class="t-label">${t(label)}</p><div class="chips" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${items.map((k, i) => `<div class="chip${i === on ? ' on' : ''}">${k}</div>`).join('')}</div>${extra}</div>`;
+const form = ({ name = '', repeat = 1, error, edit, single, last, busy, bottom, assigneeError, dialog, rule } = {}) => { const s = sample(), x = taskText();
+  const opt = (label, on, help) => `<div class="opt${on ? ' on' : ''}" ${help ? 'style="padding-top:8px;padding-bottom:8px"' : ''}><i style="flex:none"></i><div><p>${label}</p>${help ? `<p class="t-cap muted">${help}</p>` : ''}</div></div>`;
+  const small = (key) => `<p class="t-cap muted">${t(key)}</p>`;
+  const lastCard = { none: `<p class="t-body muted">${t('taskForm.last.none')}</p>`, recent: `<div><p class="t-body">${doneBy('both')}</p><p class="t-cap muted">${x.at}</p></div>${second('task.undo')}`, old: `<div><p class="t-body">${doneBy('left')}</p><p class="t-cap muted">${x.old}</p></div><div class="stack8"><div class="btn off">${t('task.undo')}</div><p class="t-cap muted center">${t('taskForm.last.expired')}</p></div>` }[last];
+  return `<div class="bar">${link('common.cancel')}</div><div class="stack" style="margin-bottom:24px">${title(edit ? 'taskForm.editTitle' : 'taskForm.addTitle')}
+  ${field('taskTitle', { value: name, hint: 'field.taskTitle.hint', error, focus: !edit && !name && !error })}
+  ${chips('field.repeat.label', ['daily', 'weekly', 'monthly', 'asNeeded'].map((k) => t(`task.repeat.${k}`)), repeat, 2)}
+  ${repeat === 1 ? chips('field.weekday.label', ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((k) => t(`weekday.short.${k}`)), 5, 4, rule ? small('taskForm.ruleChange') : '') : ''}
+  ${repeat === 2 ? chips('field.monthDay.label', Array.from({ length: 31 }, (_, i) => i + 1), 30, 'auto-fill', small('field.monthDay.shortMonths')).replace('repeat(auto-fill,minmax(0,1fr))', 'repeat(auto-fill,minmax(44px,1fr))') : ''}
+  <div class="stack8"><p class="t-label">${t('field.assignee.label')}</p>${opt(t('task.assignee.together'), !assigneeError, single ? t('task.assignee.togetherLater') : '')}${opt(t('task.assignee.me'))}${single || assigneeError ? '' : opt(s.b)}${assigneeError ? `<p class="t-cap err">${t(assigneeError)}</p>` : ''}</div>
+  ${chips('field.difficulty.label', ['easy', 'medium', 'hard'].map((k) => t(`task.difficulty.${k}`)), 1, 3)}
+  ${edit ? `<div class="card stack16"><h5 class="t-heading">${t('taskForm.last.title')}</h5>${lastCard}</div><div class="btn del" style="margin-top:32px">${t('taskDelete.action')}</div>` : ''}</div>
+  <div class="footer stack16">${bottom ? box(bottom) : ''}${main(edit ? 'taskForm.save' : 'taskForm.add', busy)}</div>
+  ${dialog ? `<div class="veil"><div class="dialog stack8"><h5 class="t-heading">${t('taskDelete.confirmTitle')}</h5><p class="t-body">${t('taskDelete.confirmBody', { task: name })}</p><div>${link('common.cancel')}<span class="txt err">${t('taskDelete.action')}</span></div></div></div>` : ''}`; };
+const settings = (look = 0, language = 0) => { const group = (label, keys, on) => `<div class="stack8"><p class="t-label">${t(label)}</p>${keys.map((k, i) => `<div class="opt${i === on ? ' on' : ''}"><i></i>${t(k)}</div>`).join('')}</div>`;
+  return `${back()}<div class="stack"><div class="stack8">${title('settings.title')}<p class="t-body muted">${t('settings.subtitle')}</p></div>
+  ${group('settings.appearance.label', ['settings.sameAsPhone', 'settings.appearance.light', 'settings.appearance.dark'], look)}${group('settings.language.label', ['settings.sameAsPhone', 'settings.language.tr', 'settings.language.en'], language)}</div>`; };
+const emptyCard = (body) => `<div class="card empty">${logo(56)}<div class="stack8"><h5 class="t-heading">${t('today.empty.title')}</h5><p class="t-body muted">${t(body)}</p></div></div>`;
+const inviteLink = () => `<div class="card tap"><div style="flex:1"><h5 class="t-heading">${t('today.invite.title')}</h5><p class="t-body muted">${t('today.invite.body')}</p></div><span class="t-heading muted">›</span></div>`;
+const todayEmpty = (two) => `<div class="stack">${title('tab.today')}${two ? '' : inviteLink()}${emptyCard('today.empty.body')}</div>${tabs('today')}`;
+const tasksEmpty = () => `<div class="stack">${title('tab.tasks')}${emptyCard('tasks.empty.body')}</div>${tabs('tasks')}`;
 
 const screens = () => {
-  const s = sample();
+  const s = sample(), x = taskText();
   return [
     ['acilis', 'Açılış', [['Yükleniyor', splash()], ['Bağlantı yok (E8)', splash('error.offline')]]],
     ['giris', 'Giriş', [
@@ -311,7 +519,7 @@ const screens = () => {
       ['Kayıtlı e-posta (E1)', signUp({ name: s.a, mail: s.mail, pass: dots, error: 'error.emailTaken', action: 'signUp.goToSignIn' })],
       ['Beklenmeyen hata (E9)', signUp({ name: s.a, mail: s.mail, pass: dots, error: 'error.unexpected' })],
     ]],
-    ['ev-secimi', 'Ev seçimi', [['İlk açılış', choice()], ['Ev silindikten sonra', choice(true)]]],
+    ['ev-secimi', 'Ev seçimi', [['İlk açılış', choice()], ['Ev silindikten sonra', choice('homeDelete.done')], ['Evden ayrıldıktan sonra', choice('homeLeave.done')]]],
     ['ev-kurma', 'Ev kurma', [
       ['Boş', create()],
       ['Eksik alan', create({ errors: { name: 'field.homeName.required', type: 'field.homeType.required' } })],
@@ -329,17 +537,53 @@ const screens = () => {
       ['Zaten evi var (E6)', join({ code: 'K7M4PX', error: 'error.alreadyInHome', action: 'common.goHome' })],
       ['Çok fazla deneme (E7)', join({ code: 'K7M4PX', error: 'error.tooManyAttempts' })],
     ]],
+    ['bugun', 'Bugün', [
+      ['İki üye, dolu liste', today({ count: 3, parts: section('overdue', task(x.floor, { due: x.thu })) + section('due', task(x.dish, { by: 'me' }) + task(x.wash, { by: 'other' })) + section('asNeeded', task(x.bulb, { times: ['me', 'other'] })) + section('done', task(x.bin, { done: 'both' })) })],
+      ['Az önce tamamlandı: satır yerinde kalır', today({ count: 2, parts: section('overdue', task(x.floor, { done: 'both', due: '' })) + section('due', task(x.dish, { by: 'me', busy: true }) + task(x.wash, { by: 'other' })) + section('asNeeded', task(x.bulb)) })],
+      ['Seçenek paneli, iki üye', today({ count: 1, parts: section('due', task(x.floor)), sheet: sheet() })],
+      ['Seçenek paneli, tek üye', today({ count: 1, invite: true, parts: section('due', task(x.floor)), sheet: sheet(true) })],
+      ['Tamamlanamadı (E8)', today({ count: 2, parts: section('due', task(x.dish, { by: 'me', error: 'error.offline' }) + task(x.wash, { by: 'other' })) })],
+      ['Görev eklendi', today({ count: 1, top: 'task.added', topKind: 'info', topVars: { date: x.next }, parts: section('due', task(x.dish, { by: 'me' })) })],
+      ['Boş: hiç görev yok, tek üye', today({ noAdd: true, invite: true, parts: card(t('today.empty.title'), t('today.empty.body'), 'today.empty.add') })],
+      ['Boş: bugüne iş düşmüyor', today({ parts: card(t('today.nothing.title'), t('today.nothing.next', { task: x.rent, date: x.next })) + section('asNeeded', task(x.bulb)) })],
+      ['Boş: hepsi bitti', today({ parts: card(t('today.allDone.title'), t('today.allDone.body')) + section('done', task(x.dish, { done: 'me' }) + task(x.wash, { done: 'other' }) + task(x.bin, { done: 'left' })) })],
+      ['Yükleniyor', today({ noDate: true, noAdd: true, parts: `<div class="center" style="display:flex;justify-content:center;padding:48px">${spin}</div>` })],
+      ['Bağlantı yok, liste alınmadı', today({ noDate: true, noAdd: true, top: 'error.offline', action: 'common.retry' })],
+      ['Boş hâl, tek üye (#25)', todayEmpty()],
+      ['Boş hâl, iki üye (#25)', todayEmpty(true)],
+    ]],
+    ['gorevler', 'Görevler', [
+      ['Liste', tasksList()],
+      ['Kaydedildi', tasksList({ top: 'task.saved', topKind: 'info', topVars: { date: x.next } })],
+      ['Bu sırada silinmiş (E12)', tasksList({ top: 'error.taskDeleted' })],
+      ['Boş', `<div class="stack">${title('tab.tasks')}${card(t('today.empty.title'), t('tasks.empty.body'), 'today.empty.add')}</div>${tabs('tasks')}`],
+      ['Boş hâl (#25)', tasksEmpty()],
+    ]],
+    ['gorev-formu', 'Görev formu', [
+      ['Yeni görev, ön seçimler', form()],
+      ['Başlık eksik', form({ error: 'field.taskTitle.required' })],
+      ['Ayda bir, tek üye', form({ name: x.rent, repeat: 2, single: true })],
+      ['Eklenemedi (E8)', form({ name: x.dish, repeat: 0, bottom: 'error.offline' })],
+      ['Düzenleme, gün değişti', form({ name: x.floor, edit: true, last: 'recent', rule: true })],
+      ['Düzenleme, 24 saat geçmiş', form({ name: x.bulb, repeat: 3, edit: true, last: 'old' })],
+      ['Sorumlu evden ayrılmış (E14)', form({ name: x.bin, repeat: 0, edit: true, last: 'none', assigneeError: 'error.memberLeft' })],
+      ['Silme onayı', form({ name: x.bin, repeat: 0, edit: true, last: 'none', dialog: true })],
+    ]],
+    ['ayarlar', 'Fifti ayarları', [['Varsayılan', settings()], ['Koyu ve English seçili', settings(2, 2)]]],
     ['ev-ekrani', 'Ev ekranı', [
-      ['Tek üye', home()],
-      ['Kod yenilendi', home({ renewed: true })],
-      ['Kod yenilenemedi (E8), paylaşma kapalı', home({ renewError: 'error.offline' })],
-      ['Süresi dolmuş kod', home({ expired: true })],
-      ['Ev silme onayı', home({ dialog: true })],
-      ['Ev silinemedi (E8), paylaşma kapalı', home({ deleteError: 'error.offline' })],
-      ['İki üye', home({ two: true })],
-      ['Yenileme başarısız (E8)', home({ two: true, top: 'error.offline', topKind: 'bad', topAction: 'common.retry' })],
-      ['Kod yenilenirken ikinci kişi katıldı (E11)', home({ two: true, top: 'error.renewHomeFull', topKind: 'info' })],
-      ['Ev silinirken ikinci kişi katıldı (E10)', home({ two: true, top: 'error.deleteHomeFull', topKind: 'bad' })],
+      ['Tek üye', homeTab()],
+      ['Kod yenilendi', homeTab({ renewed: true })],
+      ['Kod yenilenemedi (E8), paylaşma kapalı', homeTab({ renewError: 'error.offline' })],
+      ['Süresi dolmuş kod', homeTab({ expired: true })],
+      ['Ev silme onayı', homeTab({ dialog: true })],
+      ['Ev silinemedi (E8), paylaşma kapalı', homeTab({ deleteError: 'error.offline' })],
+      ['İki üye', homeTab({ two: true })],
+      ['Evden ayrılma onayı', homeTab({ two: true, dialog: 'leave' })],
+      ['Evden ayrılamadı (E8)', homeTab({ two: true, leaveError: 'error.offline' })],
+      ['Bu sırada tek kalmış (E15)', homeTab({ top: 'error.lastMember', topKind: 'bad' })],
+      ['Yenileme başarısız (E8)', homeTab({ two: true, top: 'error.offline', topKind: 'bad', topAction: 'common.retry' })],
+      ['Kod yenilenirken ikinci kişi katıldı (E11)', homeTab({ two: true, top: 'error.renewHomeFull', topKind: 'info' })],
+      ['Ev silinirken ikinci kişi katıldı (E10)', homeTab({ two: true, top: 'error.deleteHomeFull', topKind: 'bad' })],
     ]],
   ];
 };
@@ -348,7 +592,7 @@ function draw() {
   const list = screens();
   document.getElementById('nav').innerHTML = [...list.map(([id, name]) => [id, name]), ['renkler', 'Renkler']]
     .map(([id, name]) => `<a href="#${id}">${name}</a>`).join('');
-  const phone = (theme, html) => `<div class="phone ${theme}" lang="${lang}">${html}</div>`;
+  const phone = (theme, html) => `<div class="phone ${theme}${html.includes('class="tabs"') ? ' tabbed' : html.includes('class="footer') ? ' foot' : ''}" lang="${lang}">${html}</div>`;
   document.getElementById('main').innerHTML = list.map(([id, name, states]) => `<section id="${id}"><h2>${name}</h2><div class="states">${states
     .map(([label, html]) => `<div class="state"><h3>${label}</h3><div class="pair">${phone('light', html)}${phone('dark', html)}</div></div>`).join('')}</div></section>`).join('')
     + `<section id="renkler"><h2>Renkler</h2>${Object.entries(COLORS).map(([group, items]) => `<h3>${group}</h3><div class="swatches">${Object.entries(items)
@@ -356,6 +600,7 @@ function draw() {
   document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
 }
 document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang; draw(); }));
+document.getElementById('narrow').addEventListener('click', (e) => e.currentTarget.setAttribute('aria-pressed', String(document.body.classList.toggle('narrow'))));
 if (location.hash === '#en') lang = 'en';
 draw();
 </script>

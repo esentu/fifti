@@ -1,0 +1,42 @@
+# Alt menü
+
+Hikâye: H8. Evi olan kullanıcının üç ana ekranını birbirine bağlar. Kullanan iş: #25.
+
+## Sekmeler
+
+| Sıra | Metin | Ekran | İşaret |
+| --- | --- | --- | --- |
+| 1 | `tab.today` | `bugun.md` | Daire içinde onay |
+| 2 | `tab.tasks` | `gorevler.md` | Üç satırlık liste |
+| 3 | `tab.home` | `ev-ekrani.md` | Çatılı ev |
+
+- Üç sekme eşit genişliktedir; yazı her zaman görünür, işaret tek başına kullanılmaz.
+- Menü üç ana ekranda sabittir, içerikle kaymaz. Açılış, giriş, ev seçimi ve görev formunda yoktur.
+- Sayı rozeti ya da bildirim noktası yoktur.
+
+## Görünüm
+- Zemin `surface`, üstte 1px `divider`. En az `size.tabBar` yüksek; altına telefonun güvenli alanı eklenir.
+- Her sekmenin tamamı dokunulur. İçinde ortalı: 24px işaret, altında `spacing.xs` boşlukla yazı (`captionStrong`).
+- **Seçili:** İşaretin arkasında 56x28 `primary` hap (`radius.pill`), işaret `onPrimary`, yazı `text`.
+- **Seçili değil:** Hap yok, işaret ve yazı `textMuted`.
+- **Basılıyken:** Saydamlık 0.6.
+- Hap, seçimi renkten bağımsız olarak da gösterir. Mercan ve sarı menüde kullanılmaz.
+- Yazı en çok 1.5 kat büyür; sekme yükseklikle uyum sağlar, yazı kesilmez.
+- İşaretler `View` ile çizilir, ek paket ya da görüntü gerekmez (24x24 alan, çizgi 2px):
+  - Bugün: 20px daire çizgisi, içinde 45° döndürülmüş iki kenarlı onay işareti
+  - Görevler: üç satır; her satırda 4px nokta ve 14x2 çizgi, satır arası 3px
+  - Ev: 22 geniş, 10 yüksek dolu üçgen; altında 16x10 dolu gövde
+
+## Davranış
+- Açılışta, girişte, ev kurunca ve eve katılınca "Bugün" seçilidir (H8.1).
+- Sekme değişince önceki ekranın kaydırma yeri korunur. Seçili sekmeye yeniden dokununca ekran başa kayar.
+- Android geri tuşu: "Görevler" ve "Ev" ekranından "Bugün"e döner, "Bugün"de uygulamadan çıkar.
+- Çıkış, ev silme ve evden ayrılma üç sekmeyi birlikte kapatır; geri hareketi bunlara dönmez (H8.5).
+- Üç ana ekranda geri düğmesi yoktur, menü yerine geçer.
+
+## Uygulama için gerekenler
+Alt güvenli alanı menü ekler. `Screen` sekme içinde kendi alt güvenli alanını eklememelidir, yoksa altta çift boşluk kalır.
+
+## Ekran okuyucu
+- Kapsayıcı `accessibilityRole="tablist"`, sekmeler `tab`, `accessibilityState={{ selected }}`. Etiket sekme metnidir; işaret gizlenir.
+- Sekme değişince odak yeni ekranın başlığına gelir.

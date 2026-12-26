@@ -41,17 +41,19 @@ Süs olarak kullanılan marka renkleri (sınır aranmaz, bilgi olarak):
 | Mavi | 4.53 | 4.85 | 3.75 | 3.31 |
 | Sarı | 1.47 | 1.58 | 11.54 | 10.19 |
 
+`overlay` panelin arkasındaki karartmadır; üstünde metin durmaz.
+
 `divider` yalnızca süstür; kartı ya da alanı ayırt etmek için tek başına ona güvenilmez.
 
 ## Yazı
 Telefonun kendi yazı tipi. Kullanım yerleri `typography.ts` içindeki açıklamalarda.
 
 - Telefonun yazı büyütme ayarı kapatılmaz (`allowFontScaling` varsayılan kalır). Düğme ve alanlarda sabit yükseklik yerine `minHeight` kullanılır. Ekranlar %200 yazı boyutunda kaydırılarak kullanılabilmelidir.
-- Tek istisna davet kodu: tek satırda kalması için `maxFontSizeMultiplier` 1.3.
+- İki istisna: davet kodu tek satırda kalsın diye `maxFontSizeMultiplier` 1.3; alt menü yazıları üç sekmeye sığsın diye 1.5.
 
 ## Boşluk
 Ekran kenarı `lg`, alanlar arası `lg`, etiket ile alan arası `sm`, kart içi `md`, kartlar arası `md`.
 
 ## Uygulama için gerekenler
-- Tema telefonun ayarını izler; uygulamada tema seçimi yoktur.
+- Tema başta telefonun ayarını izler; kişi "Fifti ayarları"ndan açık ya da koyu seçebilir (`ayarlar.md`, #37).
 - Koyu temanın çalışması için `app.json` içindeki `userInterfaceStyle` değeri `light` yerine `automatic`, `app/_layout.tsx` içindeki `StatusBar` değeri `dark` yerine `auto` olmalıdır.
