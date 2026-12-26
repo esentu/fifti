@@ -2,40 +2,143 @@
  * Testler için sahte Supabase sunucusu ve telefon deposu. Gerçek supabase-js çalışır, yalnızca ağ
  * ve güvenli depo taklit edilir; böylece kütüphanenin oturum davranışı da sınanır.
  */
-type Account = { id: string; password: string; name: string; householdId: string | null };
+import type { Invite } from '@/lib/household';
+
+type Account = { id: string; password: string; name: string };
+type FakeHousehold = {
+  id: string;
+  name: string;
+  type: string;
+  requestId: string;
+  /** Üyelerin hesap kimlikleri, katılma sırasıyla */
+  members: string[];
+  invite: Invite;
+};
 type Failure = { status: number; body: object };
+
+export const INVITE_DATE = new Date(2027, 0, 2, 14, 30).toISOString();
 
 export const storage = new Map<string, string>();
 
 export const server = {
   accounts: new Map<string, Account>(),
+  households: [] as FakeHousehold[],
+  codesIssued: 0,
+  tooManyAttempts: false,
   requests: [] as { path: string; body: any }[],
   online: true,
   /** Oturumu sunucuda iptal edilen kişiler */
   revoked: [] as string[],
   /** Yolu bu metni içeren istekler verilen hatayı alır. */
   failures: new Map<string, Failure>(),
+  /** Yolu bu metinlerden birini içeren istek sunucuda tamamlanır ama yanıtı telefona ulaşmaz. */
+  lostReplies: new Set<string>(),
   /** Doluysa istekler bu söz tamamlanana kadar bekler. */
   gate: null as Promise<void> | null,
 
   reset() {
     storage.clear();
     this.accounts.clear();
+    this.households.length = 0;
+    this.codesIssued = 0;
+    this.tooManyAttempts = false;
+    this.lostReplies.clear();
     this.requests.length = 0;
     this.failures.clear();
     this.revoked.length = 0;
     this.online = true;
     this.gate = null;
   },
-  addAccount(email: string, password: string, householdId: string | null = null) {
+  addAccount(email: string, password: string, name = 'Ada') {
     const id = `user-${this.accounts.size + 1}`;
-    this.accounts.set(email, { id, password, name: 'Ada', householdId });
+    this.accounts.set(email, { id, password, name });
     return id;
+  },
+  newInvite(): Invite {
+    // CODE22, CODE33... gerçek kod alfabesinden
+    const digit = String(2 + (this.codesIssued++ % 8));
+    return { code: `CODE${digit}${digit}`, expires_at: INVITE_DATE, status: 'active' };
+  },
+  addHousehold(members: string[], values: Partial<FakeHousehold> = {}) {
+    const household: FakeHousehold = {
+      id: `ev-${this.households.length + 1}-${this.codesIssued}`,
+      name: 'Bizim ev',
+      type: 'couple',
+      requestId: 'başka',
+      members,
+      invite: this.newInvite(),
+      ...values,
+    };
+    this.households.push(household);
+    return household;
   },
   count(path: string) {
     return this.requests.filter((request) => request.path.includes(path)).length;
   },
 };
+
+/** Sözleşme: docs/api/ev-fonksiyonlari.md */
+function callFunction(name: string, args: any, userId: string): object {
+  const mine = server.households.find(({ members }) => members.includes(userId));
+  const fail = (error: string) => ({ ok: false, error });
+  const nameOf = (id: string) =>
+    [...server.accounts.values()].find((account) => account.id === id)!.name;
+  const view = (home?: FakeHousehold) => ({
+    ok: true,
+    household: home
+      ? {
+          id: home.id,
+          name: home.name,
+          type: home.type,
+          members: home.members.map((id) => ({
+            member_id: `uye-${id}`,
+            display_name: nameOf(id),
+            is_me: id === userId,
+          })),
+          invite: home.members.length === 1 ? { ...home.invite } : null,
+        }
+      : null,
+  });
+
+  switch (name) {
+    case 'get_my_household':
+      return view(mine);
+    case 'create_household':
+      if (mine) return mine.requestId === args.p_request_id ? view(mine) : fail('already_in_household');
+      return view(
+        server.addHousehold([userId], {
+          name: args.p_name,
+          type: args.p_type,
+          requestId: args.p_request_id,
+        }),
+      );
+    case 'renew_invite_code':
+      if (!mine) return fail('no_household');
+      if (mine.members.length > 1) return fail('household_full');
+      if (mine.invite.code === args.p_current_code) mine.invite = server.newInvite();
+      return { ok: true, invite: { ...mine.invite } };
+    case 'join_household': {
+      if (mine) return mine.invite.code === args.p_code ? view(mine) : fail('already_in_household');
+      if (server.tooManyAttempts) return fail('too_many_attempts');
+      const target = server.households.find(({ invite }) => invite.code === args.p_code);
+      if (!target) return fail('invalid_code');
+      if (target.members.length > 1) return fail('household_full');
+      if (target.invite.status === 'expired') return fail('code_expired');
+      target.members.push(userId);
+      return view(target);
+    }
+    case 'delete_household': {
+      const target = server.households.find(({ id }) => id === args.p_household_id);
+      if (!target) return { ok: true };
+      if (target !== mine) return fail('not_member');
+      if (mine.members.length > 1) return fail('household_not_empty');
+      server.households.splice(server.households.indexOf(target), 1);
+      return { ok: true };
+    }
+    default:
+      throw new Error(`Bilinmeyen fonksiyon: ${name}`);
+  }
+}
 
 const HOUR = 3600;
 
@@ -63,7 +166,21 @@ const json = (status: number, body: object | null) =>
 
 const authError = (status: number, code: string) => json(status, { code, message: `ham: ${code}` });
 
+const userOf = (init: any): string => {
+  const token = new Headers(init.headers).get('Authorization')!.replace('Bearer ', '');
+  return JSON.parse(atob(token.split('.')[1])).sub;
+};
+
 export const fakeFetch = async (input: any, init: any = {}): Promise<Response> => {
+  const reply = await handle(input, init);
+  const { pathname } = new URL(String(input));
+  if ([...server.lostReplies].some((part) => pathname.includes(part))) {
+    throw new TypeError('Network request failed');
+  }
+  return reply;
+};
+
+const handle = async (input: any, init: any): Promise<Response> => {
   const url = new URL(String(input));
   const path = url.pathname + url.search;
   const body = init.body ? JSON.parse(init.body) : null;
@@ -95,14 +212,13 @@ export const fakeFetch = async (input: any, init: any = {}): Promise<Response> =
     return json(200, makeSession(server.addAccount(body.email, body.password)));
   }
   if (path.includes('/logout')) {
-    const token = new Headers(init.headers).get('Authorization')!.replace('Bearer ', '');
-    server.revoked.push(JSON.parse(atob(token.split('.')[1])).sub);
+    server.revoked.push(userOf(init));
     return json(204, null);
   }
-  if (path.includes('/household_members')) {
-    const id = url.searchParams.get('user_id')?.replace('eq.', '');
-    const householdId = [...server.accounts.values()].find((a) => a.id === id)?.householdId;
-    return json(200, householdId ? [{ household_id: householdId }] : []);
+  if (path.includes('/rpc/')) {
+    // join_household süzgeç ve sütun seçimi kabul etmez; hiçbir çağrıda kullanılmaz.
+    if (url.search || init.method !== 'POST') throw new Error(`Süzgeçli istek: ${path}`);
+    return json(200, callFunction(url.pathname.split('/').pop()!, body, userOf(init)));
   }
   throw new Error(`Sahte sunucu bu isteği tanımıyor: ${path}`);
 };

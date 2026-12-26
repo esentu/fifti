@@ -5,7 +5,10 @@ import en from '@/i18n/en.json';
 
 import { useForm } from '../use-form';
 
-jest.mock('expo-localization', () => ({ useLocales: () => [{ languageCode: 'en' }] }));
+jest.mock('expo-localization', () => ({
+  useLocales: () => [{ languageCode: 'en' }],
+  useCalendars: () => [],
+}));
 
 const announced = jest
   .spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions')
