@@ -123,6 +123,22 @@ describe.each([
     expect(screen.getByText(texts.field.email.invalid)).toBeTruthy();
   });
 
+  test('sunucunun kabul etmediği e-posta alanın altında yazar, yazılan silinmez', async () => {
+    server.failures.set('/signup', {
+      status: 400,
+      body: { code: 'email_address_invalid', message: 'ham: adres' },
+    });
+    await openSignUp(texts);
+    await type(texts.field.memberName.label, 'Ada');
+    await type(texts.field.email.label, EMAIL);
+    await type(texts.field.password.label, PASSWORD);
+    await press(texts.signUp.submit);
+    await see(texts.field.email.rejected);
+    expect(screen.queryByText(texts.field.email.invalid)).toBeNull();
+    expect(screen.queryByText(/ham:/)).toBeNull();
+    expect(field(texts.field.email.label).props.value).toBe(EMAIL);
+  });
+
   test('açılışta bağlantı yok', async () => {
     storeSession(server.addAccount(EMAIL, PASSWORD));
     server.online = false;
@@ -179,17 +195,6 @@ describe('kayıt', () => {
     await fillSignUp('Ada', EMAIL, PASSWORD);
     await press(tr.signUp.submit);
     await see(tr.error.unexpected);
-  });
-
-  test('sunucunun reddettiği e-posta alanın altında görünür', async () => {
-    server.failures.set('/signup', {
-      status: 400,
-      body: { code: 'email_address_invalid', message: 'ham' },
-    });
-    await openSignUp();
-    await fillSignUp('Ada', EMAIL, PASSWORD);
-    await press(tr.signUp.submit);
-    await see(tr.field.email.invalid);
   });
 });
 
