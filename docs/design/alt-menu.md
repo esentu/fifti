@@ -1,6 +1,6 @@
 # Alt menü
 
-Hikâye: H8. Evi olan kullanıcının üç ana ekranını birbirine bağlar. Kullanan iş: #25.
+Hikâyeler: H8, H16.1. Evi olan kullanıcının dört ana ekranını birbirine bağlar. Kullanan işler: #25, #67 (dördüncü sekme).
 
 ## Sekmeler
 
@@ -8,10 +8,11 @@ Hikâye: H8. Evi olan kullanıcının üç ana ekranını birbirine bağlar. Kul
 | --- | --- | --- | --- |
 | 1 | `tab.today` | `bugun.md` | Daire içinde onay |
 | 2 | `tab.tasks` | `gorevler.md` | Üç satırlık liste |
-| 3 | `tab.home` | `ev-ekrani.md` | Çatılı ev |
+| 3 | `tab.expenses` | `giderler.md` | Fiş |
+| 4 | `tab.home` | `ev-ekrani.md` | Çatılı ev |
 
-- Üç sekme eşit genişliktedir; yazı her zaman görünür, işaret tek başına kullanılmaz.
-- Menü üç ana ekranda sabittir, içerikle kaymaz. Açılış, giriş, ev seçimi ve görev formunda yoktur.
+- Dört sekme eşit genişliktedir; yazı her zaman görünür, işaret tek başına kullanılmaz.
+- Menü dört ana ekranda sabittir, içerikle kaymaz. Açılış, giriş, ev seçimi ve formlarda yoktur.
 - Sayı rozeti ya da bildirim noktası yoktur.
 
 ## Görünüm
@@ -21,18 +22,19 @@ Hikâye: H8. Evi olan kullanıcının üç ana ekranını birbirine bağlar. Kul
 - **Seçili değil:** Hap yok, işaret ve yazı `textMuted`.
 - **Basılıyken:** Saydamlık 0.6.
 - Hap, seçimi renkten bağımsız olarak da gösterir. Mercan ve sarı menüde kullanılmaz.
-- Yazı en çok 1.5 kat büyür; sekme yükseklikle uyum sağlar, yazı kesilmez.
+- Yazı en çok 1.2 kat büyür: 320 genişlikte sekme 80px, "Expenses" bu boyda yaklaşık 78px; sekme yükseklikle uyum sağlar, yazı kesilmez.
 - İşaretler `View` ile çizilir, ek paket ya da görüntü gerekmez (24x24 alan, çizgi 2px):
   - Bugün: 20px daire çizgisi, içinde 45° döndürülmüş iki kenarlı onay işareti
   - Görevler: üç satır; her satırda 4px nokta ve 14x2 çizgi, satır arası 3px
+  - Giderler: 16x20 çerçeve, köşesi 3px; içinde 8x2 iki çizgi, arası 3px. Para, kart ya da simge çizilmez: Fifti para taşımaz
   - Ev: 22 geniş, 10 yüksek dolu üçgen; altında 16x10 dolu gövde
 
 ## Davranış
 - Açılışta, girişte, ev kurunca ve eve katılınca "Bugün" seçilidir (H8.1).
 - Sekme değişince önceki ekranın kaydırma yeri korunur. Seçili sekmeye yeniden dokununca ekran başa kayar.
-- Android geri tuşu: "Görevler" ve "Ev" ekranından "Bugün"e döner, "Bugün"de uygulamadan çıkar.
-- Çıkış, ev silme ve evden ayrılma üç sekmeyi birlikte kapatır; geri hareketi bunlara dönmez (H8.5).
-- Üç ana ekranda geri düğmesi yoktur, menü yerine geçer.
+- Android geri tuşu: "Görevler", "Giderler" ve "Ev" ekranından "Bugün"e döner, "Bugün"de uygulamadan çıkar.
+- Çıkış, ev silme ve evden ayrılma dört sekmeyi birlikte kapatır; geri hareketi bunlara dönmez (H8.5).
+- Dört ana ekranda geri düğmesi yoktur, menü yerine geçer.
 
 ## Uygulama için gerekenler
 Alt güvenli alanı menü ekler. `Screen` sekme içinde kendi alt güvenli alanını eklememelidir, yoksa altta çift boşluk kalır.

@@ -12,7 +12,7 @@ Ekran tarifleri bu dosyadaki bileşenlere adıyla başvurur. Metin anahtarları:
 
 ## Klavye açıkken (bütün formlar)
 - Odaktaki alan, altındaki yardım ya da hata metniyle birlikte klavyenin üstünde görünür; ekran gerekirse kayar.
-- Gönderme düğmesi formun devamındadır, klavyenin üstüne yapışmaz; kaydırarak ulaşılır. İstisna görev formu: düğme ekranın altında sabit çubuktadır, klavye açılınca onun üstüne çıkar (`gorev-formu.md`).
+- Gönderme düğmesi formun devamındadır, klavyenin üstüne yapışmaz; kaydırarak ulaşılır. İstisna görev, gider ve bütçe formları: düğme ekranın altında sabit çubuktadır, klavye açılınca onun üstüne çıkar (`gorev-formu.md`).
 - Klavye açıkken düğmeye ilk dokunuş çalışır (`keyboardShouldPersistTaps="handled"`).
 - Klavyenin "ileri" tuşu sonraki alana geçer, son alandaki "git" tuşu formu gönderir.
 - Boş yere dokununca ya da kaydırınca klavye kapanır.
@@ -25,7 +25,7 @@ Hepsi en az 44px yüksek ve geniş; `label` yazı stili, `accessibilityRole="but
 | Ana | Zemin `primary`, yazı `onPrimary`, `radius.pill`, tam genişlik, `minHeight` 52. Basılıyken `primaryPressed` | Ekrandaki asıl iş; ekran başına en çok bir |
 | İkincil | Zemin `surface`, kenarlık `outline`, yazı `text`, ölçüler aynı | İkinci seçenek |
 | Metin | Zeminsiz, yazı `link` | Geri, çıkış, ekranlar arası geçiş |
-| Silme | Zeminsiz, yazı `danger` | `homeDelete.action`, `homeLeave.action`, `taskDelete.action` |
+| Silme | Zeminsiz, yazı `danger` | `homeDelete.action`, `homeLeave.action`, `taskDelete.action`, `expenseDelete.action` |
 
 **Yükleniyor:** Yazının yerine aynı renkte dönen gösterge gelir, düğmenin ölçüsü değişmez, ikinci basış çalışmaz. `accessibilityState={{ busy: true, disabled: true }}`, etiket ilgili "submitting" metni olur. Formdaki alanlar da düzenlemeye kapanır; geri ve çıkış açık kalır.
 
@@ -52,9 +52,10 @@ Hepsi en az 44px yüksek ve geniş; `label` yazı stili, `accessibilityRole="but
 - Satırda gerekirse metnin altında `caption` açıklama durur.
 - Kapsayıcı `accessibilityRole="radiogroup"`, etiketi soru metni. Satırlar `radio`, `accessibilityState={{ checked }}`.
 
-## Seçenek kutuları (tekrar, gün, zorluk)
+## Seçenek kutuları (tekrar, gün, zorluk, kategori, tarih)
 Kısa seçenekler için yan yana tek seçim.
 - Üstte etiket (`label`). Kutular eşit genişlikte, aralarında `spacing.sm`; en az 44x44, `radius.md`, metin ortalı `body`.
+- Kategoride ön seçim yoktur; seçilmeden basılırsa hata kutuların altında yazar. Kutuların kenarlığı değişmez; dokuz kırmızı kutu suçlar gibi durur.
 - Seçili değil: zemin `surface`, kenarlık `outline`. Seçili: zemin `primary`, yazı `onPrimary` ve `label` stili.
 - Ayın günlerinde sütun sayısı genişliğe göre: kutu 44px'in altına inmeyecek en çok sütun, en fazla 7 (320 genişlikte 5, 375'te 6). Son satır sola yaslıdır.
 - Yazı 1.3 kattan fazla büyükse metinli kutular tek sütuna iner, hafta günleri 2 sütuna. Ayın günlerinde sütun sayısı kutu en az 44px çarpı yazı katı olacak biçimde azalır.
@@ -94,6 +95,10 @@ Bir görevle ne yapılacağını seçmek için ("Bugün"). `Modal` ile yapılır
 | E12 | "Bugün" ya da "Görevler"in üstündeki mesaj kutusu | - |
 | E14 | "Bugün"ün üstünde; görev formunda sorumlu listesinin altında | - |
 | E8, E9 (formda) | Mesaj kutusu | Yok; formun kendi düğmesiyle yeniden denenir |
+| E16 | "Giderler"in üstündeki mesaj kutusu | - |
+| E14 (gider) | Gider formunda ödeyen listesinin altında | - |
+| Tarih sınırı (gider) | Gider formunda tarih bölümünün altında | - |
+| E8, E9 (gider ve bütçe) | Formun alt çubuğunda; silmede silme düğmesinin üstünde | Yok; aynı düğmeyle yeniden denenir |
 | E8, E9 (ekran açılırken) | Açılış ekranı | `common.retry` |
 
 Hiçbir hatada formdaki bilgiler silinmez; şifre de alanda kalır.
