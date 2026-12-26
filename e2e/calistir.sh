@@ -52,7 +52,9 @@ if ! diff -rq -x .temp -x .branches "$YENI/supabase" "$YEREL/supabase" >/dev/nul
   rm -rf "$YEREL"
   mkdir -p "$YEREL"
   cp -R "$YENI/supabase" "$YEREL/"
-  port_dolu "$API_PORTU" && dur "$API_PORTU portunda başka bir yerel örnek var. API_PORTU ile başka port ver."
+  for P in $((API_PORTU - 1)) "$API_PORTU" $((API_PORTU + 1)); do
+    port_dolu "$P" && dur "$P portu dolu (başka bir yerel örnek olabilir). Yerel Supabase $((API_PORTU - 1))-$((API_PORTU + 1)) portlarını kullanır; API_PORTU ile başka port ver."
+  done
   sb start >"$CIKTI/supabase.log" 2>&1 || dur "Yerel Supabase açılmadı: $CIKTI/supabase.log"
 fi
 ANAHTAR="$(sb status -o env 2>/dev/null | sed -n 's/^PUBLISHABLE_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p')"

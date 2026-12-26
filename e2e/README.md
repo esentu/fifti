@@ -64,10 +64,10 @@ metinler İngilizceye çevrilir.
 Akıştan önce simülatöre gidecek paketin içindeki adres de denetlenir; yerel değilse akış
 başlamaz. 8090 portunda başka bir Expo varsa betik ona dokunmadan durur.
 
-Veritabanı kendi adıyla (`fifti-qa`) ve 56321 portunda açılır. O portta başka bir yerel örnek
-varsa betik ona dokunmadan durur; başka port `API_PORTU=57321 e2e/calistir.sh` ile verilir
-(56320-56322 yerine 57320-57322 kullanılır). Akıştan sonra açık kalır; `supabase/` klasörü değişince kendiliğinden
-yenilenir.
+Veritabanı kendi adıyla (`fifti-qa`) ve 56321 portunda açılır. Bu portta, bir altında ya da
+bir üstünde başka bir şey çalışıyorsa betik ona dokunmadan durur ve dolu portu yazar; başka port
+`API_PORTU=57321 e2e/calistir.sh` ile verilir (56320-56322 yerine 57320-57322 kullanılır).
+Akıştan sonra açık kalır; `supabase/` klasörü değişince kendiliğinden yenilenir.
 
 ## Bilinen durumlar
 

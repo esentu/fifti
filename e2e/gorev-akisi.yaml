@@ -130,5 +130,5 @@ name: Görev akışı
 - assertVisible: 'Camları sil, Gerektiğinde, .*'
 - tapOn: 'Bugün'
 - assertVisible: 'Tamamla: Camları sil'
-- assertNotVisible: 'Kalan iş: 1'
+- assertVisible: 'Bugün yapılacak iş yok'
 - takeScreenshot: 10-silindi

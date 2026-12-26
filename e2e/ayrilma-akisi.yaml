@@ -1,5 +1,5 @@
-# İki kişi aynı simülatörde sırayla: ikinci kişi katılır, görev alır, evden ayrılır; eski kod
-# çalışmaz, görev evde "Birlikte" kalır. Canlı güncelleme burada denenmez (iki cihaz ister).
+# İki kişi aynı simülatörde sırayla: ikinci kişi katılır, görev alıp yapar, evden ayrılır; eski
+# kod çalışmaz, görev evde "Birlikte" kalır, kaydında adı yerine "Evden ayrılan kişi" yazar. Canlı güncelleme burada denenmez (iki cihaz ister).
 appId: host.exp.Exponent
 name: Ayrılma akışı
 ---
@@ -46,7 +46,7 @@ name: Ayrılma akışı
     visible: 'İlk görevi ekle'
     timeout: 20000
 
-# Kendine görev alır
+# Kendine görev alır ve yapar
 - tapOn: 'İlk görevi ekle'
 - assertVisible: 'Yeni görev'
 - inputText: 'Çöpü çıkar'
@@ -58,6 +58,10 @@ name: Ayrılma akışı
 - extendedWaitUntil:
     visible: 'Çöpü çıkar, Sen'
     timeout: 20000
+- tapOn: 'Tamamla: Çöpü çıkar'
+- extendedWaitUntil:
+    visible: '.*Sen yaptın'
+    timeout: 10000
 
 # İki kişi: silme kapalı; ayrılmaktan vazgeçince ev durur
 - tapOn: 'Ev'
@@ -83,8 +87,9 @@ name: Ayrılma akışı
     text: 'Evden ayrıl'
     rightOf: 'Vazgeç'
 - extendedWaitUntil:
-    visible: 'Nasıl başlamak istersin\?'
+    visible: 'Evden ayrıldın\.'
     timeout: 20000
+- assertVisible: 'Nasıl başlamak istersin\?'
 - takeScreenshot: 04-ayrildi
 - tapOn: 'Kodla katıl.*'
 - tapOn: 'Davet kodu'
@@ -97,7 +102,7 @@ name: Ayrılma akışı
 - tapOn: '.*Geri'
 - tapOn: 'Çıkış yap'
 
-# Kalan kişi: görev duruyor ve "Birlikte", ev yine tek kişilik
+# Kalan kişi: iş yapılmış duruyor ama ayrılanın adı yazmıyor, görev "Birlikte", ev yine tek kişilik
 - assertVisible: 'Hesabın yok mu\?'
 - tapOn: 'E-posta'
 - inputText: ${EPOSTA}
@@ -108,9 +113,12 @@ name: Ayrılma akışı
     text: 'Not Now|Şimdi Değil'
     optional: true
 - extendedWaitUntil:
-    visible: 'Çöpü çıkar, Birlikte'
+    visible: '.*Evden ayrılan kişi yaptı'
     timeout: 20000
+- assertNotVisible: '.*Ortak yaptı'
 - takeScreenshot: 06-kalan-bugun
+- tapOn: 'Görevler'
+- assertVisible: 'Çöpü çıkar, Her gün, Birlikte.*'
 - tapOn: 'Ev'
 - assertVisible: 'İkinci kişi bekleniyor'
 - assertVisible: 'Süresi doldu'
