@@ -212,7 +212,7 @@ sql 'truncate private.join_attempts'
 esit "tek hesaptan aynı anda 20 istekte sınır 5" "invalid_code=5 too_many_attempts=15" "$(paralel 20 "$C")"
 sql 'truncate private.join_attempts'
 esit "aynı IP'den iki hesapla aynı anda sınır 5" "invalid_code=5 too_many_attempts=15" "$(paralel 20 "$C" "$D")"
-cagir "$C" join_household "{\"p_code\":\"$KOD_A\"}" >/dev/null
+cagir "$C" join_household "{\"p_code\":\"$KOD_A\"}" -H 'cf-connecting-ip: 192.0.2.20' >/dev/null
 esit "sınırdayken doğru kod da reddedilir" too_many_attempts "$(alan .error)"
 sql 'truncate private.join_attempts'
 
