@@ -5,7 +5,6 @@ import { AppState } from 'react-native';
 import type { TranslationKey } from '@/i18n';
 import {
   deleteHousehold,
-  getMyHousehold,
   leaveHousehold,
   renewInviteCode,
   type Household,
@@ -68,7 +67,7 @@ export function useHomeTab(): Home {
 
 /** Ev bilgisinin istekleri ve mesajları (docs/design/ev-ekrani.md). Evi olan kişinin düzeninde bir kez kurulur. */
 export function useHomeState() {
-  const { household, show } = useHousehold();
+  const { household, show, readHousehold, keepNewName } = useHousehold();
   const [message, setMessage] = useState<HomeMessage | null>(null);
   const [busy, setBusy] = useState<Action | null>(null);
   const [pulling, setPulling] = useState(false);
@@ -93,7 +92,7 @@ export function useHomeState() {
       setMessage(null);
       setPulling(true);
     }
-    const result = await getMyHousehold();
+    const result = await readHousehold();
     if (!open.current || run !== latestRefresh.current) return;
     setPulling(false);
 
@@ -165,11 +164,12 @@ export function useHomeState() {
     perform('renew', async () => {
       if (!home.invite) return;
       const { code } = home.invite;
+      const keep = keepNewName();
       const result = await renewInviteCode(code);
 
       if (result.ok) {
         setUncertain(null);
-        show({ ...home, invite: result.invite });
+        show(keep({ ...home, invite: result.invite }));
         setMessage(renewedMessage);
         return;
       }
@@ -192,7 +192,7 @@ export function useHomeState() {
       if (result.ok) {
         setUncertain(null);
         // Geç gelen bir yinelemede kişinin yeni bir evi olabilir (H14.8).
-        const current = await getMyHousehold();
+        const current = await readHousehold();
         if (current.ok && current.household) show(current.household);
         else show(null, 'left');
         return;
@@ -211,7 +211,7 @@ export function useHomeState() {
     perform('delete', async () => {
       // Sunucu, üyesi olmadığı evi silmek isteyene de `ok` der. Kişi başka telefonundan ayrılmışsa ev
       // durur; "Ev silindi" yazmamak için önce hâlâ bu evde olduğuna bakılır.
-      const before = await getMyHousehold();
+      const before = await readHousehold();
       if (!before.ok) {
         setMessage({ place: 'delete', key: `error.${before.error}`, tone: 'error' });
         return;
@@ -228,7 +228,7 @@ export function useHomeState() {
       if (result.ok) {
         setUncertain(null);
         // Geç gelen bir yinelemede kişinin yeni bir evi olabilir (H7.7).
-        const current = await getMyHousehold();
+        const current = await readHousehold();
         if (current.ok && current.household) show(current.household);
         else show(null, 'deleted');
         return;

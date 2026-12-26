@@ -343,6 +343,17 @@ describe('görünen ad', () => {
     gone(tr.settings.name.saved);
   });
 
+  test('kaydedilen ad yeniden gönderilip başarısız olursa önceki sonuç kalkar', async () => {
+    await openWithCan();
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    await see(tr.settings.name.saved);
+    server.online = false;
+    await press(tr.settings.name.save);
+    await see(tr.error.offline);
+    gone(tr.settings.name.saved);
+  });
+
   test('yanıt kaybolmuş ama ad kaydedilmişse hatanın yerine sonuç gelir', async () => {
     await openWithCan();
     live.drop();
@@ -380,5 +391,105 @@ describe('görünen ad', () => {
     expect(requests()).toBe(1);
     await typeName('Def');
     gone(tr.error.unexpected);
+  });
+
+  /** Adı geçen isteğin yanıtı, dönen işlev çağrılana kadar bekler; sunucu isteği hemen işler. */
+  function holdReply(name: string) {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let waiting = true;
+    globalThis.fetch = (async (input: string, init: RequestInit) => {
+      const reply = await fakeFetch(input, init);
+      if (waiting && String(input).endsWith(name)) {
+        waiting = false;
+        await held;
+      }
+      return reply;
+    }) as typeof fetch;
+    return () => act(async () => release());
+  }
+
+  test('kaydetmeden önce başlamış okuma yeni adı ezmez, üyelik değişikliği kaybolmaz', async () => {
+    const { home } = await openSettings();
+    server.addAccount('can@example.com', 'sifre-1234', 'Can');
+    await wait(1_000);
+    const release = holdReply('get_my_household');
+    home.members.push('user-2');
+    live.announce(['user-1'], 'household_changed');
+    await wait(250);
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    await see(tr.settings.name.saved);
+    // Sonraki okumalar başarısız olsa da eski ad geri gelmez.
+    server.online = false;
+    await release();
+    expect(nameField().props.value).toBe('Defne');
+    expect(screen.getByText(tr.settings.name.saved)).toBeTruthy();
+    await wait(1_000);
+    expect(nameField().props.value).toBe('Defne');
+    await press(tr.common.back);
+    await waitFor(() => expect(screen.getByLabelText('Defne, sen')).toBeTruthy());
+    expect(screen.getByLabelText('Can')).toBeTruthy();
+  });
+
+  test('kod yenilenirken kaydedilen ad, yenileme bitince eski hâline dönmez', async () => {
+    const { home } = await openSettings();
+    await wait(1_000);
+    await press(tr.common.back);
+    const release = holdReply('renew_invite_code');
+    await press(tr.home.invite.renew);
+    await press(tr.settings.title);
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    await see(tr.settings.name.saved);
+    server.online = false;
+    await release();
+    expect(nameField().props.value).toBe('Defne');
+    await press(tr.common.back);
+    await waitFor(() => expect(screen.getByLabelText('Defne, sen')).toBeTruthy());
+    expect(screen.getByText(home.invite.code)).toBeTruthy();
+  });
+
+  test('sonradan katılan kişi kendi adını görür; kaydedince yalnızca onunki değişir', async () => {
+    storeSession(server.addAccount('ada@example.com', 'sifre-1234', 'Ada'));
+    server.addHousehold([server.addAccount('can@example.com', 'sifre-1234', 'Can'), 'user-1']);
+    await renderRouter('./app');
+    await seeTitle(tr.tab.today);
+    await fireEvent.press(screen.getByRole('tab', { name: tr.tab.home }));
+    await press(tr.settings.title);
+    await wait(1_000);
+    expect(nameField().props.value).toBe('Ada');
+    // Harf ve işareti ayrı yazılmış "ş" tek harf olarak gider.
+    await typeName(' Ays\u0327e ');
+    await press(tr.settings.name.save);
+    await see(tr.settings.name.saved);
+    server.online = false;
+    expect(server.requests.find(({ path }) => path.includes('update_display_name'))!.body).toEqual({
+      p_display_name: 'Ay\u015fe',
+    });
+    await press(tr.common.back);
+    await waitFor(() => expect(screen.getByLabelText('Ay\u015fe, sen')).toBeTruthy());
+    expect(screen.getByLabelText('Can')).toBeTruthy();
+  });
+
+  test('çıkıştan sonra gelen yanıt, sonraki hesabın adını değiştirmez', async () => {
+    await openWithCan();
+    const release = holdReply('update_display_name');
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    await press(tr.common.back);
+    await press(tr.common.signOut);
+    await seeTitle(tr.signIn.title);
+    await fireEvent.changeText(screen.getByLabelText(tr.field.email.label), 'can@example.com');
+    await fireEvent.changeText(screen.getByLabelText(tr.field.password.label), 'sifre-1234');
+    await press(tr.signIn.submit);
+    await seeTitle(tr.tab.today);
+    await fireEvent.press(screen.getByRole('tab', { name: tr.tab.home }));
+    await press(tr.settings.title);
+    await wait(1_000);
+    server.online = false;
+    await release();
+    await wait(1_000);
+    expect(nameField().props.value).toBe('Can');
   });
 });
