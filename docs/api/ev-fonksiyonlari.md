@@ -1,13 +1,13 @@
 # Ev fonksiyonları
 
-Kaynak: #6, `supabase/migrations/20261226120000_ev_fonksiyonlari.sql`. Kriterler: `docs/specs/hesap-ve-ev.md`. Metin anahtarları: `docs/design/metinler.md`.
+Kaynak: #6 ve #29, `supabase/migrations/`. Görevler ve canlı bağlantı: `docs/api/gorev-fonksiyonlari.md`. Kriterler: `docs/specs/hesap-ve-ev.md`. Metin anahtarları: `docs/design/metinler.md`.
 
 Hepsi `supabase.rpc()` ile ve oturum açıkken çağrılır.
 
 | Fonksiyon | Girdi | Başarı | Olası `error` |
 | --- | --- | --- | --- |
 | `get_my_household` | yok | `household` (evi yoksa `null`) | yok |
-| `create_household` | `p_name`, `p_type`, `p_request_id` | `household` | `already_in_household`, `invalid_input` |
+| `create_household` | `p_name`, `p_type`, `p_request_id`, `p_timezone` (isteğe bağlı) | `household` | `already_in_household`, `invalid_input` |
 | `renew_invite_code` | `p_current_code` | `invite` | `household_full`, `no_household` |
 | `join_household` | `p_code` | `household` | `already_in_household`, `too_many_attempts`, `invalid_code`, `household_full`, `code_expired` |
 | `delete_household` | `p_household_id` | yalnızca `ok` | `household_not_empty`, `not_member` |
@@ -86,6 +86,7 @@ HTTP 401: oturum yok ya da süresi dolmuş. HTTP 403 (`42501`): hesap silinmiş,
 
 ## Bilinmesi gerekenler
 - **Kurma:** `p_request_id` form açılınca bir kez üretilen UUID'dir ve yeniden denemede aynı kalır. Her denemede yeni UUID üretilirse yanıtı kaybolan istek E6 olarak döner.
+- **Saat dilimi:** `p_timezone` telefonun IANA adıdır (ör. `Europe/Istanbul`): `getCalendars()[0].timeZone` (`expo-localization`). Gönderilmezse, `null` ya da tanınmayan bir adsa `Europe/Istanbul` kullanılır; hata dönmez.
 - **Ev adı:** Sunucu kenar boşluklarını atar, 1-30 karakter kabul eder. Uygulama önce `normalize('NFC')` uygular ve uzunluğu `[...name].length` ile sayar.
 - **Kod:** Kenar boşluğu ve küçük harf sunucuda düzeltilir. Uygulama 6 karakter olmayan kodu göndermez (H6.3); gönderilirse E3 olur ve deneme sayılır.
 - **Yenileme:** Ekrandaki kod gönderilir. Kod bu arada yenilenmişse yenisi üretilmez, güncel kod döner.

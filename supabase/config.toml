@@ -24,10 +24,11 @@ minimum_password_length = 8
 # Geliştirmede kapalı; yayından önce e-posta servisiyle birlikte açılacak.
 enable_confirmations = false
 
-# Sprint 1'de kullanılmayan servisler; kapalı olmaları testleri hızlandırır.
+# Görev ve üyelik değişiklikleri bununla duyurulur; kapalıysa migration da çalışmaz.
 [realtime]
-enabled = false
+enabled = true
 
+# Kullanılmayan servisler; kapalı olmaları testleri hızlandırır.
 [studio]
 enabled = false
 
