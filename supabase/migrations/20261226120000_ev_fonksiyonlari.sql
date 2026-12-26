@@ -232,7 +232,7 @@ begin
   end if;
   if current_query() !~ (
     '^WITH pgrst_source AS \(SELECT pgrst_call\.pgrst_scalar FROM .*"public"\."join_household"\('
-    || '.*FROM \(\s*SELECT "pgrst_source"\.\* FROM "pgrst_source"\s*'
+    || '.*FROM \(\s*SELECT "(join_household|pgrst_source)"\.\* FROM "pgrst_source"( AS "join_household")?\s*'
     || '(LIMIT (ALL|\$?\d+) OFFSET \$?\d+\s*)?\) _postgrest_t\s*$'
   ) then
     raise exception 'join_household süzgeç ya da sütun seçimi kabul etmez'

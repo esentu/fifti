@@ -2,7 +2,7 @@
 -- Aynı anda gelen istekler ve API yolu supabase/scripts/api-ve-yaris-testi.sh içinde.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(84);
+select plan(91);
 
 insert into auth.users (id, email, raw_user_meta_data)
 select ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid,
@@ -98,6 +98,7 @@ update private.household_invites set expires_at = now();
 select is(pg_temp.katil(2, pg_temp.kod(1)), 'code_expired', 'E4: tam bitiş anında');
 select is(pg_temp.cagir(1, format('public.renew_invite_code(%L)', lower(pg_temp.kod(1)))) #>> '{invite,status}', 'active', 'Süresi dolan kod yenilenir');
 select is((select expires_at from private.household_invites), now() + interval '7 days', 'Yeni kod yeni 7 gün alır');
+select is(pg_temp.deneme_sayisi(), 3::bigint, 'E3 ve E4 deneme sayılır');
 truncate private.join_attempts;
 
 -- Kod çakışırsa yenisi denenir (geri alınan sahte üreteçle)
@@ -130,6 +131,7 @@ select is((select code from private.household_invites), kod, 'E11 kodu değişti
 select is(pg_temp.hata(1, format('public.delete_household(%L)', pg_temp.ev(1))), 'household_not_empty', 'E10: iki üyeli ev silinmez (H7.6)');
 select is(pg_temp.hata(3, format('public.delete_household(%L)', pg_temp.ev(1))), 'not_member', 'Üye olmayan evi silemez (H7.6)');
 select is((select count(*) from public.household_members), 2::bigint, 'Retlerden sonra üyelikler aynı');
+select is(pg_temp.deneme_sayisi(), 2::bigint, 'E5 deneme sayılır');
 truncate private.join_attempts;
 
 -- Evde yer açılırsa eski kod çalışmaz, yenisi çalışır; boş koltuk 1 numara olsa da
