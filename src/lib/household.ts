@@ -66,8 +66,9 @@ async function call<Result extends { ok: true } | Failed<string>>(
     const { data, error, status } = await supabase.rpc(name, args);
     if (!error) return data as Result;
 
-    // Hesap silinmiş: oturum kapanır ve giriş ekranı açılır.
-    if (error.code === '42501') await dropSessionOf(supabase);
+    // Hesap silinmiş: oturum kapanır ve giriş ekranı açılır. 401'deki 42501 bunu göstermez;
+    // istek oturum belgesi olmadan gitmiştir.
+    if (status === 403 && error.code === '42501') await dropSessionOf(supabase);
     return { ok: false, error: status === 0 ? 'offline' : 'unexpected' };
   } catch {
     return { ok: false, error: 'unexpected' };

@@ -123,8 +123,10 @@ function callFunction(name: string, args: any, userId: string): object {
       const target = server.households.find(({ invite }) => invite.code === args.p_code);
       if (!target) return fail('invalid_code');
       if (target.members.length > 1) return fail('household_full');
+      if (target.invite.status === 'used') return fail('invalid_code');
       if (target.invite.status === 'expired') return fail('code_expired');
       target.members.push(userId);
+      target.invite.status = 'used';
       return view(target);
     }
     case 'delete_household': {

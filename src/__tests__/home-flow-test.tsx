@@ -113,6 +113,27 @@ async function join(code: string) {
   await press(tr.homeJoin.submit);
 }
 
+/** Sıradaki ev okumasının yanıtını, dönen işlev çağrılana kadar bekletir. */
+function holdNextRead() {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let waiting = true;
+  globalThis.fetch = (async (input: string, init: RequestInit) => {
+    const reply = await fakeFetch(input, init);
+    if (waiting && String(input).includes('get_my_household')) {
+      waiting = false;
+      await held;
+    }
+    return reply;
+  }) as typeof fetch;
+  return () => act(async () => release());
+}
+
+const removeHome = async () => {
+  await press(tr.homeDelete.action);
+  await answerAlert(tr.homeDelete.confirm);
+};
+
 const codeLabel = (code: string) =>
   tr.home.invite.codeLabel.replace('%{code}', [...code].join(' '));
 const codeText = (code: string) => screen.getByLabelText(codeLabel(code));
@@ -278,6 +299,16 @@ describe('kodla katılma', () => {
     gone('Can evi');
   });
 
+  test('E3: kullanılmış kod, evde yer olsa da çalışmaz', async () => {
+    const { can } = people();
+    const home = server.addHousehold([can], { name: 'Can evi' });
+    home.invite.status = 'used';
+    await openJoin();
+    await join(home.invite.code);
+    await see(tr.error.codeInvalid);
+    expect(home.members).toEqual([can]);
+  });
+
   test('E5: dolu ev, düğmesi ev kurmayı açar', async () => {
     const { can } = people();
     const home = server.addHousehold([can, server.addAccount('c@example.com', 'x', 'Cem')]);
@@ -359,6 +390,17 @@ describe('ev ekranı', () => {
     expect(button(tr.home.invite.share)).toBeEnabled();
   });
 
+  test('kullanılmış kod süresi dolmuş gibi görünür, yenilenebilir', async () => {
+    const invite = { ...server.newInvite(), status: 'used' as const };
+    await openHome({ invite });
+    expect(screen.getByText(tr.home.invite.expired)).toBeTruthy();
+    expect(codeText(invite.code).props.selectable).toBe(false);
+    gone(tr.home.invite.share);
+    await press(tr.home.invite.renew);
+    await see(tr.home.invite.renewed);
+    expect(button(tr.home.invite.share)).toBeEnabled();
+  });
+
   test('H5.4: yenilenince yeni kod görünür', async () => {
     const { home } = await openHome();
     const old = home.invite.code;
@@ -430,18 +472,11 @@ describe('ev ekranı', () => {
   test('geç gelen eski yenileme yanıtı yeni kodun yerine geçmez', async () => {
     const { home } = await openHome();
     const old = home.invite.code;
-    let release = () => {};
-    globalThis.fetch = (async (input: string, init: RequestInit) => {
-      const reply = await fakeFetch(input, init);
-      if (String(input).includes('get_my_household')) {
-        await new Promise<void>((resolve) => (release = resolve));
-      }
-      return reply;
-    }) as typeof fetch;
+    const release = holdNextRead();
     await pull();
     await press(tr.home.invite.renew);
     await see(tr.home.invite.renewed);
-    await act(async () => release());
+    await release();
     await wait(100);
     gone(old);
     expect(codeText(home.invite.code)).toBeTruthy();
@@ -453,6 +488,15 @@ describe('ev ekranı', () => {
     await pull();
     await seeTitle(tr.signIn.title);
     expect(storage.size).toBe(0);
+  });
+
+  test('403 dışındaki yetki hatası oturumu kapatmaz', async () => {
+    const { home } = await openHome();
+    server.failures.set('/get_my_household', { status: 401, body: { code: '42501' } });
+    await pull();
+    await see(tr.error.unexpected);
+    expect(screen.getByText(home.name)).toBeTruthy();
+    expect(storage.size).toBe(1);
   });
 
   test('H3.3: çıkıştan sonra gelen yanıt önceki evi göstermez', async () => {
@@ -528,6 +572,58 @@ describe('kodun belirsiz kaldığı an', () => {
     await waitFor(() => gone(tr.error.unexpected));
   });
 
+  test('otomatik okuma sürerken yenileme açık, geç gelen okuma yeni kodu ezmez', async () => {
+    const { home } = await openHome();
+    const old = home.invite.code;
+    const release = holdNextRead();
+    server.failures.set('/renew_invite_code', { status: 500, body: {} });
+    await press(tr.home.invite.renew);
+    await see(tr.error.unexpected);
+    expect(button(tr.home.invite.renew)).toBeEnabled();
+    expect(button(tr.homeDelete.action)).toBeEnabled();
+    expect(button(tr.home.invite.share)).toBeDisabled();
+
+    server.failures.clear();
+    await press(tr.home.invite.renew);
+    await see(tr.home.invite.renewed);
+    await release();
+    await wait(100);
+    gone(old);
+    expect(codeText(home.invite.code)).toBeTruthy();
+    expect(button(tr.home.invite.share)).toBeEnabled();
+  });
+
+  test('otomatik okuma sürerken silme açık, geç gelen okuma silinen evi geri getirmez', async () => {
+    const { app } = await openHome();
+    const release = holdNextRead();
+    server.failures.set('/delete_household', { status: 500, body: {} });
+    await removeHome();
+    await see(tr.error.unexpected);
+    expect(button(tr.homeDelete.action)).toBeEnabled();
+    expect(button(tr.home.invite.renew)).toBeEnabled();
+    expect(button(tr.home.invite.share)).toBeDisabled();
+
+    server.failures.clear();
+    await removeHome();
+    await seeTitle(tr.homeChoice.title);
+    await release();
+    await wait(100);
+    expect(app.getPathname()).toBe('/home-choice');
+    expect(screen.getByText(tr.homeDelete.done)).toBeTruthy();
+  });
+
+  test('H7.7: kişi başka eve geçmişse yenilemenin hatası ve "hazır" bilgisi görünmez', async () => {
+    const { ada } = await openHome();
+    server.households.length = 0;
+    server.addHousehold([ada], { name: 'Yeni ev' });
+    server.failures.set('/renew_invite_code', { status: 500, body: {} });
+    await press(tr.home.invite.renew);
+    await seeTitle('Yeni ev');
+    gone(tr.error.unexpected);
+    gone(tr.home.invite.renewed);
+    expect(button(tr.home.invite.share)).toBeEnabled();
+  });
+
   test('E11: yenilerken ikinci kişi katılmışsa iki üyeli hâl ve bilgi görünür', async () => {
     const { home, can } = await openHome();
     home.members.push(can);
@@ -539,11 +635,6 @@ describe('kodun belirsiz kaldığı an', () => {
 });
 
 describe('ev silme', () => {
-  const remove = async () => {
-    await press(tr.homeDelete.action);
-    await answerAlert(tr.homeDelete.confirm);
-  };
-
   test('H7.2: vazgeçince istek gitmez', async () => {
     await openHome();
     await press(tr.homeDelete.action);
@@ -553,7 +644,7 @@ describe('ev silme', () => {
 
   test('H7.3: silinince ev seçimi ve bir kez "Ev silindi"', async () => {
     const { app } = await openHome();
-    await remove();
+    await removeHome();
     await seeTitle(tr.homeChoice.title);
     expect(screen.getByText(tr.homeDelete.done)).toBeTruthy();
     expect(app.getPathname()).toBe('/home-choice');
@@ -569,7 +660,7 @@ describe('ev silme', () => {
   test('E10: silerken ikinci kişi katılmışsa ev kalır', async () => {
     const { home, can } = await openHome();
     home.members.push(can);
-    await remove();
+    await removeHome();
     await see(tr.error.deleteHomeFull);
     await see(tr.home.complete);
     gone(tr.homeDelete.action);
@@ -579,7 +670,7 @@ describe('ev silme', () => {
   test('H7.7: yanıt kaybolmuşsa hata görmeden ev seçimine gider', async () => {
     await openHome();
     server.lostReplies.add('delete_household');
-    await remove();
+    await removeHome();
     await seeTitle(tr.homeChoice.title);
     gone(tr.error.offline);
     expect(screen.getByText(tr.homeDelete.done)).toBeTruthy();
@@ -588,11 +679,11 @@ describe('ev silme', () => {
   test('H7.7: bağlantı kopunca hata düğmenin üstünde, yineleme hatasız biter', async () => {
     await openHome();
     server.lostReplies.add('household');
-    await remove();
+    await removeHome();
     await see(tr.error.offline);
     expect(button(tr.home.invite.share)).toBeDisabled();
     server.lostReplies.clear();
-    await remove();
+    await removeHome();
     await seeTitle(tr.homeChoice.title);
     expect(server.households).toHaveLength(0);
   });
@@ -601,9 +692,36 @@ describe('ev silme', () => {
     const { ada } = await openHome();
     server.households.length = 0;
     server.addHousehold([ada], { name: 'Yeni ev' });
-    await remove();
+    await removeHome();
     await seeTitle('Yeni ev');
     expect(server.households).toHaveLength(1);
     gone(tr.homeDelete.done);
+  });
+
+  test('H7.7: kişi başka eve geçmişse kaybolan silmenin hatası görünmez', async () => {
+    const { ada } = await openHome();
+    server.households.length = 0;
+    server.addHousehold([ada], { name: 'Yeni ev' });
+    server.lostReplies.add('delete_household');
+    await removeHome();
+    await seeTitle('Yeni ev');
+    gone(tr.error.offline);
+    expect(button(tr.home.invite.share)).toBeEnabled();
+  });
+
+  test('H7.7: yinelenen silme yeni evi açınca eski evin belirsizliği kalmaz', async () => {
+    const { ada } = await openHome();
+    server.lostReplies.add('household').add('renew_invite_code');
+    await press(tr.home.invite.renew);
+    await see(tr.error.offline);
+    server.lostReplies.clear();
+    server.households.length = 0;
+    server.addHousehold([ada], { name: 'Yeni ev' });
+    await removeHome();
+    await seeTitle('Yeni ev');
+    expect(button(tr.home.invite.share)).toBeEnabled();
+    await pull();
+    await wait(100);
+    gone(tr.home.invite.renewed);
   });
 });

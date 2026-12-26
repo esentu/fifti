@@ -13,8 +13,8 @@ export type HomeMessage = {
   retry?: boolean;
 };
 
-/** Yanıtı kaybolan istek; sunucuda tamamlanmış olabilir. */
-type Uncertain = { action: 'renew'; code: string } | { action: 'delete' };
+/** Yanıtı kaybolan istek; sunucuda tamamlanmış olabilir. `homeId` isteğin hedeflediği evdir. */
+type Uncertain = { homeId: string } & ({ action: 'renew'; code: string } | { action: 'delete' });
 
 /**
  * pull: kişi aşağı çekti ya da "Yeniden dene"ye bastı.
@@ -67,6 +67,11 @@ export function useHome() {
       return;
     }
     show(fresh);
+    // Kişi başka bir eve geçmiş: eski evin mesajı yeni evde gösterilmez (H7.7).
+    if (fresh.id !== (pending?.homeId ?? household?.id)) {
+      setMessage(null);
+      return;
+    }
     if (pending?.action === 'renew' && fresh.invite && fresh.invite.code !== pending.code) {
       setMessage(renewedMessage);
       return;
@@ -80,23 +85,25 @@ export function useHome() {
     });
   };
 
-  /** Kod yenileme ve silmenin ortak çerçevesi: aynı anda tek istek. */
-  const perform = async (action: 'renew' | 'delete', request: () => Promise<void>) => {
+  /**
+   * Kod yenileme ve silmenin ortak çerçevesi: aynı anda tek istek. İstek belirsiz kaldıysa
+   * düğmeler açıldıktan sonra ev bir kez okunur; yeni bir işlem bu okumayı geçersiz kılar.
+   */
+  const perform = async (
+    action: 'renew' | 'delete',
+    request: () => Promise<Uncertain | undefined>,
+  ) => {
     if (running.current) return;
     running.current = true;
     latestRefresh.current++;
     setPulling(false);
     setMessage(null);
     setBusy(action);
-    await request();
+    const lost = await request();
+    if (lost) setUncertain(lost);
     setBusy(null);
     running.current = false;
-  };
-
-  const recover = async (lost: Uncertain, reason: HomeMessage) => {
-    setUncertain(lost);
-    setMessage(reason);
-    await refresh('recover', lost);
+    if (lost) await refresh('recover', lost);
   };
 
   const renew = (home: Household) =>
@@ -111,12 +118,12 @@ export function useHome() {
         setMessage(renewedMessage);
         return;
       }
-      await recover(
-        { action: 'renew', code },
+      setMessage(
         result.failure === 'full'
           ? { place: 'top', key: 'error.renewHomeFull', tone: 'info' }
           : { place: 'invite', key: `error.${result.failure}`, tone: 'error' },
       );
+      return { homeId: home.id, action: 'renew', code };
     });
 
   const remove = (home: Household) =>
@@ -124,18 +131,19 @@ export function useHome() {
       const result = await deleteHousehold(home.id);
 
       if (result.ok) {
+        setUncertain(null);
         // Geç gelen bir yinelemede kişinin yeni bir evi olabilir (H7.7).
         const current = await getMyHousehold();
         if (current.ok && current.household) show(current.household);
         else show(null, true);
         return;
       }
-      await recover(
-        { action: 'delete' },
+      setMessage(
         result.failure === 'full'
           ? { place: 'top', key: 'error.deleteHomeFull', tone: 'error' }
           : { place: 'delete', key: `error.${result.failure}`, tone: 'error' },
       );
+      return { homeId: home.id, action: 'delete' };
     });
 
   // Dinleyici bir kez kurulur ama hep son çizimdeki işlevi çağırır.
