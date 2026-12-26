@@ -305,11 +305,14 @@ test('oturum yenilenince kapalı kanal beklemeden açılır', async () => {
   expect(live.tokens).toHaveLength(joins);
 });
 
-test('oturum okunamadığı için açılamayan kanalda bekleme katlanmaz', async () => {
+test.each([
+  ['okunamadığı', async () => Promise.reject(new Error('depo okunamadı'))],
+  ['yenilenemediği', async () => ({ data: { session: null }, error: null })],
+])('oturum %s için açılamayan kanalda bekleme katlanmaz', async (_no, reply) => {
   await openHome();
   const getSession = jest
     .spyOn(getSupabase().auth, 'getSession')
-    .mockRejectedValue(new Error('depo okunamadı'));
+    .mockImplementation(reply as typeof reply & (() => Promise<never>));
   await act(async () => live.closeChannels());
   const calls = getSession.mock.calls.length;
   await wait(60_500);
