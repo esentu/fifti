@@ -7,35 +7,37 @@ import { largestScale } from '@/theme/fit-words';
 type AppTextProps = ComponentProps<typeof Text> & {
   variant?: keyof typeof typography;
   color?: keyof ThemeColors;
-  /** Başlığın satırında yanındaki öğelerin kapladığı yer */
+  /**
+   * Aynı satırda yanındaki öğelerin kapladığı yer. Karttaki görev adı gibi başlık olmayan yazıda da
+   * verilir; o zaman yazı, başlık gibi en uzun kelimesi sığana kadar büyür.
+   */
   besideWidth?: number;
 };
 
-/** Başlığın iki yanındaki toplam boşluk; kart başlığında kartın içi de sayılır. */
-const HEADING_MARGINS: Partial<Record<keyof typeof typography, number>> = {
-  title: 2 * spacing.lg,
-  heading: 2 * (spacing.lg + spacing.md + size.outline),
-};
+/** Yazının iki yanındaki toplam boşluk: ekran başlığında ve kartın içinde */
+const TITLE_MARGINS = 2 * spacing.lg;
+const CARD_MARGINS = 2 * (spacing.lg + spacing.md + size.outline);
 
 export function AppText({
   variant = 'body',
   color = 'text',
   style,
   maxFontSizeMultiplier,
-  besideWidth = 0,
+  besideWidth,
   ...props
 }: AppTextProps) {
   const colors = useColors();
   const { width, fontScale } = useWindowDimensions();
 
   // Başlık, en uzun kelimesi satıra sığana kadar büyür; kelime ortasından bölünmez.
-  const margins = HEADING_MARGINS[variant];
+  const fitted = variant === 'title' || variant === 'heading' || besideWidth !== undefined;
+  const margins = (variant === 'title' ? TITLE_MARGINS : CARD_MARGINS) + (besideWidth ?? 0);
   const fits =
-    margins !== undefined && typeof props.children === 'string'
+    fitted && typeof props.children === 'string'
       ? largestScale(
           props.children,
           typography[variant].fontSize,
-          Math.min(width, size.contentMaxWidth) - margins - besideWidth,
+          Math.min(width, size.contentMaxWidth) - margins,
         )
       : Infinity;
 

@@ -1,13 +1,9 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { radius, size, spacing, typography, useColors } from '@/theme';
+import { radius, size, spacing, useColors } from '@/theme';
 
 import { AppText } from './app-text';
-
-/** "›" bundan fazla büyümez; büyük yazıda yer başlığa kalır. */
-const ARROW_SCALE = 1.5;
-/** İşaretin en geniş hâli ve aradaki boşluk */
-const ARROW_SPACE = spacing.md + 0.5 * typography.heading.fontSize * ARROW_SCALE;
+import { ARROW_SPACE, RowSign } from './row-sign';
 
 type LinkCardProps = { title: string; body: string; onPress: () => void };
 
@@ -33,9 +29,7 @@ export function LinkCard({ title, body, onPress }: LinkCardProps) {
         </AppText>
         <AppText color="textMuted">{body}</AppText>
       </View>
-      <AppText variant="heading" color="textMuted" maxFontSizeMultiplier={ARROW_SCALE}>
-        ›
-      </AppText>
+      <RowSign sign="›" />
     </Pressable>
   );
 }
