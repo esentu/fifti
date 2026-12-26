@@ -20,9 +20,10 @@ const firstError = (errors: FieldErrors) => FIELD_ORDER.find((name) => errors[na
 
 /**
  * Formların ortak davranışı: alan hataları, tek istek, istek hatası.
- * `Failure`, mesaj kutusunda gösterilecek hataların adlarıdır.
+ * `Failure`, mesaj kutusunda gösterilecek hataların adlarıdır. `staysOpen`: başarıdan sonra ekran
+ * kapanmaz, form yeniden kullanılır.
  */
-export function useForm<Failure extends string>() {
+export function useForm<Failure extends string>({ staysOpen = false } = {}) {
   const { t } = useTranslation();
   const inputs = useRef<Partial<Record<FieldName, { focus(): void } | null>>>({});
   // Durum bir sonraki çizimde değişir; hızlı ikinci dokunuşu bu engeller.
@@ -60,10 +61,11 @@ export function useForm<Failure extends string>() {
     setBusy(true);
     const result = await request().catch(() => 'unexpected' as const);
     // Başarıda ekran kapanır; o ana kadar düğme yükleniyor hâlinde kalır.
-    if (result === null) return;
+    if (result === null && !staysOpen) return;
     running.current = false;
     setBusy(false);
 
+    if (result === null) return;
     if (typeof result === 'object') showFieldErrors(result);
     else setFailure(result);
   };

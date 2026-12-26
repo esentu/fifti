@@ -4,24 +4,31 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { BackButton } from '@/components/back-button';
 import { ChoiceList } from '@/components/choice-list';
+import { NameForm } from '@/components/name-form';
 import { Screen } from '@/components/screen';
 import { ScreenTitle } from '@/components/screen-title';
 import { TopBar } from '@/components/top-bar';
 import { setLanguage, useLanguageChoice, useTranslation } from '@/i18n';
-import { setAppearance, spacing, useAppearanceChoice } from '@/theme';
+import { setAppearance, size, spacing, useAppearanceChoice, useColors } from '@/theme';
 
 /** Fifti ayarları (docs/design/ayarlar.md) */
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const colors = useColors();
   const appearance = useAppearanceChoice();
   const language = useLanguageChoice();
 
   return (
     <Screen>
       <TopBar left={<BackButton onPress={() => router.dismissTo('/home')} />} />
+      <ScreenTitle>{t('settings.title')}</ScreenTitle>
+      <NameForm />
+      <View style={[styles.divider, { backgroundColor: colors.divider }]} />
       <View style={styles.heading}>
-        <ScreenTitle>{t('settings.title')}</ScreenTitle>
+        <AppText variant="heading" accessibilityRole="header">
+          {t('settings.phone')}
+        </AppText>
         <AppText color="textMuted">{t('settings.subtitle')}</AppText>
       </View>
       <ChoiceList
@@ -48,4 +55,7 @@ export default function SettingsScreen() {
   );
 }
 
-const styles = StyleSheet.create({ heading: { gap: spacing.sm } });
+const styles = StyleSheet.create({
+  heading: { gap: spacing.sm },
+  divider: { height: size.outline },
+});

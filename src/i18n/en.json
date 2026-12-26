@@ -273,6 +273,12 @@
   },
   "settings": {
     "title": "Fifti settings",
+    "name": {
+      "save": "Save",
+      "saving": "Saving",
+      "saved": "Your name was saved."
+    },
+    "phone": "This phone",
     "subtitle": "These only change Fifti on this phone.",
     "sameAsPhone": "Same as phone",
     "appearance": {

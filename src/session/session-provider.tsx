@@ -45,6 +45,8 @@ type Session = {
   retry: () => void;
   /** Ev bilgisini açılış ekranından yeniden yükler. */
   reload: () => void;
+  /** Kişinin değişen adını evdeki satırına yazar; ev bilgisinin geri kalanına dokunmaz. */
+  renameMe: (run: number, name: string) => void;
   /**
    * Ev isteğinin sonucunu gösterir; doğru ekran kendiliğinden açılır. `run`, istek gönderilirkenki
    * oturumun numarasıdır: bu arada çıkış yapıldıysa sonuç yok sayılır (H3.3).
@@ -160,6 +162,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       showHousehold(run, household, homeExit) {
         if (run !== latestRun.current) return;
         setState({ status: 'signedIn', household, homeExit: homeExit ?? null, run });
+      },
+
+      renameMe(run, name) {
+        if (run !== latestRun.current) return;
+        setState((current) => {
+          if (current.status !== 'signedIn' || !current.household) return current;
+          const members = current.household.members.map((member) =>
+            member.is_me ? { ...member, display_name: name } : member,
+          );
+          return { ...current, household: { ...current.household, members } };
+        });
       },
 
       retry() {
