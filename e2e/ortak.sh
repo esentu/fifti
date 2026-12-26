@@ -5,7 +5,9 @@ ARACLAR="${FIFTI_QA:-$HOME/.fifti-qa}"
 SURUCU="$ARACLAR/ios-surucu/driver-iPhoneSimulator/Debug-iphonesimulator"
 EXPO_GO="$ARACLAR/expo-go/Expo-Go.app"
 YEREL="$ARACLAR/yerel"
-API_ADRESI=http://127.0.0.1:56321
+# Başka bir yerel örnek bu portu kullanıyorsa değiştirilir (bir altı ve bir üstü de gerekir).
+API_PORTU="${API_PORTU:-56321}"
+API_ADRESI="http://127.0.0.1:$API_PORTU"
 
 # Akış Expo Go'nun verisini siler; bu yüzden yalnızca bu işe ayrılmış simülatörler kullanılır.
 CIHAZ_ADI="${CIHAZ_ADI:-fifti-qa}"

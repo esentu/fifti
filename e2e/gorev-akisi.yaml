@@ -1,0 +1,134 @@
+# Görev ekle, tamamla, geri al, "Gerektiğinde" görevi iki kez tamamla, düzenle, sil.
+# Metinler ev-akisi.yaml'daki gibi Türkçe ve bilerek elle yazılı.
+appId: host.exp.Exponent
+name: Görev akışı
+---
+- runFlow: parcalar/hesap-ve-ev.yaml
+
+# Her günlük görev ekle: bugünün işlerinde görünür
+- tapOn: 'İlk görevi ekle'
+- assertVisible: 'Yeni görev'
+- inputText: 'Çöpü çıkar'
+- pressKey: Enter
+- tapOn: 'Her gün'
+- takeScreenshot: 01-form
+- tapOn: 'Görevi ekle'
+- extendedWaitUntil:
+    visible: 'Eklendi\. İlk gün: bugün\.'
+    timeout: 20000
+- assertVisible: 'Bugünün işleri'
+- assertVisible: 'Kalan iş: 1'
+- takeScreenshot: 02-bugun
+
+# Tamamla ve listeden geri al
+- tapOn: 'Tamamla: Çöpü çıkar'
+- extendedWaitUntil:
+    visible: '.*Sen yaptın'
+    timeout: 10000
+- assertVisible: 'Bugünlük hepsi bitti'
+- takeScreenshot: 03-tamamlandi
+- tapOn: 'Geri al: Çöpü çıkar'
+- extendedWaitUntil:
+    visible: 'Kalan iş: 1'
+    timeout: 10000
+- assertNotVisible: '.*Sen yaptın'
+
+# "Gerektiğinde" görev bir günde iki kez tamamlanır, iki kayıt da görünür
+- tapOn: 'Görev ekle'
+- assertVisible: 'Yeni görev'
+- inputText: 'Camları sil'
+- pressKey: Enter
+- tapOn: 'Gerektiğinde'
+- tapOn: 'Görevi ekle'
+- extendedWaitUntil:
+    visible: 'Eklendi\. Bugün ekranında, "Gerektiğinde" bölümünde\.'
+    timeout: 20000
+- tapOn: 'Tamamla: Camları sil'
+- extendedWaitUntil:
+    visible: 'Geri al: Camları sil'
+    timeout: 10000
+# İkinci kaydın "Geri al"ı sekme çubuğunun arkasında kalmasın.
+- scroll
+# Dolu daire bir saniye dokunulmaz kalır (çift dokunuş iki kayıt açmasın diye).
+- extendedWaitUntil:
+    visible:
+      text: 'Tamamla: Camları sil'
+      enabled: true
+    timeout: 5000
+- tapOn: 'Tamamla: Camları sil'
+- extendedWaitUntil:
+    visible:
+      text: 'Geri al: Camları sil'
+      index: 1
+    timeout: 10000
+- takeScreenshot: 04-iki-kez
+- tapOn:
+    text: 'Geri al: Camları sil'
+    index: 1
+- extendedWaitUntil:
+    notVisible:
+      text: 'Geri al: Camları sil'
+      index: 1
+    timeout: 10000
+- assertVisible: 'Geri al: Camları sil'
+- assertVisible: 'Kalan iş: 1'
+
+# Düzenle
+- tapOn: 'Görevler'
+- tapOn: 'Çöpü çıkar, Her gün, .*'
+- assertVisible: 'Görevi düzenle'
+- assertVisible: 'Kaydet'
+- tapOn: 'Ne yapılacak\?'
+- eraseText: 30
+- inputText: 'Geri dönüşümü çıkar'
+- pressKey: Enter
+- tapOn: 'Haftada bir'
+- assertVisible: 'Yeni gün düzeni bugünden başlar\.'
+- takeScreenshot: 05-duzenle
+- tapOn: 'Kaydet'
+- extendedWaitUntil:
+    visible: 'Kaydedildi\. Sıradaki gün: bugün\.'
+    timeout: 20000
+- assertVisible: 'Geri dönüşümü çıkar, Haftada bir, .*'
+- assertNotVisible: 'Çöpü çıkar.*'
+- takeScreenshot: 06-gorevler
+
+# Panelden tamamla, düzenleme ekranından geri al
+- tapOn: 'Bugün'
+- tapOn: 'Geri dönüşümü çıkar, .*'
+- assertVisible: 'İkinci kişi katılınca kullanabilirsin\.'
+- takeScreenshot: 07-panel
+- tapOn: 'Ben yaptım'
+- extendedWaitUntil:
+    visible: 'Geri al: Geri dönüşümü çıkar'
+    timeout: 10000
+- tapOn: 'Görevler'
+- tapOn: 'Geri dönüşümü çıkar, .*'
+- scroll
+- scroll
+- assertVisible: 'Son tamamlama'
+- tapOn: 'Geri al: Geri dönüşümü çıkar'
+- extendedWaitUntil:
+    visible: 'Geri alındı\.'
+    timeout: 10000
+- assertVisible: 'Henüz tamamlanmadı\.'
+- takeScreenshot: 08-son-tamamlama
+
+# Sil
+- scroll
+- tapOn: 'Görevi sil'
+- assertVisible: 'Görev silinsin mi\?'
+- takeScreenshot: 09-silme-onayi
+# Arkadaki düğmenin adı da "Görevi sil"; penceredeki üstte kalır.
+- tapOn:
+    text: 'Görevi sil'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Görev silindi\.'
+    timeout: 20000
+- assertNotVisible: 'Geri dönüşümü çıkar.*'
+- assertVisible: 'Camları sil, Gerektiğinde, .*'
+- tapOn: 'Bugün'
+- assertVisible: 'Tamamla: Camları sil'
+- assertNotVisible: 'Kalan iş: 1'
+- takeScreenshot: 10-silindi

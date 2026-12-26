@@ -41,15 +41,18 @@ temizle() {
 }
 trap temizle EXIT
 cp -R "$DEPO/supabase" "$YENI/"
-perl -pi -e 's/^project_id = .*/project_id = "fifti-qa"/; s/^\[api\]$/[api]\nport = 56321/;
-  s/^\[db\]$/[db]\nport = 56322\nshadow_port = 56320/' "$YENI/supabase/config.toml"
+API_PORTU=$API_PORTU perl -pi -e 'BEGIN { $p = $ENV{API_PORTU}; $d = $p + 1; $g = $p - 1 }
+  s/^project_id = .*/project_id = "fifti-qa"/; s/^\[api\]$/[api]\nport = $p/;
+  s/^\[db\]$/[db]\nport = $d\nshadow_port = $g/' "$YENI/supabase/config.toml"
 if ! diff -rq -x .temp -x .branches "$YENI/supabase" "$YEREL/supabase" >/dev/null 2>&1 ||
+  [[ -z "$(docker ps -q --filter 'name=^supabase_kong_fifti-qa$' --filter "publish=$API_PORTU")" ]] ||
   ! curl -sf -m 5 "$API_ADRESI/auth/v1/health" >/dev/null; then
   echo 'Yerel Supabase açılıyor (ilk seferde birkaç dakika sürer)...'
   if [[ -d "$YEREL" ]]; then sb stop --no-backup >/dev/null 2>&1 || true; fi
   rm -rf "$YEREL"
   mkdir -p "$YEREL"
   cp -R "$YENI/supabase" "$YEREL/"
+  port_dolu "$API_PORTU" && dur "$API_PORTU portunda başka bir yerel örnek var. API_PORTU ile başka port ver."
   sb start >"$CIKTI/supabase.log" 2>&1 || dur "Yerel Supabase açılmadı: $CIKTI/supabase.log"
 fi
 ANAHTAR="$(sb status -o env 2>/dev/null | sed -n 's/^PUBLISHABLE_KEY="\{0,1\}\([^"]*\)"\{0,1\}$/\1/p')"

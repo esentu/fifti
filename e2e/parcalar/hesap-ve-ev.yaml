@@ -1,0 +1,44 @@
+# Yeni hesap açar ve "Deneme Evi"ni kurar; "Bugün"de biter. Öbür akışlar runFlow ile kullanır.
+appId: host.exp.Exponent
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    arguments:
+      AppleLanguages: '(tr)'
+      EXDevMenuIsOnboardingFinished: 'YES'
+      EXDevMenuShowFloatingActionButton: 'NO'
+- openLink: ${ADRES}
+- tapOn:
+    text: 'Open|Aç'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Hesabın yok mu\?'
+    timeout: 120000
+- tapOn: 'Hesap aç'
+- assertVisible: 'Hesabın var mı\?'
+- tapOn: 'Şifreyi göster'
+- tapOn: 'Adın'
+- inputText: 'Deneme'
+- pressKey: Enter
+- inputText: ${EPOSTA}
+- pressKey: Enter
+- inputText: ${SIFRE}
+- pressKey: Enter
+- tapOn:
+    text: 'Not Now|Şimdi Değil'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Nasıl başlamak istersin\?'
+    timeout: 20000
+- tapOn: 'Ev kur'
+- tapOn: 'Evin adı'
+- inputText: 'Deneme Evi'
+- pressKey: Enter
+- tapOn: 'Çift'
+- tapOn: 'Evi kur'
+- extendedWaitUntil:
+    visible:
+      text: 'Bugün'
+      selected: true
+    timeout: 20000
