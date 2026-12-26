@@ -273,6 +273,12 @@
   },
   "settings": {
     "title": "Fifti ayarları",
+    "name": {
+      "save": "Kaydet",
+      "saving": "Kaydediliyor",
+      "saved": "Adın kaydedildi."
+    },
+    "phone": "Bu telefon",
     "subtitle": "Yalnızca bu telefondaki Fifti'yi değiştirir.",
     "sameAsPhone": "Telefonla aynı",
     "appearance": {

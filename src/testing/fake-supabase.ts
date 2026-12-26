@@ -332,6 +332,12 @@ function callFunction(name: string, args: any, userId: string): object {
       item.undone = true;
       return { ok: true, task: taskView(task) };
     }
+    case 'update_display_name': {
+      const name = args.p_display_name.trim();
+      if (!name || [...name].length > 20) return fail('invalid_input');
+      [...server.accounts.values()].find(({ id }) => id === userId)!.name = name;
+      return { ok: true, display_name: name };
+    }
     case 'get_my_household':
       return view(mine);
     case 'create_household':
@@ -390,7 +396,7 @@ export function makeSession(userId: string, expiresIn = HOUR) {
     token_type: 'bearer',
     expires_in: expiresIn,
     expires_at: expiresAt,
-    user: { id: userId, aud: 'authenticated', email: 'ada@example.com', user_metadata: {} },
+    user: { id: userId, aud: 'authenticated', email: 'ada@example.com', user_metadata: { display_name: 'Kayıttaki ad' } },
   };
 }
 
@@ -468,7 +474,9 @@ const handle = async (input: any, init: any): Promise<Response> => {
       if (name.endsWith('_task') || name === 'undo_completion') {
         live.announce(membersOf(), 'tasks_changed');
       }
-      if (name === 'join_household') live.announce(membersOf(), 'household_changed');
+      if (name === 'join_household' || name === 'update_display_name') {
+        live.announce(membersOf(), 'household_changed');
+      }
       // Üyesi olunmayan evi silme ya da yinelenen ayrılma haber üretmez.
       if (/^(delete|leave)_household$/.test(name) && !membersOf().length) {
         live.announce(before, 'household_changed');
