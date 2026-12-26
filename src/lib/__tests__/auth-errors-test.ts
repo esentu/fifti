@@ -11,7 +11,7 @@ test.each([
   [new AuthApiError('x', 422, 'user_already_exists'), 'emailTaken'],
   [new AuthApiError('x', 422, 'email_exists'), 'emailTaken'],
   [new AuthApiError('x', 400, 'invalid_credentials'), 'wrongCredentials'],
-  [new AuthApiError('x', 400, 'email_address_invalid'), { email: 'field.email.invalid' }],
+  [new AuthApiError('x', 400, 'email_address_invalid'), { email: 'field.email.rejected' }],
   [new AuthApiError('x', 429, 'over_request_rate_limit'), 'tooManyAttempts'],
   [new AuthApiError('x', 429, 'over_email_send_rate_limit'), 'tooManyAttempts'],
   [new AuthApiError('x', 429, undefined), 'tooManyAttempts'],

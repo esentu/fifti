@@ -26,6 +26,7 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `field.email.label` | E-posta | Email |  |
 | `field.email.required` | E-postanı yaz. | Enter your email. | H1.2 |
 | `field.email.invalid` | Bu e-posta eksik görünüyor. Örnek: ad@example.com | This email looks incomplete. Example: name@example.com | H1.2 |
+| `field.email.rejected` | Bu e-posta adresi kabul edilmedi. Başka bir adres dene. | This email address wasn't accepted. Try another one. | Biçim doğru ama sunucu adresi kabul etmiyor (`email_address_invalid`) |
 | `field.password.label` | Şifre | Password |  |
 | `field.password.hint` | En az 8 karakter. | At least 8 characters. | Yalnızca kayıt |
 | `field.password.required` | Şifreni yaz. | Enter your password. | H1.2 |

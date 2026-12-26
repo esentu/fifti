@@ -14,7 +14,8 @@
     "email": {
       "label": "E-posta",
       "required": "E-postanı yaz.",
-      "invalid": "Bu e-posta eksik görünüyor. Örnek: ad@example.com"
+      "invalid": "Bu e-posta eksik görünüyor. Örnek: ad@example.com",
+      "rejected": "Bu e-posta adresi kabul edilmedi. Başka bir adres dene."
     },
     "password": {
       "label": "Şifre",
