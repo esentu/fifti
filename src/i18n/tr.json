@@ -2,5 +2,59 @@
   "start": {
     "title": "Fifti",
     "subtitle": "Ev işleri ve ortak giderler, birlikte."
+  },
+  "common": {
+    "loading": "Yükleniyor",
+    "back": "Geri",
+    "retry": "Yeniden dene",
+    "signOut": "Çıkış yap"
+  },
+  "field": {
+    "email": {
+      "label": "E-posta",
+      "required": "E-postanı yaz.",
+      "invalid": "Bu e-posta eksik görünüyor. Örnek: ad@example.com"
+    },
+    "password": {
+      "label": "Şifre",
+      "hint": "En az 8 karakter.",
+      "required": "Şifreni yaz.",
+      "tooShort": "Şifre en az 8 karakter olmalı.",
+      "show": "Göster",
+      "hide": "Gizle",
+      "showLabel": "Şifreyi göster",
+      "hideLabel": "Şifreyi gizle"
+    },
+    "memberName": {
+      "label": "Adın",
+      "hint": "Evdeki kişi seni bu adla görür. En fazla 20 karakter.",
+      "required": "Adını yaz.",
+      "tooLong": "Ad en fazla 20 karakter olabilir."
+    }
+  },
+  "signIn": {
+    "title": "Giriş yap",
+    "submit": "Giriş yap",
+    "submitting": "Giriş yapılıyor",
+    "noAccount": "Hesabın yok mu?",
+    "goToSignUp": "Hesap aç"
+  },
+  "signUp": {
+    "title": "Hesap aç",
+    "submit": "Hesap aç",
+    "submitting": "Hesap açılıyor",
+    "haveAccount": "Hesabın var mı?",
+    "goToSignIn": "Giriş yap"
+  },
+  "homeChoice": {
+    "title": "Nasıl başlamak istersin?",
+    "subtitle": "İkinizden biri evi kurar, diğeri kodla katılır."
+  },
+  "error": {
+    "emailTaken": "Bu e-postayla bir hesap var. Giriş yapabilirsin.",
+    "wrongCredentials": "E-posta ya da şifre yanlış.",
+    "tooManyAttempts": "Çok fazla deneme oldu. Biraz sonra yeniden dene.",
+    "offline": "İnternet bağlantısı yok. Bağlanıp yeniden dene.",
+    "unexpected": "Bir sorun oluştu. Yeniden dene."
   }
 }

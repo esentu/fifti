@@ -1,0 +1,128 @@
+import { useRef, useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
+import { StyleSheet, TextInput, View } from 'react-native';
+
+import { radius, size, spacing, typography, useColors } from '@/theme';
+
+import { AppText } from './app-text';
+import { useRevealField } from './screen';
+
+export type TextFieldProps = Omit<
+  ComponentProps<typeof TextInput>,
+  'style' | 'editable' | 'placeholder' | 'accessibilityLabel' | 'accessibilityHint'
+> & {
+  label: string;
+  hint?: string;
+  error?: string;
+  /** Birden çok alan hatalıysa yalnızca ilkinin hatası duyurulur. */
+  announceError?: boolean;
+  disabled?: boolean;
+  /** Alanın sağ içinde duran düğme */
+  accessory?: ReactNode;
+};
+
+export function TextField({
+  label,
+  hint,
+  error,
+  announceError,
+  disabled,
+  accessory,
+  onFocus,
+  onBlur,
+  ...inputProps
+}: TextFieldProps) {
+  const colors = useColors();
+  const reveal = useRevealField();
+  const container = useRef<ComponentRef<typeof View>>(null);
+  const [focused, setFocused] = useState(false);
+
+  const strong = focused || !!error;
+  const borderWidth = strong ? size.outlineStrong : size.outline;
+  const borderColor = error ? colors.danger : focused ? colors.link : colors.outline;
+
+  return (
+    <View
+      ref={container}
+      collapsable={false}
+      style={styles.field}
+      // Hata metni yardım metninden uzunsa alan büyür; yine klavyenin üstünde kalsın.
+      onLayout={() => {
+        if (focused) reveal(container.current);
+      }}>
+      {/* Etiket ve yardım metni alanın kendisiyle okunur, ayrıca durak olmaz. */}
+      <AppText variant="label" accessibilityElementsHidden importantForAccessibility="no">
+        {label}
+      </AppText>
+      <View
+        style={[
+          styles.box,
+          {
+            backgroundColor: colors.surface,
+            borderColor,
+            borderWidth,
+            // Kenarlık kalınlaşınca içerik kaymaz.
+            paddingHorizontal: spacing.md - borderWidth,
+            paddingVertical: size.outlineStrong - borderWidth,
+          },
+        ]}>
+        <TextInput
+          {...inputProps}
+          accessibilityLabel={label}
+          accessibilityHint={error ?? hint}
+          accessibilityState={{ disabled: !!disabled }}
+          editable={!disabled}
+          onFocus={(event) => {
+            setFocused(true);
+            reveal(container.current);
+            onFocus?.(event);
+          }}
+          onBlur={(event) => {
+            setFocused(false);
+            onBlur?.(event);
+          }}
+          selectionColor={colors.link}
+          style={[styles.input, { color: colors.text }]}
+        />
+        {accessory}
+      </View>
+      {error ? (
+        <AppText
+          variant="caption"
+          color="danger"
+          accessibilityLiveRegion={announceError ? 'polite' : 'none'}>
+          {error}
+        </AppText>
+      ) : (
+        hint && (
+          <AppText
+            variant="caption"
+            color="textMuted"
+            accessibilityElementsHidden
+            importantForAccessibility="no">
+            {hint}
+          </AppText>
+        )
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  field: { gap: spacing.sm },
+  box: {
+    minHeight: size.control,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderRadius: radius.md,
+  },
+  input: {
+    flex: 1,
+    minHeight: size.touchTarget,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: 0,
+    // lineHeight verilmez; iOS tek satırlık alanda yazıyı aşağı kaydırır.
+    fontSize: typography.body.fontSize,
+    fontWeight: typography.body.fontWeight,
+  },
+});
