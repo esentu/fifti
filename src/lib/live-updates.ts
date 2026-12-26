@@ -9,7 +9,7 @@ export type LiveChange = 'tasks' | 'all';
 
 /** Art arda gelen haberler tek yenileme olur. */
 const MERGE_MS = 200;
-/** Sunucunun kapattığı kanal bu kadar sonra yeniden kurulur; bekleme her denemede iki katına çıkar. */
+/** Kurulamayan kanal bu kadar sonra yeniden denenir. Kanalı hep sunucu kapatıyorsa bekleme katlanır. */
 const REOPEN_MS = 5_000;
 const MAX_REOPEN_MS = 5 * 60_000;
 /** Bu kadar açık kalan kanal sağlamdır; hemen kapanan kanal beklemeyi sıfırlamaz. */
@@ -51,13 +51,20 @@ export function openLiveUpdates(): () => void {
     }, MERGE_MS);
   };
 
-  const reopenLater = () => {
-    clearTimeout(stableTimer);
-    if (!open || reopenTimer) return;
+  const reopenAfter = (ms: number) => {
     reopenTimer = setTimeout(() => {
       reopenTimer = undefined;
       start();
-    }, reopenDelay);
+    }, ms);
+  };
+  /** Kanal hiç açılamadı (ör. oturum yenilenemedi); bekleme katlanmaz. */
+  const retryLater = () => {
+    if (open && !reopenTimer) reopenAfter(REOPEN_MS);
+  };
+  const closedByServer = () => {
+    clearTimeout(stableTimer);
+    if (!open || reopenTimer) return;
+    reopenAfter(reopenDelay);
     reopenDelay = Math.min(reopenDelay * 2, MAX_REOPEN_MS);
   };
 
@@ -66,7 +73,7 @@ export function openLiveUpdates(): () => void {
     if (!open) return;
     const { data } = await client.auth.getSession();
     if (!open) return;
-    if (!data.session) return reopenLater();
+    if (!data.session) return retryLater();
     // Belgenin süresi dolduğu için kapanan kanal yeni belgeyle açılır.
     await client.realtime.setAuth();
     if (!open) return;
@@ -88,14 +95,22 @@ export function openLiveUpdates(): () => void {
           stableTimer = setTimeout(() => (reopenDelay = REOPEN_MS), STABLE_MS);
         }
         // Kütüphane, sunucunun kapattığı kanala yeniden abone olmaz.
-        if (status === 'CLOSED') reopenLater();
+        if (status === 'CLOSED') closedByServer();
       });
   };
-  const start = () => void connect().catch(reopenLater);
+  const start = () => void connect().catch(retryLater);
   start();
+
+  const { data: auth } = client.auth.onAuthStateChange((event) => {
+    if (event !== 'TOKEN_REFRESHED' || !reopenTimer) return;
+    // Yeni belgeyle beklemeden denenir. Bu işlevin içinde oturum okunamaz, sonraya bırakılır.
+    clearTimeout(reopenTimer);
+    reopenAfter(0);
+  });
 
   return () => {
     open = false;
+    auth.subscription.unsubscribe();
     clearTimeout(reopenTimer);
     clearTimeout(stableTimer);
     clearTimeout(mergeTimer);

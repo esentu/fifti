@@ -283,3 +283,39 @@ test('yeniden açılan kanal yenilenmiş oturum belgesini kullanır', async () =
   expect(live.tokens[1]).toBe(JSON.parse(storage.get('fifti-session')!).access_token);
   expect(live.tokens[1]).not.toBe(live.tokens[0]);
 });
+
+test('oturum yenilenince kapalı kanal beklemeden açılır', async () => {
+  await openHome();
+  // Bekleme uzasın diye kanal birkaç kez kapanır.
+  for (const seconds of [5, 10, 20]) {
+    await act(async () => live.closeChannels());
+    await wait(seconds * 1_000 + 500);
+  }
+  await act(async () => live.closeChannels());
+  await wait(1_000);
+  expect(live.topics()).toEqual([]);
+  await act(async () => void (await getSupabase().auth.refreshSession()));
+  await wait(1_000);
+  expect(live.topics()).toEqual([topic(ADA)]);
+  // Açık kanal yenilemeden etkilenmez.
+  const joins = live.tokens.length;
+  await act(async () => void (await getSupabase().auth.refreshSession()));
+  await wait(1_000);
+  expect(live.topics()).toEqual([topic(ADA)]);
+  expect(live.tokens).toHaveLength(joins);
+});
+
+test('oturum okunamadığı için açılamayan kanalda bekleme katlanmaz', async () => {
+  await openHome();
+  const getSession = jest
+    .spyOn(getSupabase().auth, 'getSession')
+    .mockRejectedValue(new Error('depo okunamadı'));
+  await act(async () => live.closeChannels());
+  const calls = getSession.mock.calls.length;
+  await wait(60_500);
+  // Beş saniyede bir; katlansaydı dörtte kalırdı.
+  expect(getSession.mock.calls.length - calls).toBeGreaterThanOrEqual(11);
+  getSession.mockRestore();
+  await wait(6_000);
+  expect(live.topics()).toEqual([topic(ADA)]);
+});
