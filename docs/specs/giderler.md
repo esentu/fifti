@@ -28,23 +28,31 @@ Evin bir üyesi olarak yaptığımız harcamayı hızlıca yazmak istiyorum ki a
 - **H15.1** "Giderler" ekranından gider eklenir. Alanlar: tutar, kategori, ödeyen, tarih, not.
 - **H15.2** Tutar ve kategori seçmek yeterlidir. Tarih bugün, ödeyen ekleyen kişi olarak seçili gelir; not boş kalabilir. Kategori seçili gelmez.
 - **H15.3** Tutar en az 0,01 TL, en çok 1.000.000,00 TL'dir. Boş, sıfır, eksi ve sınırı aşan tutar kaydedilmez; hata alanın altında görünür. Sunucu da reddeder.
-- **H15.4** Tutar virgülle de noktayla da yazılabilir ve iki dilde de aynı anlaşılır:
+- **H15.4** Tutar virgülle de noktayla da yazılabilir, iki dilde de aynı anlaşılır. Kural:
+  1. Baştaki ve sondaki boşluk, "TL" ve "₺" atılır. Kalanda yalnızca rakam, virgül ve nokta olabilir.
+  2. **Kuruş**, son ayraçtan sonraki bir ya da iki rakamdır. Ayraçtan önce en az bir rakam olmalıdır.
+  3. **Binlik ayracı** isteğe bağlıdır. Kullanılırsa ilk grup 1-3 rakam, sonraki her grup tam 3 rakamdır ve hepsi aynı ayraçla ayrılır. Kuruş da varsa onun ayracı farklı olmalıdır.
+  4. Tam kısım 0 ile başlamaz; yalnızca kendisi 0 olabilir (`0,50`).
+  5. Bunlara uymayan yazım tahmin edilmez, reddedilir.
 
-| Yazılan | Anlaşılan |
-| --- | --- |
-| `1250` | 1.250,00 TL |
-| `12,5` ya da `12.5` | 12,50 TL |
-| `1.250` ya da `1,250` | 1.250,00 TL |
-| `1.250,50` ya da `1,250.50` | 1.250,50 TL |
-| `12,345,67`, `1.25.0`, `12,3456`, `0,500` | Kabul edilmez |
+| Yazılan | Sonuç | Yazılan | Sonuç |
+| --- | --- | --- | --- |
+| `1250` | 1.250,00 TL | `0,500` | Ret: binlik grup 0 ile başlıyor |
+| `12,5`, `12.5` | 12,50 TL | `1.250,000`, `1,250.000` | Ret: iki ayraç farklı, sonda üç rakam |
+| `0,50`, `0.50` | 0,50 TL | `1250.500` | Ret: ilk grup dört rakam |
+| `1250,5` | 1.250,50 TL | `,50`, `5,` | Ret: ayracın bir yanı boş |
+| `1.250`, `1,250` | 1.250,00 TL | `01.250`, `007` | Ret: 0 ile başlıyor |
+| `1.250,50`, `1,250.50` | 1.250,50 TL | `12,345,67`, `1.25.0` | Ret: gruplar kurala uymuyor |
+| `1.000.000` | 1.000.000,00 TL | `12,3456` | Ret: sonda dört rakam |
+| ` 45 TL `, `₺45` | 45,00 TL | `1 250`, `-5`, `1e3` | Ret: başka karakter |
 
-  Son ayraçtan sonra bir ya da iki rakam varsa kuruştur, üç rakam varsa binliktir. Boşluk, "TL" ve "₺" yok sayılır. Anlaşılan tutar kaydetmeden önce ekranda yazar.
+  Yazım geçerliyse anlaşılan tutar kaydetmeden önce ekranda yazar. Sınırlar (H15.3) ondan sonra denetlenir; `0` ve `0,00` sınır hatası verir.
 - **H15.5** Kategori sabit listeden seçilir: Market, Kira ve aidat, Faturalar, Yeme içme, Ev ihtiyaçları, Ulaşım, Çocuk, Eğlence, Diğer. Her kategoride isteğe bağlı kısa not yazılabilir.
 - **H15.6** Not en çok 50 karakterdir; kenar boşlukları atılır, yalnızca boşluktan oluşan not boş sayılır.
-- **H15.7** Tarih en geç bugün, en eski 12 ay önceki ayın ilk günüdür. Örnek: 26 Aralık 2026'da en eski tarih 1 Aralık 2025'tir. İleri tarih seçilemez, sunucu da reddeder.
+- **H15.7** Tarih en geç bugün, en eski 12 ay önceki ayın ilk günüdür. Örnek: 26 Aralık 2026'da en eski tarih 1 Aralık 2025'tir. İleri tarih seçilemez. Sunucu iki sınırı da denetler ve ayrı bir hata adıyla reddeder; hata tarih alanının altında görünür (ör. form açıkken yıl ya da ay değişti).
 - **H15.8** Ödeyen olarak diğer üye de seçilebilir. Tek üyeli evde kişinin kendisi ve "Ortak hesap" vardır.
 - **H15.9** Kaydedince giderin hangi güne yazıldığı söylenir ve o ay açılır; geçmiş aya yazılan gider kaybolmuş görünmez.
-- **H15.10** Düğmeye art arda basmak ya da yanıtı kaybolan isteği yinelemek ikinci gider oluşturmaz. Aynı bilgilerle ayrıca eklenen gider ise ikinci kayıttır; iki kez alışveriş yapılmış olabilir.
+- **H15.10** Düğmeye art arda basmak ya da yanıtı kaybolan isteği yinelemek ikinci gider oluşturmaz. Sunucu istek kimliğine öbür denetimlerden önce bakar: kaydedilmiş isteğin yinelemesi, arada ay değişse ya da ödeyen ayrılsa bile hatasız sonuçlanır. Gider bu arada silindiyse E16 döner, yeniden oluşmaz. Yanıt beklenirken form değiştirildiyse tek gider kalır ve son yazılanları taşır. Aynı bilgilerle ayrıca eklenen gider ise ikinci kayıttır; iki kez alışveriş yapılmış olabilir.
 
 ### H16. Ayın giderlerini görme
 Evin bir üyesi olarak ayın giderlerini ve toplamını görmek istiyorum ki durumu ikimiz de bilelim.
@@ -62,10 +70,19 @@ Evin bir üyesi olarak ayın giderlerini ve toplamını görmek istiyorum ki dur
 Evin bir üyesi olarak yanlış yazılan gideri düzeltmek istiyorum ki toplam doğru olsun.
 
 - **H17.1** İki üye de her giderin bütün alanlarını değiştirebilir ve gideri silebilir. Kaydı kimin eklediği ya da değiştirdiği gösterilmez.
-- **H17.2** Tarih başka aya alınırsa gider o aya geçer, iki ayın toplamı da değişir.
-- **H17.3** Tarihi değişmeyen eski gider, 12 aydan eski olsa da düzenlenebilir.
-- **H17.4** İki kişi aynı gideri aynı anda düzenlerse son kaydedilen geçerli olur, iki telefon da onu gösterir.
-- **H17.5** Silme onay ister ve geri alınamayacağını söyler. Silinen gider listeden ve toplamdan çıkar; tutarı ve notu sunucudan da silinir.
+- **H17.2** Tarih başka aya alınırsa gider o aya geçer, iki ayın toplamı da değişir. Kişi baktığı ayda kalır ve giderin hangi aya geçtiğini kısa bir bilgiyle görür.
+- **H17.3** Kaydedince yalnızca **dokunulan** alanlar yazılır ve denetlenir. Dokunulan alan, kaydederken değeri formun açıldığı andakinden farklı olandır; değiştirilip eski değerine döndürülen alan dokunulmamış sayılır. Dokunulmayan alan eşin bu arada yaptığı değişikliği ezmez, sunucuda ne varsa o kalır. Hiçbir alana dokunulmadıysa kayıt değişmez.
+
+| Form açıkken olan | Kişinin kaydettiği | Sonuç |
+| --- | --- | --- |
+| Eş tutarı 100'den 150 TL'ye değiştirdi | Yalnızca not | Tutar 150 TL, yeni not |
+| Eş tarihi 3 Aralık'a aldı | Yalnızca tutar | Tarih 3 Aralık, yeni tutar |
+| Gider 12 aydan eski | Yalnızca kategori | Kaydedilir, tarih sınırı denetlenmez |
+| Gideri ödeyen eş ayrıldı | Yalnızca tutar | Kaydedilir, ödeyen "Evden ayrılan kişi" |
+| Ödeyen olarak yeni seçilen eş ayrıldı | Ödeyen | E14, gider değişmez |
+
+- **H17.4** İki kişi aynı alanı değiştirirse son kaydedilen geçerli olur, iki telefon da onu gösterir. Yanıtı kaybolan düzenleme yinelenince yeni bir yazma olmaz, giderin güncel hâli döner.
+- **H17.5** Silme onay ister ve geri alınamayacağını söyler. Silinen gider listeden ve toplamdan çıkar. Tutarı, kategorisi, tarihi, ödeyeni ve notu sunucudan da silinir; yalnızca kaydın ve isteğin kimliği kalır.
 - **H17.6** Bu sırada diğer kişinin sildiği gider kaydedilmek istenirse E16 görünür, gider yeniden oluşmaz ve liste yenilenir. Zaten silinmiş gideri silmek hata vermez.
 
 ### H18. Aylık bütçe
@@ -77,7 +94,7 @@ Evin bir üyesi olarak aylık bir bütçe belirlemek istiyorum ki ay bitmeden ne
 - **H18.4** Bütçe değişene kadar her ay aynıdır; artan ya da aşan tutar sonraki aya geçmez.
 - **H18.5** Geçmiş aylarda bütçe ve kalan görünmez, yalnızca toplam görünür. Bugünkü bütçe geçmiş bir ayı "aşılmış" göstermez.
 - **H18.6** Bütçe tam bitince ve aşılınca durum sakin bir cümleyle yazar: "Bütçenin tamamı kullanıldı." ve "Bu ay bütçenin 320,00 TL üzerinde." Kırmızı renk, uyarı işareti, kişi adı ya da öğüt yoktur. Gider ekleme engellenmez.
-- **H18.7** İki kişi aynı anda değiştirirse son kaydedilen geçerli olur. Yanıtı kaybolan istek yinelenince sonuç değişmez. İstek ekrandaki evi hedefler; geç gelen istek kişinin sonraki evinin bütçesini değiştirmez.
+- **H18.7** İki kişi aynı anda değiştirirse son kaydedilen geçerli olur. Yanıtı kaybolan istek yinelenince yeni bir yazma olmaz, güncel bütçe döner; eş arada değiştirdiyse onunki kalır. İstek ekrandaki evi hedefler; geç gelen istek kişinin sonraki evinin bütçesini değiştirmez.
 
 ### H19. İki telefonda görünme, ayrılma ve ev silme
 Evin bir üyesi olarak giderlerin iki telefonda da güncel olmasını ve ev değişince ne olacağını bilmek istiyorum ki kayda güvenebileyim.
@@ -85,9 +102,9 @@ Evin bir üyesi olarak giderlerin iki telefonda da güncel olmasını ve ev değ
 - **H19.1** Gider ekleme, düzenleme, silme ve bütçe değişikliği, iki telefonda da uygulama açık ve bağlantı varken diğer telefonda 5 saniye içinde, elle yenilemeden görünür. Haber tutar, kategori ya da not taşımaz.
 - **H19.2** Canlı bağlantı koptuysa sekme açılınca, uygulama öne gelince, bağlantı dönünce ve aşağı çekilince güncellenir.
 - **H19.3** İstek başarısız olursa yazılanlar formda kalır, E8 ya da E9 ve yeniden deneme seçeneği görünür. Çevrimdışı gider sonraya saklanmaz.
-- **H19.4** Ayrılanın ödediği giderler evde kalır, toplam değişmez, adının yerinde "Evden ayrılan kişi" yazar. Aynı kişi eve dönerse adı yeniden görünür; hesabı silinirse kaydın kişiyle bağı da silinir. Kural H14.5 ile aynıdır.
+- **H19.4** Ayrılanın ödediği giderler evde kalır, toplam değişmez, adının yerinde "Evden ayrılan kişi" yazar. Aynı kişi eve dönerse adı yeniden görünür; hesabı silinirse kaydın kişiyle bağı da silinir. Kural H14.5 ile aynıdır. Bağı silinen gider "Ortak hesap" olarak görünmez: ödeyen her zaman şu üçünden biridir ve bunlar ayırt edilir: üye, ortak hesap, evden ayrılan kişi.
 - **H19.5** Ayrılan kişi evin giderlerini ve bütçesini artık okuyamaz. Bütçe evde kalır.
-- **H19.6** Ödeyeni ayrılmış gider düzenlenirken ödeyen değiştirilmezse öyle kalır. Ayrılan kişi yeni bir gidere ödeyen seçilemez: form açıkken ayrıldıysa E14 görünür, kişi yeniden seçer, öbür alanlar kalır.
+- **H19.6** Ayrılan kişi yeni seçilemez. Yeni giderde ya da ödeyeni değiştirilen giderde seçilen kişi form açıkken ayrıldıysa E14 görünür, kişi yeniden seçer, öbür alanlar kalır. Ödeyene dokunulmadıysa E14 çıkmaz (H17.3).
 - **H19.7** Ev silinince giderler ve bütçe de geri alınamaz biçimde silinir. Ayrılma onayı giderlerin evde kaldığını, ev silme onayı giderlerin de silineceğini söyler.
 
 ### H20. Ev arkadaşı evleri
@@ -123,6 +140,6 @@ Son yazım #65 içinde kesinleşir.
 
 | No | Soru | Öneri | Ne zaman gerekir |
 | --- | --- | --- | --- |
-| AS-12 | Eve sonradan katılan kişi, katılmadan önceki giderleri de görsün mü? Eş için doğal; ama biri ayrılıp yerine başkası gelirse yeni kişi eski giderleri, notları ve bütçeyi okur. | Evet, hepsini görsün. Liste evindir; yeni katılan eş geçmişi görmezse iki telefonda toplamlar farklı çıkar. Yeni kişi gelirse istenmeyen giderler önceden silinebilir. | #66 merge edilmeden. Bir kez görülen bilgi geri alınamaz. |
+| AS-12 | Eve sonradan katılan kişi, katılmadan önceki giderleri de görsün mü? Eş için doğal; ama biri ayrılıp yerine başkası gelirse yeni kişi eski giderleri, notları ve bütçeyi okur. Ayrılıp geri dönen kişi de yokluğunda yazılanları görür. Dönen kişi için yanıt aynı mı? | Evet, ikisi de hepsini görsün. Liste evindir; yeni katılan eş geçmişi görmezse iki telefonda toplamlar farklı çıkar. Yeni kişi gelirse istenmeyen giderler önceden silinebilir. | #66 merge edilmeden. Bir kez görülen bilgi geri alınamaz. |
 
 Öbür ayrıntılar "CTO kararı" olarak `docs/decisions.md` dosyasındadır.

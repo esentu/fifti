@@ -6,6 +6,8 @@ Kaynak: #26, #9'daki telefon denemesi, `docs/decisions.md`. İş: #27. Bu spec'i
 
 Numaralar `docs/specs/gorevler-ve-bugun.md` dosyasından devam eder. Bu spec, `docs/specs/hesap-ve-ev.md` içindeki H5.6 ve H7.1'in "görünmez" kuralının yerine geçer.
 
+**Sprint 3'te değişenler:** H13.4 ve H14.1 giderleri de kapsar: ev silinince giderler ve bütçe de silinir, ayrılınca evde kalır (`giderler.md`, H19).
+
 ## Hikâyeler
 
 ### H13. Ev yönetimi
