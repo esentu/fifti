@@ -135,6 +135,24 @@ async function calistir() {
   await duyurulur('ad değiştirme', () => adlandir(B, 'Yeni ad'), [A, B], [C], ['household_changed']);
   await duyurulur('aynı ad', () => adlandir(B, 'Yeni ad'), [], [A, B, C]);
   await duyurulur('ad geri alma', () => adlandir(B, B.ad), [A, B], [C], ['household_changed']);
+
+  console.log('# Giderler ve bütçe (H19.1)');
+  const GIDER = ['expenses_changed'];
+  const { today } = await A.cagir('get_expenses');
+  const harca = (k, evId) =>
+    k.cagir('create_expense', {
+      p_household_id: evId, p_amount: 12550, p_category: 'groceries', p_spent_on: today,
+      p_payer: 'shared', p_note: 'Pazar', p_request_id: randomUUID(),
+    });
+  const { expense } = await duyurulur('gider ekleme', () => harca(A, ev.id), [A, B], [C], GIDER);
+  await duyurulur('gider düzenleme', () =>
+    B.cagir('update_expense', { p_expense_id: expense.id, p_changes: { amount: 5 }, p_request_id: randomUUID() }),
+    [A, B], [C], GIDER);
+  await duyurulur('gider silme', () => A.cagir('delete_expense', { p_expense_id: expense.id }), [A, B], [C], GIDER);
+  await duyurulur('bütçe belirleme', () =>
+    B.cagir('set_budget', { p_household_id: ev.id, p_amount: 500, p_request_id: randomUUID() }), [A, B], [C], GIDER);
+  await duyurulur('bütçe kaldırma', () =>
+    A.cagir('remove_budget', { p_household_id: ev.id, p_request_id: randomUUID() }), [A, B], [C], GIDER);
   esit('haber, kendi kimliğinden başka veri taşımaz', ['id'],
     [...new Set([A, B].flatMap((k) => k.gelen.flatMap((h) => Object.keys(h.veri))))]);
 
@@ -162,6 +180,7 @@ async function calistir() {
   await duyurulur('ayrılma', () => B.cagir('leave_household', { p_member_id: uyelik }),
     [A, B], [C], ['household_changed']);
   await duyurulur('ayrılmadan sonra', () => ekle(A, ev.id, 'Kalanın işi'), [A], [B, C]);
+  await duyurulur('ayrılmadan sonra gider', () => harca(A, ev.id), [A], [B, C], GIDER);
   await duyurulur('ayrılanın adı değişince', () => adlandir(B, 'Gizli'), [B], [A, C], ['household_changed']);
   await C.cagir('delete_household', { p_household_id: evC.id });
   const { household: tek } = await A.cagir('get_my_household');
