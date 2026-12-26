@@ -1,6 +1,6 @@
-# Tasarım (Sprint 1)
+# Tasarım
 
-Kaynak: `docs/specs/hesap-ve-ev.md`. İş: #4. Kullanan işler: #7, #8.
+Kaynak: `docs/specs/`. İşler: #4 (Sprint 1), #28 (Sprint 2).
 
 Kod okumadan bakmak için `onizleme.html` dosyasını tarayıcıda aç: bütün ekranlar açık ve koyu temada, Türkçe ve İngilizce.
 
@@ -12,6 +12,9 @@ Kod okumadan bakmak için `onizleme.html` dosyasını tarayıcıda aç: bütün 
 | `acilis.md` | Açılış, bağlantı yok |
 | `giris.md`, `kayit.md` | Hesap |
 | `ev-secimi.md`, `ev-kurma.md`, `kodla-katilma.md` | Evi olmayan kullanıcı |
+| `alt-menu.md` | Alt menü, sekmeler arası gezinme |
+| `bugun.md` | Ana ekran: bugünün işleri |
+| `gorevler.md` | Evin bütün görevleri |
 | `ev-ekrani.md` | Tek üye, iki üye, süresi dolmuş kod, ev silme |
 
 Önizleme tarifleri özetler; ikisi ayrışırsa tarif ve `src/theme/` geçerlidir. Token ya da metin değişince `onizleme.html` de güncellenir.

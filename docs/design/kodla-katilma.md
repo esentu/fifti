@@ -25,8 +25,8 @@ Evin adı ya da üyeleri bu ekranda hiçbir durumda gösterilmez (H6.8).
 - **Hata, alanın altında:** E3, E4. Kod silinmez, odak alana döner.
 - **Hata, mesaj kutusunda:** E5 (düğmesi `homeJoin.createInstead`, ev kurmayı açar), E6 (düğmesi `common.goHome`), E7, E8, E9.
 - **E7:** Düğme kapanmaz ve geri sayım gösterilmez; sınırı sunucu yönetir.
-- **Yinelenen istek:** Katılma sunucuda tamamlandıysa hata gösterilmez, ev ekranı açılır (E.4).
-- **Başarılı:** Ev ekranı iki üyeyle açılır; geri hareketi bu forma dönmez.
+- **Yinelenen istek:** Katılma sunucuda tamamlandıysa hata gösterilmez, "Bugün" açılır (E.4).
+- **Başarılı:** "Bugün" açılır (H8.1). Geri hareketi bu forma dönmez.
 
 ## Klavye açıkken
 Klavye ekranla birlikte açılır; başlık, alan ve düğme küçük telefonda da (375x667) birlikte sığmalıdır.

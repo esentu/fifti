@@ -1,6 +1,6 @@
 # Metinler
 
-Sprint 1 ekranlarının bütün metinleri. Anahtarlar öneridir; frontend #7 ve #8 ile `src/i18n/tr.json` ve `en.json` dosyalarına ekler. Ekranlarda bu tabloda olmayan metin kullanılmaz.
+Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan işle birlikte `src/i18n/tr.json` ve `en.json` dosyalarına ekler. Ekranlarda bu tabloda olmayan metin kullanılmaz.
 
 - Dil: sade, sıcak, "sen". Hata metni kişiyi suçlamaz, ne yapılacağını söyler.
 - `%{ad}` yerine değer gelir. Türkçede değere ek getirilmez (`%{home}'i` gibi), çünkü ek ada göre değişir.
@@ -96,6 +96,29 @@ Sprint 1 ekranlarının bütün metinleri. Anahtarlar öneridir; frontend #7 ve 
 | `homeJoin.submit` | Eve katıl | Join home |  |
 | `homeJoin.submitting` | Eve katılıyorsun | Joining the home | Yalnızca ekran okuyucu |
 | `homeJoin.createInstead` | Yeni ev kur | Set up a new home | E5 düğmesi |
+
+## Alt menü
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `tab.today` | Bugün | Today | Ekran başlığı da aynı anahtarı kullanır |
+| `tab.tasks` | Görevler | Tasks | Aynı |
+| `tab.home` | Ev | Home |  |
+
+## Bugün
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `today.empty.title` | Henüz görev yok | No tasks yet | Görevler ekranında da kullanılır |
+| `today.empty.body` | Ev işleri, yapılacağı gün burada görünür. | Chores show up here on the day they need doing. |  |
+| `today.invite.title` | İkinci kişiyi davet et | Invite the second person | Yalnızca tek üyeliyken |
+| `today.invite.body` | Davet kodun Ev sekmesinde. | Your invite code is in the Home tab. |  |
+
+## Görevler
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `tasks.empty.body` | Evin bütün görevleri burada durur. | All of your home's tasks live here. | Başlığı `today.empty.title` |
 
 ## Ev ekranı
 

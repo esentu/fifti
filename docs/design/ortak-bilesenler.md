@@ -7,6 +7,7 @@ Ekran tarifleri bu dosyadaki bileşenlere adıyla başvurur. Metin anahtarları:
 - İçerik her zaman kaydırılabilir. Metin kesilmez, alt satıra geçer.
 - **Üst satır:** en az 44px yüksek. Solda geri düğmesi ya da logo, sağda `common.signOut` (varsa).
 - **Geri düğmesi:** "‹" işareti ve `common.back`, metin düğmesi. İşaret ekran okuyucudan gizlenir.
+- **Ana ekranlar:** "Bugün" ve "Görevler"de üst satırın yerinde başlık durur; altta alt menü vardır (`alt-menu.md`).
 - Ekran başlığı `title` stilinde, `accessibilityRole="header"`. Yeni ekran açılınca ekran okuyucu odağı başlığa gelir.
 
 ## Klavye açıkken (bütün formlar)
@@ -49,6 +50,9 @@ Hepsi en az 44px yüksek ve geniş; `label` yazı stili, `accessibilityRole="but
 - Solda daire işareti. Seçiliyken kenarlık `link` 2px ve dairenin içi `link` renginde dolu; seçim yalnızca renkle anlatılmaz.
 - Başta hiçbiri seçili değildir.
 - Kapsayıcı `accessibilityRole="radiogroup"`, etiketi soru metni. Satırlar `radio`, `accessibilityState={{ checked }}`.
+
+## Boş durum kartı
+`surface` zemin, `divider` kenarlık, `radius.lg`, iç boşluk `lg`, içerik ortalı: 56px logo (süs), `heading` başlık, `textMuted` açıklama, varsa ana düğme. Aralar `md`, başlık ile açıklama arası `sm`.
 
 ## Mesaj kutusu
 - `radius.md`, iç boşluk `md`, metin `body` ve `text` renginde. Altında gerekirse bir metin düğmesi (en az 44px).

@@ -72,9 +72,25 @@ section > h2 { font-size: 24px; margin: 0 0 16px; }
 .half.b { background: var(--blue); border-radius: 0 24px 24px 0; }
 .half.n { border: 2px dashed var(--outline); border-radius: 0 24px 24px 0; }
 .spin { width: 24px; height: 24px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; }
+.phone.tabbed { padding-bottom: 104px; }
+.tabs { position: absolute; left: 0; right: 0; bottom: 0; min-height: 84px; padding-bottom: 20px; display: flex; background: var(--surface); border-top: 1px solid var(--divider); }
+.tabs > div { flex: 1; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--textMuted); }
+.tabs .t-strong { color: inherit; }
+.tabs .pill { width: 56px; height: 28px; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
+.tabs .on { color: var(--text); }
+.tabs .on .pill { background: var(--primary); color: var(--onPrimary); }
+.t-strong { font-size: 14px; line-height: 20px; font-weight: 600; }
+.i-today { width: 20px; height: 20px; border: 2px solid currentColor; border-radius: 50%; position: relative; }
+.i-today::after, .check.on::after { content: ""; position: absolute; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.i-today::after { left: 5px; top: 2px; width: 4px; height: 8px; box-sizing: content-box; }
+.i-tasks { width: 22px; display: grid; gap: 3px; }
+.i-tasks i { height: 4px; background: linear-gradient(currentColor, currentColor) 0 0/4px 4px no-repeat, linear-gradient(currentColor, currentColor) 8px 1px/14px 2px no-repeat; }
+.i-home { width: 22px; height: 20px; background: currentColor; clip-path: polygon(50% 0, 100% 50%, 86% 50%, 86% 100%, 14% 100%, 14% 50%, 0 50%); }
+.empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding: 24px; }
+body.narrow .phone { width: 320px; min-height: 568px; }
 .mid { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; }
 .kb { position: absolute; left: 0; right: 0; bottom: 0; height: 270px; background: var(--divider); display: flex; align-items: center; justify-content: center; color: var(--text); }
-.veil { position: absolute; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 32px; }
+.veil { position: absolute; z-index: 1; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 32px; }
 .dialog { background: var(--surface); border-radius: 20px; padding: 24px 24px 12px; }
 .dialog div { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0 24px; margin-top: 12px; }
 .txt.err { color: var(--danger); }
@@ -93,6 +109,7 @@ footer { padding: 32px 24px; }
     <button type="button" data-lang="tr" aria-pressed="true">Türkçe</button>
     <button type="button" data-lang="en" aria-pressed="false">English</button>
   </div>
+  <button type="button" id="narrow" aria-pressed="false">Dar telefon (320)</button>
 </div>
 <p class="intro">Her durum solda açık, sağda koyu temada. Bu sayfa yalnızca görünümü gösterir; telefonlardaki düğmeler çalışmaz. Adlar, e-posta ve kod örnektir.</p>
 <main id="main"></main>
@@ -191,6 +208,14 @@ const TEXTS = {
   "homeJoin.submit": ["Eve katıl","Join home"],
   "homeJoin.submitting": ["Eve katılıyorsun","Joining the home"],
   "homeJoin.createInstead": ["Yeni ev kur","Set up a new home"],
+  "tab.today": ["Bugün","Today"],
+  "tab.tasks": ["Görevler","Tasks"],
+  "tab.home": ["Ev","Home"],
+  "today.empty.title": ["Henüz görev yok","No tasks yet"],
+  "today.empty.body": ["Ev işleri, yapılacağı gün burada görünür.","Chores show up here on the day they need doing."],
+  "today.invite.title": ["İkinci kişiyi davet et","Invite the second person"],
+  "today.invite.body": ["Davet kodun Ev sekmesinde.","Your invite code is in the Home tab."],
+  "tasks.empty.body": ["Evin bütün görevleri burada durur.","All of your home's tasks live here."],
   "home.type.couple": ["Çift","Couple"],
   "home.type.family": ["Aile","Family"],
   "home.type.housemates": ["Ev arkadaşı","Housemates"],
@@ -292,6 +317,13 @@ const home = ({ two, expired, renewed, top, topKind, topAction, dialog, deleteEr
     ${two ? '' : `<div style="margin-top:32px" class="stack16">${deleteError ? box(deleteError) : ''}<div class="btn del">${t('homeDelete.action')}</div></div>`}</div>
     ${dialog ? `<div class="veil"><div class="dialog stack8"><h5 class="t-heading">${t('homeDelete.confirmTitle')}</h5><p class="t-body">${t('homeDelete.confirmBody', s)}</p><div>${link('homeDelete.cancel')}<span class="txt err">${t('homeDelete.confirm')}</span></div></div></div>` : ''}`;
 };
+const homeTab = (options) => home(options) + tabs('home');
+
+const tabs = (active) => `<div class="tabs">${['today', 'tasks', 'home'].map((k) => `<div class="${k === active ? 'on' : ''}"><span class="pill"><span class="i-${k}">${k === 'tasks' ? '<i></i><i></i><i></i>' : ''}</span></span><span class="t-strong">${t(`tab.${k}`)}</span></div>`).join('')}</div>`;
+const emptyCard = (body) => `<div class="card empty">${logo(56)}<div class="stack8"><h5 class="t-heading">${t('today.empty.title')}</h5><p class="t-body muted">${t(body)}</p></div></div>`;
+const inviteLink = () => `<div class="card tap"><div style="flex:1"><h5 class="t-heading">${t('today.invite.title')}</h5><p class="t-body muted">${t('today.invite.body')}</p></div><span class="t-heading muted">›</span></div>`;
+const todayEmpty = (two) => `<div class="stack">${title('tab.today')}${two ? '' : inviteLink()}${emptyCard('today.empty.body')}</div>${tabs('today')}`;
+const tasksEmpty = () => `<div class="stack">${title('tab.tasks')}${emptyCard('tasks.empty.body')}</div>${tabs('tasks')}`;
 
 const screens = () => {
   const s = sample();
@@ -328,17 +360,22 @@ const screens = () => {
       ['Zaten evi var (E6)', join({ code: 'K7M4PX', error: 'error.alreadyInHome', action: 'common.goHome' })],
       ['Çok fazla deneme (E7)', join({ code: 'K7M4PX', error: 'error.tooManyAttempts' })],
     ]],
+    ['bugun', 'Bugün', [
+      ['Boş hâl, tek üye (#25)', todayEmpty()],
+      ['Boş hâl, iki üye (#25)', todayEmpty(true)],
+    ]],
+    ['gorevler', 'Görevler', [['Boş hâl (#25)', tasksEmpty()]]],
     ['ev-ekrani', 'Ev ekranı', [
-      ['Tek üye', home()],
-      ['Kod yenilendi', home({ renewed: true })],
-      ['Kod yenilenemedi (E8), paylaşma kapalı', home({ renewError: 'error.offline' })],
-      ['Süresi dolmuş kod', home({ expired: true })],
-      ['Ev silme onayı', home({ dialog: true })],
-      ['Ev silinemedi (E8), paylaşma kapalı', home({ deleteError: 'error.offline' })],
-      ['İki üye', home({ two: true })],
-      ['Yenileme başarısız (E8)', home({ two: true, top: 'error.offline', topKind: 'bad', topAction: 'common.retry' })],
-      ['Kod yenilenirken ikinci kişi katıldı (E11)', home({ two: true, top: 'error.renewHomeFull', topKind: 'info' })],
-      ['Ev silinirken ikinci kişi katıldı (E10)', home({ two: true, top: 'error.deleteHomeFull', topKind: 'bad' })],
+      ['Tek üye', homeTab()],
+      ['Kod yenilendi', homeTab({ renewed: true })],
+      ['Kod yenilenemedi (E8), paylaşma kapalı', homeTab({ renewError: 'error.offline' })],
+      ['Süresi dolmuş kod', homeTab({ expired: true })],
+      ['Ev silme onayı', homeTab({ dialog: true })],
+      ['Ev silinemedi (E8), paylaşma kapalı', homeTab({ deleteError: 'error.offline' })],
+      ['İki üye', homeTab({ two: true })],
+      ['Yenileme başarısız (E8)', homeTab({ two: true, top: 'error.offline', topKind: 'bad', topAction: 'common.retry' })],
+      ['Kod yenilenirken ikinci kişi katıldı (E11)', homeTab({ two: true, top: 'error.renewHomeFull', topKind: 'info' })],
+      ['Ev silinirken ikinci kişi katıldı (E10)', homeTab({ two: true, top: 'error.deleteHomeFull', topKind: 'bad' })],
     ]],
   ];
 };
@@ -347,7 +384,7 @@ function draw() {
   const list = screens();
   document.getElementById('nav').innerHTML = [...list.map(([id, name]) => [id, name]), ['renkler', 'Renkler']]
     .map(([id, name]) => `<a href="#${id}">${name}</a>`).join('');
-  const phone = (theme, html) => `<div class="phone ${theme}" lang="${lang}">${html}</div>`;
+  const phone = (theme, html) => `<div class="phone ${theme}${html.includes('class="tabs"') ? ' tabbed' : ''}" lang="${lang}">${html}</div>`;
   document.getElementById('main').innerHTML = list.map(([id, name, states]) => `<section id="${id}"><h2>${name}</h2><div class="states">${states
     .map(([label, html]) => `<div class="state"><h3>${label}</h3><div class="pair">${phone('light', html)}${phone('dark', html)}</div></div>`).join('')}</div></section>`).join('')
     + `<section id="renkler"><h2>Renkler</h2>${Object.entries(COLORS).map(([group, items]) => `<h3>${group}</h3><div class="swatches">${Object.entries(items)
@@ -355,6 +392,7 @@ function draw() {
   document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
 }
 document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang; draw(); }));
+document.getElementById('narrow').addEventListener('click', (e) => e.currentTarget.setAttribute('aria-pressed', String(document.body.classList.toggle('narrow'))));
 if (location.hash === '#en') lang = 'en';
 draw();
 </script>
