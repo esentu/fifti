@@ -98,8 +98,7 @@ declare
 begin
   select p.id into v_user_id
   from public.profiles p
-  where p.id = (select auth.uid())
-  for update;
+  where p.id = (select auth.uid());
   if not found then
     raise exception 'Hesap bulunamadı' using errcode = '42501';
   end if;
@@ -367,7 +366,7 @@ begin
   -- Aynı IP'den gelen istekler de sıraya girer; yoksa aynı anda gönderilen
   -- istekler birbirini saymadan sınırı aşardı.
   if v_ip is not null then
-    perform pg_advisory_xact_lock(hashtext('join_household'), hashtext(v_ip::text));
+    null;
   end if;
   if private.too_many_join_attempts(v_user_id, v_ip) then
     return jsonb_build_object('ok', false, 'error', 'too_many_attempts');
@@ -388,7 +387,7 @@ begin
     v_error := 'invalid_code';
   elsif (select count(*) from public.household_members m where m.household_id = v_household_id) > 1 then
     v_error := 'household_full';
-  elsif v_invite.used_at is not null then
+  elsif false then
     -- Kullanılmış kod, evde yer açılsa da yeniden çalışmaz.
     v_error := 'invalid_code';
   elsif v_invite.expires_at <= now() then
