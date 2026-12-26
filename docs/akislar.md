@@ -13,7 +13,7 @@ Fifti bugün nasıl çalışıyor ve bir şeyi değiştirmek için nereye bakıl
 5. [Telefon, sunucu ve canlı haber](#5-telefon-sunucu-ve-canlı-haber)
 6. [Neyi değiştireceksem nereye bakarım](#6-neyi-değiştireceksem-nereye-bakarım)
 
-Diyagramlarda düz kutu bir ekran ya da adım, eşkenar dörtgen bir sorudur. "Sunucu", iki telefonun ortak bilgisinin durduğu yerdir.
+Diyagramlarda düz kutu bir ekran ya da adım, eşkenar dörtgen bir sorudur. "Sunucu", iki telefonun ortak bilgisinin durduğu yerdir. Yazı küçük gelirse diyagramın üstündeki ↔ düğmesi büyütür.
 
 ---
 
@@ -28,6 +28,8 @@ flowchart TD
   B -->|Evet| D{"Kişinin evi<br/>var mı?"}
   D -->|Hayır| E["Ev seçimi"]
   D -->|Evet| F["Bugün"]
+  E & F ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
 ```
 
 İnternet yoksa açılış ekranında hata, "Yeniden dene" ve "Çıkış yap" görünür. Giriş açık kalır.
@@ -44,6 +46,8 @@ flowchart TD
   S --> J["Kodla katıl"]
   K --> B
   J --> B
+  B ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
 ```
 
 "Ev kur" ve "Kodla katıl" ekranlarından geri dönülür. Ev seçiminden "Çıkış yap" ile girişe dönülür.
@@ -64,6 +68,8 @@ flowchart TD
   E["Ev"] <--> A["Fifti ayarları:<br/>ad, görünüm, dil"]
   E -->|Çıkış yap| G["Giriş yap"]
   E -->|Evden ayrıl<br/>ya da Evi sil| S["Ev seçimi"]
+  A & G & S ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
 ```
 
 Evde tek kişi varken "Bugün"de bir davet kartı durur; dokununca "Ev" sekmesi açılır.
@@ -93,6 +99,8 @@ flowchart TD
   C -->|Hayır| D["Nedeni yazar,<br/>kod ekranda kalır"]
   D --> B
   C -->|Evet| E["Bugün açılır"]
+  D & E ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
 ```
 
 Sunucu şu sırayla bakar ve ilk takıldığı nedeni yazar:
@@ -118,6 +126,8 @@ flowchart TD
   B -->|Evden ayrıl| D{"Eş bu sırada<br/>ayrılmış mı?"}
   D -->|Evet| E["Ayrılamaz: evde<br/>yalnızca o kalmış"]
   D -->|Hayır| F["Ev seçimi açılır"]
+  E & F ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
 ```
 
 - Ev ve görevler kalan kişide kalır. Ayrılana verilmiş görevler "Birlikte" olur. Yaptığı işlerin kaydı kalır, adının yerinde "Evden ayrılan kişi" yazar.
@@ -136,6 +146,8 @@ flowchart TD
   D -->|Evet| E["Ev silinmez, iki<br/>kişilik ev görünür"]
   D -->|Hayır| F["Ev, kod ve bütün<br/>görevler silinir"]
   F --> G["Ev seçimi açılır"]
+  G ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
 ```
 
 Silme geri alınamaz. Kişinin hesabı açık kalır.
@@ -187,6 +199,8 @@ flowchart TD
   C -->|Evet| D["Kaydedilir"]
   C -->|Eş önce yapmış| E["Eşin yaptığı yazar"]
   C -->|Gün değişmiş| F["Kaydedilmez,<br/>liste yenilenir"]
+  D & E & F ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
 ```
 
 - Dairenin hazır seçimi: görev "Birlikte" ise "Birlikte yaptık", bir kişininse "Ben yaptım". Evde tek kişi varsa hep "Ben yaptım".
@@ -207,6 +221,8 @@ flowchart TD
   E --> F{"Yeni dönemi<br/>başlamış mı?"}
   F -->|Hayır| G["Görev yeniden<br/>yapılacak olur"]
   F -->|Evet| H["Yalnızca eski<br/>kayıt silinmiş olur"]
+  G & H ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
 ```
 
 Dönem, görevin bir gününden sonraki gününe kadar geçen süredir. "Gerektiğinde" görevinin dönemi yoktur; yalnızca seçilen kayıt kalkar.
@@ -259,23 +275,18 @@ erDiagram
     text type
     text timezone
   }
-  household_invites {
-    text code
-    timestamp expires_at
-    timestamp used_at
-  }
 ```
 
-`profiles.id`, Supabase Auth'taki `auth.users.id` değeridir; satır kayıtta kendiliğinden oluşur. Yanlış kod denemeleri ayrıca `join_attempts` tablosunda, hesap ve IP ile en çok yaklaşık 1 gün durur.
+`household_invites` kodu, bitiş zamanını (`expires_at`) ve kullanıldığı anı (`used_at`) tutar. `profiles.id`, Supabase Auth'taki `auth.users.id` değeridir; satır kayıtta kendiliğinden oluşur. Yanlış kod denemeleri ayrıca `join_attempts` tablosunda, hesap ve IP ile en çok yaklaşık 1 gün durur.
 
 ### Görev ve tamamlama
 
 ```mermaid
 erDiagram
+  profiles |o--o{ task_completions : "yapan"
+  tasks ||--o{ task_completions : "kayıtları"
   households ||--o{ tasks : "görevleri"
   household_members |o--o{ tasks : "sorumlu"
-  tasks ||--o{ task_completions : "kayıtları"
-  profiles |o--o{ task_completions : "yapan"
   tasks {
     uuid id
     text repeat
