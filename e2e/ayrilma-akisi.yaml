@@ -1,0 +1,125 @@
+# İki kişi aynı simülatörde sırayla: ikinci kişi katılır, görev alıp yapar, evden ayrılır; eski
+# kod çalışmaz, görev evde "Birlikte" kalır, kaydında adı yerine "Evden ayrılan kişi" yazar. Canlı güncelleme burada denenmez (iki cihaz ister).
+appId: host.exp.Exponent
+name: Ayrılma akışı
+---
+- runFlow: parcalar/hesap-ve-ev.yaml
+
+# Tek kişi: ayrılma kapalı, nedeni yazıyor
+- tapOn: 'Ev'
+- copyTextFrom: 'Davet kodu: .*'
+- evalScript: "${output.kod = maestro.copiedText.replace('Davet kodu: ', '').replace(/ /g, '')}"
+- scroll
+- scroll
+- assertVisible:
+    text: 'Evden ayrıl'
+    enabled: false
+- assertVisible: 'Şu an evde tek kişisin\. Çıkmak istersen evi silebilirsin\.'
+- takeScreenshot: 01-tek-kisi
+- scrollUntilVisible:
+    element: 'Çıkış yap'
+    direction: UP
+- tapOn: 'Çıkış yap'
+
+# İkinci kişi hesap açar ve kodla katılır
+- tapOn: 'Hesap aç'
+- assertVisible: 'Hesabın var mı\?'
+- tapOn: 'Şifreyi göster'
+- tapOn: 'Adın'
+- inputText: 'Ortak'
+- pressKey: Enter
+- inputText: ${'iki-' + EPOSTA}
+- pressKey: Enter
+- inputText: ${SIFRE}
+- pressKey: Enter
+- tapOn:
+    text: 'Not Now|Şimdi Değil'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Nasıl başlamak istersin\?'
+    timeout: 20000
+- tapOn: 'Kodla katıl.*'
+- tapOn: 'Davet kodu'
+- inputText: ${output.kod}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: 'İlk görevi ekle'
+    timeout: 20000
+
+# Kendine görev alır ve yapar
+- tapOn: 'İlk görevi ekle'
+- assertVisible: 'Yeni görev'
+- inputText: 'Çöpü çıkar'
+- pressKey: Enter
+- tapOn: 'Her gün'
+- scroll
+- tapOn: 'Ben'
+- tapOn: 'Görevi ekle'
+- extendedWaitUntil:
+    visible: 'Çöpü çıkar, Sen'
+    timeout: 20000
+- tapOn: 'Tamamla: Çöpü çıkar'
+- extendedWaitUntil:
+    visible: '.*Sen yaptın'
+    timeout: 10000
+
+# İki kişi: silme kapalı; ayrılmaktan vazgeçince ev durur
+- tapOn: 'Ev'
+- scroll
+- scroll
+- assertVisible:
+    text: 'Evi sil'
+    enabled: false
+- assertVisible: 'Evde iki kişi varken ev silinemez\. İstersen evden ayrılabilirsin\.'
+- takeScreenshot: 02-iki-kisi
+- tapOn: 'Evden ayrıl'
+- assertVisible: 'Evden ayrılmak istiyor musun\?'
+- assertVisible: 'Deneme ve görevler evde kalır\..*'
+- takeScreenshot: 03-onay
+- tapOn: 'Vazgeç'
+- assertNotVisible: 'Evden ayrılmak istiyor musun\?'
+- assertVisible: 'Evi yönet'
+
+# Ayrılır; eski kodla dönemez
+- tapOn: 'Evden ayrıl'
+- assertVisible: 'Evden ayrılmak istiyor musun\?'
+- tapOn:
+    text: 'Evden ayrıl'
+    rightOf: 'Vazgeç'
+- extendedWaitUntil:
+    visible: 'Evden ayrıldın\.'
+    timeout: 20000
+- assertVisible: 'Nasıl başlamak istersin\?'
+- takeScreenshot: 04-ayrildi
+- tapOn: 'Kodla katıl.*'
+- tapOn: 'Davet kodu'
+- inputText: ${output.kod}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: 'Bu kod geçerli değil\. Kodu kontrol edip yeniden dene\.'
+    timeout: 20000
+- takeScreenshot: 05-eski-kod
+- tapOn: '.*Geri'
+- tapOn: 'Çıkış yap'
+
+# Kalan kişi: iş yapılmış duruyor ama ayrılanın adı yazmıyor, görev "Birlikte", ev yine tek kişilik
+- assertVisible: 'Hesabın yok mu\?'
+- tapOn: 'E-posta'
+- inputText: ${EPOSTA}
+- pressKey: Enter
+- inputText: ${SIFRE}
+- pressKey: Enter
+- tapOn:
+    text: 'Not Now|Şimdi Değil'
+    optional: true
+- extendedWaitUntil:
+    visible: '.*Evden ayrılan kişi yaptı'
+    timeout: 20000
+- assertNotVisible: '.*Ortak yaptı'
+- takeScreenshot: 06-kalan-bugun
+- tapOn: 'Görevler'
+- assertVisible: 'Çöpü çıkar, Her gün, Birlikte.*'
+- tapOn: 'Ev'
+- assertVisible: 'İkinci kişi bekleniyor'
+- assertVisible: 'Süresi doldu'
+- takeScreenshot: 07-kalan-ev

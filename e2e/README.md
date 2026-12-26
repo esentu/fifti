@@ -7,6 +7,9 @@ yalnızca **yerel Supabase** ile çalışır; `.env` okunmaz.
 | Dosya | Ne yapar |
 | --- | --- |
 | `ev-akisi.yaml` | Hesap aç, ev kur, üç sekmede gezin, kodu yenile, çık, gir, evi sil (Türkçe) |
+| `gorev-akisi.yaml` | Görev ekle, tamamla, geri al, "Gerektiğinde" görevi iki kez tamamla, düzenle, sil (Türkçe) |
+| `ayrilma-akisi.yaml` | İkinci kişi kodla katılır, görev alır, vazgeçer, ayrılır; eski kod reddedilir, görev "Birlikte" kalır (Türkçe) |
+| `parcalar/` | Akışların ortak adımları; tek başına çalıştırılmaz |
 | `kur.sh` | Araçları indirir, `fifti-qa` simülatörünü oluşturur (bir kez) |
 | `calistir.sh` | Yerel Supabase, simülatör ve Expo'yu açar, akışı çalıştırır, Expo'yu kapatır |
 | `kapat.sh` | Yerel Supabase'i (deneme verisiyle) ve simülatörü kapatır |
@@ -36,7 +39,7 @@ e2e/calistir.sh
 Başka bir akış, bulunulan klasöre göre yoluyla verilir:
 
 ```bash
-e2e/calistir.sh e2e/baska-akis.yaml
+e2e/calistir.sh e2e/gorev-akisi.yaml
 ```
 
 Koyu görünüm (açığa dönmek için `light`):
@@ -57,12 +60,14 @@ geçici klasördedir, depoya eklenmez; yeri `CIKTI` ile değiştirilebilir. E-po
 çalıştırmada yeniden üretilir. İngilizce için akışta `AppleLanguages: '(en)'` yazılır ve
 metinler İngilizceye çevrilir.
 
-**Buluta bağlanmaması için:** Expo'yu her zaman betik açar ve yerel adresi (56321) verir.
+**Buluta bağlanmaması için:** Expo'yu her zaman betik açar ve yerel adresi verir.
 Akıştan önce simülatöre gidecek paketin içindeki adres de denetlenir; yerel değilse akış
 başlamaz. 8090 portunda başka bir Expo varsa betik ona dokunmadan durur.
 
-Veritabanı kendi adı ve portuyla (`fifti-qa`) açılır, başka yerel Supabase örnekleriyle
-çakışmaz. Akıştan sonra açık kalır; `supabase/` klasörü değişince kendiliğinden yenilenir.
+Veritabanı kendi adıyla (`fifti-qa`) ve 56321 portunda açılır. Bu portta, bir altında ya da
+bir üstünde başka bir şey çalışıyorsa betik ona dokunmadan durur ve dolu portu yazar; başka port
+`API_PORTU=57321 e2e/calistir.sh` ile verilir (56320-56322 yerine 57320-57322 kullanılır).
+Akıştan sonra açık kalır; `supabase/` klasörü değişince kendiliğinden yenilenir.
 
 ## Bilinen durumlar
 
@@ -83,7 +88,7 @@ Gerçek telefonda bakılır:
 - VoiceOver ve TalkBack ile kullanım
 - Android (bu kurulum yalnızca iOS)
 - Uçak modu, zayıf bağlantı ve bağlantısız çıkış
-- İki telefonun aynı anda kullanımı, kodun gerçek bir mesajlaşma uygulamasıyla paylaşılması
+- İki telefonun aynı anda kullanımı (akışlar iki kişiyi tek cihazda sırayla dener), kodun gerçek bir mesajlaşma uygulamasıyla paylaşılması
 - Bildirimler, gerçek hız ve pil, mağaza derlemesi (deneme Expo Go'da yapılır)
 - Bulut tarafı: fifti-dev ayarları ve IP başına deneme sınırı
 
