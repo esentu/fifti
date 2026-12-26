@@ -34,7 +34,7 @@ export function toAuthFailure(error: AuthError): AuthFailure {
     case 'invalid_credentials':
       return 'wrongCredentials';
     case 'email_address_invalid':
-      return { email: 'field.email.invalid' };
+      return { email: 'field.email.rejected' };
     case 'over_request_rate_limit':
     case 'over_email_send_rate_limit':
       return 'tooManyAttempts';

@@ -14,7 +14,8 @@
     "email": {
       "label": "Email",
       "required": "Enter your email.",
-      "invalid": "This email looks incomplete. Example: name@example.com"
+      "invalid": "This email looks incomplete. Example: name@example.com",
+      "rejected": "This email address wasn't accepted. Try another one."
     },
     "password": {
       "label": "Password",
