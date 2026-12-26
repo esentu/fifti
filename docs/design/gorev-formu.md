@@ -33,7 +33,7 @@ Yalnızca başlık yazıp düğmeye basmak yeterlidir.
 - **Tekrar ya da gün değişti (yalnızca düzenlemede):** `taskForm.ruleChange` (`caption`), kaydetmeden önce (H10.3). Haftada bir ve ayda birde gün seçiminin, her günde tekrar kutularının altındadır. "Gerektiğinde"de görünmez, çünkü günü yoktur. İlk değerlere dönülünce kalkar.
 - **E8, E9:** Alt çubuktaki mesaj kutusunda; seçimler kalır. Aynı düğme aynı istek kimliğiyle yineler, ikinci görev oluşmaz (H9.8).
 - **E12:** Form kapanır, açıldığı ekranda hata görünür, liste yenilenir.
-- **E14:** Sorumlu listesinin altında hata; ayrılan kişi listeden kalkar, seçim boşalır ve kişi yeniden seçer. Diğer alanlar kalır. Seçmeden basarsa E14 metni yine görünür.
+- **E14:** Sorumlu listesinin altında hata; ayrılan kişi listeden kalkar, seçim boşalır ve kişi yeniden seçer. Diğer alanlar kalır. Ayrıldığı form açıkken öğrenilirse hata hemen yazar, "Kaydet" beklenmez. Seçmeden basarsa E14 metni yine görünür.
 - **Vazgeç ve geri hareketi:** Sormadan çıkar, kaydetmez.
 - **Boş durum:** Yoktur.
 - **Düzenlenen görev yüklenemiyorsa:** Form, listedeki bilgiyle açılır; ayrı yükleme hâli yoktur.

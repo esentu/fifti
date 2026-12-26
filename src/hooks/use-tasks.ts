@@ -3,6 +3,7 @@ import { createContext, use, useCallback, useEffect, useRef, useState } from 're
 import { AppState } from 'react-native';
 
 import type { RequestFailure } from '@/lib/call-function';
+import { onLiveChange } from '@/lib/live-updates';
 import { getTasks, type Task, type TaskList } from '@/lib/tasks';
 
 import type { useHomeState } from './use-home';
@@ -10,11 +11,15 @@ import type { useHomeState } from './use-home';
 /** Görevlerin göründüğü sekmeler */
 export type TaskPlace = 'today' | 'tasks';
 
-/** Görev formunun sonucu; formun açıldığı sekmede bir kez görünür. */
+/** Görev formunun ya da tamamlamanın sonucu; ait olduğu sekmede, sekmeden çıkılana kadar görünür. */
 export type TaskNotice =
   | { place: TaskPlace; kind: 'added' | 'saved'; task: Task }
   | { place: TaskPlace; kind: 'deleted' }
-  | { place: TaskPlace; kind: 'taskDeleted' };
+  | { place: TaskPlace; kind: 'taskDeleted' }
+  | { place: TaskPlace; kind: 'memberLeft' };
+
+/** Gün bittiği hâlde yeni günün listesi gelmediyse bu aralıkla yeniden istenir. */
+const NEW_DAY_RETRY_MS = 60_000;
 
 type Stored = {
   homeId: string;
@@ -33,15 +38,16 @@ export function useTasks(): Tasks {
   return tasks;
 }
 
-/** Sekme açılınca liste yenilenir, sekmeden çıkınca formun sonucu kalkar. */
+/** Sekme açılınca liste yenilenir ve baştan dizilir, sekmeden çıkınca formun sonucu kalkar. */
 export function useTaskTab(place: TaskPlace): Tasks {
   const tasks = useTasks();
-  const { refreshQuietly, clearNotice } = tasks;
+  const { refreshQuietly, clearNotice, rearrange } = tasks;
   useFocusEffect(
     useCallback(() => {
+      rearrange();
       refreshQuietly.current();
       return () => clearNotice.current(place);
-    }, [refreshQuietly, clearNotice, place]),
+    }, [refreshQuietly, clearNotice, rearrange, place]),
   );
   return tasks;
 }
@@ -54,6 +60,9 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
   const homeId = home.household?.id;
   const [stored, setStored] = useState<Stored | null>(null);
   const [pulling, setPulling] = useState(false);
+  /** Artınca "Bugün" satırları baştan dizer; öbür yenilemelerde satırlar yerinden oynamaz. */
+  const [arrangement, setArrangement] = useState(0);
+  const rearrange = useCallback(() => setArrangement((count) => count + 1), []);
   const currentHome = useRef(homeId);
   // Yeni okuma ya da kaydedilen değişiklik, daha önce başlamış okumanın geç yanıtını geçersiz kılar.
   const latestRead = useRef(0);
@@ -83,6 +92,7 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
     if (result.ok && result.household_id === homeId) {
       const { ok: _ok, ...list } = result;
       update(homeId, () => ({ list, error: null }));
+      if (reason === 'pull') rearrange();
       return;
     }
     // Kişi bu evden ayrılmış ya da başka bir eve geçmiş olabilir.
@@ -111,10 +121,11 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
       if (state === 'background') wasInBackground = true;
       if (state !== 'active' || !wasInBackground) return;
       wasInBackground = false;
+      rearrange();
       refreshQuietly.current();
     });
     return () => subscription.remove();
-  }, []);
+  }, [rearrange]);
 
   /** Sunucunun döndürdüğü değişikliği hemen gösterir, sonra listeyi yeniden okur. */
   const apply = (
@@ -133,15 +144,46 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
     refreshQuietly.current();
   };
 
+  const { refreshQuietly: refreshHome } = home;
+  useEffect(
+    () =>
+      onLiveChange((change) => {
+        if (change === 'all') refreshHome.current();
+        refreshQuietly.current();
+      }),
+    [refreshHome],
+  );
+
   const current = stored?.homeId === homeId ? stored : null;
+  const list = current?.list ?? null;
+
+  // Gün evin saatiyle değişir; yeni günün listesi sunucudan okunur (H11.9).
+  useEffect(() => {
+    if (!list) return;
+    const left = Date.parse(list.day_ends_at) - Date.now();
+    let timer: ReturnType<typeof setTimeout>;
+    // Okuma başarılı olunca liste değişir ve sayaç baştan kurulur; başarısızsa yeniden denenir.
+    // Telefonun saati ileriyse sunucunun günü henüz bitmemiştir, hemen sorulmaz.
+    const readAfter = (ms: number) => {
+      timer = setTimeout(() => {
+        refreshQuietly.current();
+        readAfter(NEW_DAY_RETRY_MS);
+      }, ms);
+    };
+    readAfter(left > 0 ? left : NEW_DAY_RETRY_MS);
+    return () => clearTimeout(timer);
+  }, [list]);
+
   return {
-    list: current?.list ?? null,
+    list,
     error: current?.error ?? null,
     notice: current?.notice ?? null,
     pulling,
     refresh: () => void read('pull'),
     refreshQuietly,
     clearNotice,
+    arrangement,
+    rearrange,
     apply,
     /** Üyeler ya da görevler ekrandakinden farklı çıktı. */
     refreshAll: () => {

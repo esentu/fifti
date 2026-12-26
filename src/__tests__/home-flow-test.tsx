@@ -534,6 +534,8 @@ describe('ev ekranı', () => {
 describe('kodun belirsiz kaldığı an', () => {
   test('bağlantı yok: paylaşma kapanır, tek otomatik istek gider, tek hata görünür', async () => {
     const { home } = await openHome();
+    // Canlı bağlantı kurulunca yapılan okuma biter.
+    await wait(1_000);
     const before = server.count('get_my_household');
     server.online = false;
     await press(tr.home.invite.renew);
