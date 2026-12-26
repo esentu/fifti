@@ -158,7 +158,8 @@ istek GET '/rest/v1/profiles?select=display_name' "$B" '' >/dev/null
 esit "B yalnızca kendi adını okur" '[{"display_name":"baris"}]' "$(jq -c . "$yanit")"
 esit "B, A'nın evini değiştiremez" 403 "$(istek PATCH "/rest/v1/households?id=eq.$EV_A" "$B" '{"name":"x"}')"
 cagir "$B" delete_household "{\"p_household_id\":\"$EV_A\"}" >/dev/null
-esit "B, A'nın evini silemez" not_member "$(alan .error)"
+esit "B, A'nın evinin durduğunu öğrenemez" '{"ok":true}' "$(jq -c . "$yanit")"
+esit "B, A'nın evini silemez" 1 "$(sql "select count(*) from public.households where id = '$EV_A'")"
 cagir "$B" renew_invite_code "{\"p_current_code\":\"$KOD_A\"}" >/dev/null
 esit "B, A'nın koduyla kod yenileyemez" "$KOD_B" "$(alan .invite.code)"
 cagir "$A" get_my_household '{}' >/dev/null

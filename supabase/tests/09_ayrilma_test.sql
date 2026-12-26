@@ -3,7 +3,7 @@
 -- canlı haberler supabase/scripts/canli-baglanti-testi.mjs içinde.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(42);
+select plan(49);
 
 insert into auth.users (id, email, raw_user_meta_data)
 select ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid,
@@ -64,7 +64,8 @@ select is(geciken ->> 'status', 'overdue', 'Haftalık görev gecikmiş') from on
 
 -- Yetkisiz ve hatalı istek
 select is(pg_temp.ayril(1, iki), 'not_member', 'Kişi diğerini evden çıkaramaz') from uye;
-select is(pg_temp.ayril(3, iki), 'not_member', 'Yabancı kimseyi çıkaramaz') from uye;
+select is(pg_temp.ayril(3, iki), 'ok', 'Yabancı, üyeliğin sürdüğünü öğrenemez') from uye;
+select is(pg_temp.hata(3, format('public.delete_household(%L)', ev)), 'ok', 'Yabancı, evin durduğunu öğrenemez') from uye;
 select is(pg_temp.ayril(1, null), 'not_member', 'Üyelik kimliği boş olamaz');
 select is(pg_temp.hata(1, format('public.delete_household(%L)', ev)), 'household_not_empty', 'E10: iki üyeli ev silinmez (H13.3)') from uye;
 select is(jsonb_array_length(pg_temp.ev(1) -> 'members'), 2, 'Retlerden sonra ev aynı');
@@ -95,6 +96,22 @@ select is(pg_temp.hata(2, $$public.create_household('Yeni ev', 'family', gen_ran
 select is(pg_temp.ayril(2, iki), 'ok', 'Geç gelen yineleme') from uye;
 select is(pg_temp.ev(2) ->> 'name', 'Yeni ev', 'Yeni evi etkilemez');
 select is(pg_temp.hata(2, format('public.delete_household(%L)', pg_temp.ev(2) ->> 'id')), 'ok', 'Yeni ev silinir');
+
+-- Ayrılan, eski evini yoklayamaz: ev dururken ve silindikten sonra aynı yanıt
+create function pg_temp.yokla() returns jsonb language sql as $f$
+  select jsonb_build_array(pg_temp.cagir(2, format('public.leave_household(%L)', bir)),
+    pg_temp.cagir(2, format('public.leave_household(%L)', iki)),
+    pg_temp.cagir(2, format('public.delete_household(%L)', ev))) from uye
+$f$;
+create temp table yoklama as select pg_temp.yokla() s;
+select is(jsonb_array_length(pg_temp.ev(1) -> 'members'), 1, 'Yoklama kalan kişinin evini değiştirmez');
+savepoint silinmis;
+select is(pg_temp.hata(1, format('public.delete_household(%L)', ev)), 'ok', 'Kalan evi siler') from uye;
+select is(pg_temp.yokla(), s, 'Ayrılan, evin silinip silinmediğini ayırt edemez') from yoklama;
+rollback to silinmis;
+select is(pg_temp.hata(2, $$public.create_household('Ara ev', 'family', gen_random_uuid())$$), 'ok', 'Ayrılan başka ev kurar');
+select is(pg_temp.yokla(), s, 'Başka evi varken de yanıt aynı') from yoklama;
+select is(pg_temp.hata(2, format('public.delete_household(%L)', pg_temp.ev(2) ->> 'id')), 'ok', 'Kendi evi yerinde, silinebilir');
 
 -- Eski kod ve dönüş (H14.3, H14.5)
 select is(pg_temp.katil(2, eski), 'invalid_code', 'Ayrılanın bildiği eski kod çalışmaz') from kod;

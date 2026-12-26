@@ -129,7 +129,7 @@ select is(pg_temp.katil(3, kod), 'household_full', 'E5, E4''ten önce gelir (E.5
 select is(pg_temp.hata(1, format('public.renew_invite_code(%L)', kod)), 'household_full', 'E11: dolu evde kod yenilenmez') from katilma;
 select is((select code from private.household_invites), kod, 'E11 kodu değiştirmez') from katilma;
 select is(pg_temp.hata(1, format('public.delete_household(%L)', pg_temp.ev(1))), 'household_not_empty', 'E10: iki üyeli ev silinmez (H7.6)');
-select is(pg_temp.hata(3, format('public.delete_household(%L)', pg_temp.ev(1))), 'not_member', 'Üye olmayan evi silemez (H7.6)');
+select is(pg_temp.hata(3, format('public.delete_household(%L)', pg_temp.ev(1))), 'ok', 'Üye olmayan, evin durduğunu öğrenemez');
 select is((select count(*) from public.household_members), 2::bigint, 'Retlerden sonra üyelikler aynı');
 select is(pg_temp.deneme_sayisi(), 2::bigint, 'E5 deneme sayılır');
 truncate private.join_attempts;

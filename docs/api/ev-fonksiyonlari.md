@@ -94,7 +94,7 @@ HTTP 401: oturum yok ya da süresi dolmuş. HTTP 403 (`42501`): hesap silinmiş,
 - **Kod:** Kenar boşluğu ve küçük harf sunucuda düzeltilir. Uygulama 6 karakter olmayan kodu göndermez (H6.3); gönderilirse E3 olur ve deneme sayılır.
 - **Yenileme:** Ekrandaki kod gönderilir. Kod bu arada yenilenmişse yenisi üretilmez, güncel kod döner.
 - **`used` durumu:** İkinci üye ayrılıp ya da hesabını silip evde tek kişi kalınca görülür. `expired` gibi gösterilir: paylaşılamaz, yenilenebilir.
-- **Silme:** `p_household_id` ekrandaki evin `id` değeridir. Başarıdan sonra `get_my_household` çağrılır; geç gelen bir yinelemede kişinin yeni evi olabilir (H7.7).
+- **Silme:** `p_household_id` ekrandaki evin `id` değeridir. Başarıdan sonra `get_my_household` çağrılır; geç gelen bir yinelemede kişinin yeni evi olabilir (H7.7). `not_member` yalnızca kimlik boşsa döner. Kişi o evin üyesi değilse, ev dursa da silinmiş olsa da `ok` döner ve hiçbir şey silinmez.
 - **E6, E10, E11 ve E15'ten sonra** `get_my_household` ile ekran yenilenir.
 - **Deneme sınırı:** 15 dakikada 5; hesap ve IP başına. E3, E4 ve E5 sayılır.
 
@@ -109,7 +109,7 @@ const { data, error } = await supabase.rpc('leave_household', { p_member_id: me.
 ```
 - `p_member_id`, onay penceresi açılırken ekranda olan kendi `member_id` değeridir ve yeniden denemede aynı kalır. Her katılmada yenisi verilir; bu yüzden geç gelen bir yineleme kişinin yeni evini, eski eve dönmüşse oradaki yeni üyeliğini de etkilemez (H14.8).
 - Zaten ayrılmış kişinin yinelemesi `ok` döner. Başarıdan sonra `get_my_household` çağrılır: `household` `null` ise "Ev kur / Kodla katıl" açılır, değilse kişinin yeni evi.
-- `not_member`: kimlik başka bir üyenindir ya da boştur; uygulamadan beklenmez.
+- `not_member`: kimlik boştur ya da kişinin şu anki evindeki diğer üyenindir; uygulamadan beklenmez. Başka her kimlikte `ok` döner ve hiçbir şey değişmez; ayrılan kişi eski eşinin hâlâ evde olup olmadığını böylece öğrenemez.
 - **Kalan kişi** `household_changed` ve ayrılana verilmiş görev varsa `tasks_changed` haberi alır. Kodu `used` görünür, yenileyebilir.
 - **Ayrılan kişi** de `household_changed` alır; açık olan başka telefonu da evden çıkar. Sonra o evden haber gelmez.
 - Ayrılanın görevleri "Birlikte" olur, kayıtları adsız kalır: `docs/api/gorev-fonksiyonlari.md`, `Person`.
