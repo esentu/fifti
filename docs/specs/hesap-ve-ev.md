@@ -170,6 +170,6 @@ Kurucular 2026-12-26'da onayladı; gerekçeler `docs/decisions.md` içinde. Eski
 | Uygulama içinden hesap silme; son üye hesabını silince ev de silinir | Yayından önce, ayrı hikâyeyle; Sprint 2'den ertelendi (`evden-ayrilma.md`) | AS-7 |
 | Ev silmenin geri alınamamasına yeniden bakma | Görevler için bakıldı: geri alınamaz kalır (H13.4); giderler gelince yeniden | S-3 |
 | Gerçek zamanlı eşitleme | Sprint 2, `gorevler-ve-bugun.md` (H12.5) | AS-6 |
-| Uygulama içinde dil seçimi | Sprint 2'den sonra | AS-8 |
+| Uygulama içinde dil seçimi | Sprint 2 (#37) | AS-8 |
 | Ev adı ve ev tipini değiştirme | Giderlerle; ev tipi para modunu etkiler | AS-9 |
 | Apple ve Google ile giriş; zorunlu ada yeniden bakılır | Sonraki bir sprint | |

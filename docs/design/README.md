@@ -15,6 +15,8 @@ Kod okumadan bakmak için `onizleme.html` dosyasını tarayıcıda aç: bütün 
 | `alt-menu.md` | Alt menü, sekmeler arası gezinme |
 | `bugun.md` | Ana ekran: bugünün işleri |
 | `gorevler.md` | Evin bütün görevleri |
-| `ev-ekrani.md` | Tek üye, iki üye, süresi dolmuş kod, ev silme |
+| `gorev-formu.md` | Görev ekleme, düzenleme, silme |
+| `ev-ekrani.md` | Tek üye, iki üye, davet kodu, evden ayrılma, ev silme |
+| `ayarlar.md` | Fifti ayarları: görünüm ve dil |
 
 Önizleme tarifleri özetler; ikisi ayrışırsa tarif ve `src/theme/` geçerlidir. Token ya da metin değişince `onizleme.html` de güncellenir.

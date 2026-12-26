@@ -5,7 +5,7 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 - Dil: sade, sıcak, "sen". Hata metni kişiyi suçlamaz, ne yapılacağını söyler.
 - `%{ad}` yerine değer gelir. Türkçede değere ek getirilmez (`%{home}'i` gibi), çünkü ek ada göre değişir.
 - `\n` satır sonudur.
-- E1-E11 numaraları `docs/specs/hesap-ve-ev.md` içindedir.
+- E1-E11 numaraları `docs/specs/hesap-ve-ev.md`, E12-E14 `gorevler-ve-bugun.md`, E15 `evden-ayrilma.md` içindedir.
 
 ## Açılış ve ortak
 
@@ -18,6 +18,9 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `common.retry` | Yeniden dene | Try again | E8 ve E9 düğmesi |
 | `common.signOut` | Çıkış yap | Sign out |  |
 | `common.goHome` | Evime git | Go to my home | E6 düğmesi |
+| `common.cancel` | Vazgeç | Cancel |  |
+| `date.today` | bugün | today | `%{date}` yerine gelir |
+| `date.tomorrow` | yarın | tomorrow | Aynı |
 
 ## Alanlar
 
@@ -114,12 +117,105 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `today.empty.body` | Ev işleri, yapılacağı gün burada görünür. | Chores show up here on the day they need doing. |  |
 | `today.invite.title` | İkinci kişiyi davet et | Invite the second person | Yalnızca tek üyeliyken |
 | `today.invite.body` | Davet kodun Ev sekmesinde. | Your invite code is in the Home tab. |  |
+| `today.empty.add` | İlk görevi ekle | Add your first task | "Görevler"de de kullanılır (#31) |
+| `today.remaining` | Kalan iş: %{count} | Left to do: %{count} | Gecikenler ve bugünün işleri |
+| `today.section.overdue` | Gecikenler | Overdue |  |
+| `today.section.due` | Bugünün işleri | Due today |  |
+| `today.section.asNeeded` | Gerektiğinde | As needed |  |
+| `today.section.done` | Bugün tamamlananlar | Done today |  |
+| `today.dueOn` | Günü: %{date} | Due %{date} | Geciken satırda; tarih "24 Aralık Perşembe" / "Thursday, December 24" |
+| `today.nothing.title` | Bugün yapılacak iş yok | Nothing to do today | H11.8 |
+| `today.nothing.next` | Sıradaki: %{task}, %{date} | Next up: %{task}, %{date} | H11.8 |
+| `today.allDone.title` | Bugünlük hepsi bitti | All done for today | H11.8 |
+| `today.allDone.body` | Elinize sağlık. | Nice work. |  |
 
 ## Görevler
 
 | Anahtar | TR | EN | Not |
 | --- | --- | --- | --- |
 | `tasks.empty.body` | Evin bütün görevleri burada durur. | All of your home's tasks live here. | Başlığı `today.empty.title` |
+| `task.add` | Görev ekle | Add task | Başlık satırındaki düğme |
+| `task.edit` | Görevi düzenle | Edit task |  |
+| `task.repeat.daily` | Her gün | Every day | Formda ve listede |
+| `task.repeat.weekly` | Haftada bir | Once a week | Formda |
+| `task.repeat.monthly` | Ayda bir | Once a month | Formda |
+| `task.repeat.asNeeded` | Gerektiğinde | As needed | Formda ve listede |
+| `task.repeat.weeklyOn` | Haftada bir, %{day} | Weekly on %{day} | Listede; `%{day}` `weekday.long.*` |
+| `task.repeat.monthlyOn` | Ayda bir, ayın %{day}. günü | Monthly on day %{day} | Listede |
+| `task.next` | Sıradaki gün: %{date} | Next: %{date} | H10.1 |
+| `task.overdue` | Gecikti: %{date} | Overdue since %{date} | "Görevler" listesinde |
+| `task.assignee.together` | Birlikte | Together |  |
+| `task.assignee.me` | Ben | Me | Formda |
+| `task.assignee.you` | Sen | You | Listelerde |
+| `task.assignee.togetherLater` | İkinci kişi katılınca ikinizin olur. | It will belong to both of you once the second person joins. | H9.7 |
+| `task.difficulty.easy` | Kolay | Easy |  |
+| `task.difficulty.medium` | Orta | Medium |  |
+| `task.difficulty.hard` | Zor | Hard |  |
+| `task.choose.me` | Ben yaptım | I did it | H11.3 |
+| `task.choose.together` | Birlikte yaptık | We did it together | H11.3 |
+| `task.choose.togetherLater` | İkinci kişi katılınca kullanabilirsin. | You can use this once the second person joins. | H11.4 |
+| `task.done.me` | Sen yaptın | Done by you |  |
+| `task.done.other` | %{name} yaptı | Done by %{name} |  |
+| `task.done.together` | Birlikte yapıldı | Done together | Üyelerden biri sonradan ayrılmış olsa da aynı |
+| `task.formerMember` | Evden ayrılan kişi | someone who left the home | `task.done.other` içinde `%{name}` yerine (H14.5) |
+| `task.undo` | Geri al | Undo | H12.1 |
+| `task.undone` | Geri alındı. | Undone. | Duyuru ve formda bilgi |
+| `task.completeLabel` | Tamamla: %{task} | Mark as done: %{task} | Yalnızca ekran okuyucu |
+| `task.undoLabel` | Geri al: %{task} | Undo: %{task} | Yalnızca ekran okuyucu |
+| `task.added` | Eklendi. İlk gün: %{date}. | Added. First day: %{date}. | H9.5 |
+| `task.addedAsNeeded` | Eklendi. Bugün ekranında, "Gerektiğinde" bölümünde. | Added. Find it on the Today screen, under "As needed". | H9.5 |
+| `task.saved` | Kaydedildi. Sıradaki gün: %{date}. | Saved. Next: %{date}. |  |
+| `task.savedAsNeeded` | Kaydedildi. | Saved. |  |
+
+## Görev formu
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `taskForm.addTitle` | Yeni görev | New task |  |
+| `taskForm.editTitle` | Görevi düzenle | Edit task |  |
+| `taskForm.add` | Görevi ekle | Add task |  |
+| `taskForm.adding` | Görev ekleniyor | Adding the task | Yalnızca ekran okuyucu |
+| `taskForm.save` | Kaydet | Save |  |
+| `taskForm.saving` | Kaydediliyor | Saving | Yalnızca ekran okuyucu |
+| `field.taskTitle.label` | Ne yapılacak? | What needs doing? |  |
+| `field.taskTitle.hint` | En fazla 50 karakter. | Up to 50 characters. |  |
+| `field.taskTitle.required` | Göreve bir ad ver. | Give the task a name. | H9.3 |
+| `field.taskTitle.tooLong` | Görev adı en fazla 50 karakter olabilir. | A task name can be up to 50 characters. | H9.3 |
+| `field.repeat.label` | Ne sıklıkta? | How often? |  |
+| `field.weekday.label` | Hangi gün? | Which day? |  |
+| `field.monthDay.label` | Ayın hangi günü? | Which day of the month? |  |
+| `field.monthDay.dayLabel` | Ayın %{day}. günü | Day %{day} | Yalnızca ekran okuyucu |
+| `field.monthDay.shortMonths` | Bu günün olmadığı aylarda ayın son gününe gelir. | In months without this day, it falls on the last day. | H9.4; 29, 30, 31 |
+| `field.assignee.label` | Kim yapacak? | Who will do it? |  |
+| `field.difficulty.label` | Ne kadar zor? | How hard is it? | Puandan söz edilmez (H9.6) |
+| `taskForm.ruleChange` | Yeni gün düzeni bugünden başlar. | The new schedule starts today. | H10.3 |
+| `taskForm.last.title` | Son tamamlama | Last completed |  |
+| `taskForm.last.none` | Henüz tamamlanmadı. | Not completed yet. |  |
+| `taskForm.last.expired` | 24 saatten uzun oldu, artık geri alınamaz. | It has been more than 24 hours, so this can't be undone. | H12.1 |
+| `weekday.long.mon` | pazartesi | Monday |  |
+| `weekday.long.tue` | salı | Tuesday |  |
+| `weekday.long.wed` | çarşamba | Wednesday |  |
+| `weekday.long.thu` | perşembe | Thursday |  |
+| `weekday.long.fri` | cuma | Friday |  |
+| `weekday.long.sat` | cumartesi | Saturday |  |
+| `weekday.long.sun` | pazar | Sunday |  |
+| `weekday.short.mon` | Pzt | Mon |  |
+| `weekday.short.tue` | Sal | Tue |  |
+| `weekday.short.wed` | Çar | Wed |  |
+| `weekday.short.thu` | Per | Thu |  |
+| `weekday.short.fri` | Cum | Fri |  |
+| `weekday.short.sat` | Cmt | Sat |  |
+| `weekday.short.sun` | Paz | Sun |  |
+
+## Görev silme
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `taskDelete.action` | Görevi sil | Delete task |  |
+| `taskDelete.confirmTitle` | Görev silinsin mi? | Delete this task? |  |
+| `taskDelete.confirmBody` | %{task} bütün listelerden kalkar. Bu işlem geri alınamaz. | %{task} will be removed from every list. This can't be undone. | H10.4 |
+| `taskDelete.deleting` | Görev siliniyor | Deleting the task | Yalnızca ekran okuyucu |
+| `taskDelete.done` | Görev silindi. | Task deleted. |  |
 
 ## Ev ekranı
 
@@ -134,7 +230,7 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `home.waiting` | İkinci kişi bekleniyor | Waiting for the second person |  |
 | `home.complete` | İkiniz de buradasınız. | You are both here. |  |
 | `home.invite.title` | Davet kodu | Invite code |  |
-| `home.invite.help` | Kodu evi paylaştığın kişiye gönder. Katılınca ekranı aşağı çekip yenile. | Send this code to the person you live with. Once they join, pull down to refresh. |  |
+| `home.invite.help` | Kodu evi paylaştığın kişiye gönder. Katılınca burada görünür. | Send this code to the person you live with. They will show up here once they join. | Canlı eşitlemeyle (#32) değişir; öncesinde "Katılınca ekranı aşağı çekip yenile." kalır |
 | `home.invite.codeLabel` | Davet kodu: %{code} | Invite code: %{code} | Yalnızca ekran okuyucu; kod harf harf, aralarında boşlukla verilir |
 | `home.invite.validUntil` | Son geçerlilik: %{date} | Valid until: %{date} | H5.2 |
 | `home.invite.share` | Kodu paylaş | Share code |  |
@@ -152,11 +248,41 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | --- | --- | --- | --- |
 | `homeDelete.action` | Evi sil | Delete home |  |
 | `homeDelete.confirmTitle` | Ev silinsin mi? | Delete this home? |  |
-| `homeDelete.confirmBody` | %{home} ve davet kodu silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin. | %{home} and its invite code will be deleted. This can't be undone. You keep your account and can set up or join another home. |  |
+| `homeDelete.confirmBody` | %{home}, davet kodu ve bütün görevler silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin. | %{home}, its invite code and all its tasks will be deleted. This can't be undone. You keep your account and can set up or join another home. | H13.4; #26 ile değişir |
 | `homeDelete.cancel` | Vazgeç | Cancel |  |
 | `homeDelete.confirm` | Evi sil | Delete home |  |
 | `homeDelete.deleting` | Ev siliniyor | Deleting your home | Yalnızca ekran okuyucu |
 | `homeDelete.done` | Ev silindi. | Your home was deleted. | Ev seçimi ekranında bilgi |
+
+## Ev yönetimi
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `home.invite.full` | Eviniz tamam, ikiniz de buradasınız. Yeni koda gerek yok. | Your home is complete, you're both here. No new code needed. | H13.2; `home.complete` yerine geçer (#26) |
+| `home.manage` | Evi yönet | Manage home |  |
+| `homeLeave.action` | Evden ayrıl | Leave home |  |
+| `homeLeave.hint` | Diğer kişi ve görevler evde kalır. | The other person and the tasks stay. |  |
+| `homeLeave.closed` | Şu an evde tek kişisin. Çıkmak istersen evi silebilirsin. | You're the only one here right now. To leave, you can delete the home. | H13.2 |
+| `homeLeave.confirmTitle` | Evden ayrılmak istiyor musun? | Leave this home? |  |
+| `homeLeave.confirmBody` | %{name} ve görevler evde kalır. Sen bu evi artık göremezsin; dönmek istersen yeni bir davet kodu gerekir. Hesabın açık kalır. | %{name} and the tasks stay. You won't be able to see this home anymore; to come back, you'll need a new invite code. You keep your account. | H14.1 |
+| `homeLeave.leaving` | Evden ayrılıyorsun | Leaving the home | Yalnızca ekran okuyucu |
+| `homeLeave.done` | Evden ayrıldın. | You left the home. | Ev seçimi ekranında bilgi |
+| `homeDelete.hint` | Ev ve bütün görevler kalıcı olarak silinir. | The home and all its tasks are deleted for good. |  |
+| `homeDelete.closed` | Evde iki kişi varken ev silinemez. İstersen evden ayrılabilirsin. | A home with two people can't be deleted. You can leave it instead. | H13.2 |
+
+## Fifti ayarları
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `settings.title` | Fifti ayarları | Fifti settings | Yalnızca "Ayarlar" yazılmaz; telefonunkiyle karışır |
+| `settings.subtitle` | Yalnızca bu telefondaki Fifti'yi değiştirir. | These only change Fifti on this phone. |  |
+| `settings.sameAsPhone` | Telefonla aynı | Same as phone | Görünüm ve dil |
+| `settings.appearance.label` | Görünüm | Appearance |  |
+| `settings.appearance.light` | Açık | Light |  |
+| `settings.appearance.dark` | Koyu | Dark |  |
+| `settings.language.label` | Dil | Language |  |
+| `settings.language.tr` | Türkçe | Türkçe | Çevrilmez |
+| `settings.language.en` | English | English | Çevrilmez |
 
 ## Hatalar
 
@@ -173,3 +299,7 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `error.unexpected` | Bir sorun oluştu. Yeniden dene. | Something went wrong. Try again. | E9 |
 | `error.renewHomeFull` | İkinci kişi eve katılmış. Yeni koda gerek kalmadı. | The second person has joined. You don't need a new code. | E11 |
 | `error.deleteHomeFull` | İkinci kişi eve katıldığı için ev silinmedi. | The second person has joined, so the home wasn't deleted. | E10 |
+| `error.taskDeleted` | Bu görev silinmiş. | This task has been deleted. | E12 |
+| `error.undoExpired` | Bu iş tamamlanalı 24 saatten uzun oldu, artık geri alınamaz. | This was completed more than 24 hours ago, so it can't be undone. | E13 |
+| `error.memberLeft` | Diğer kişi evden ayrılmış. Seçimini kontrol et. | The other person has left the home. Check your choice. | E14 |
+| `error.lastMember` | Evde artık yalnızca sen varsın. Çıkmak istersen evi silebilirsin. | You're the only one left in this home. To leave, you can delete it. | E15 |
