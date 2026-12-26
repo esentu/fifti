@@ -49,7 +49,9 @@ Süs olarak kullanılan marka renkleri (sınır aranmaz, bilgi olarak):
 Telefonun kendi yazı tipi. Kullanım yerleri `typography.ts` içindeki açıklamalarda.
 
 - Telefonun yazı büyütme ayarı kapatılmaz (`allowFontScaling` varsayılan kalır). Düğme ve alanlarda sabit yükseklik yerine `minHeight` kullanılır. Ekranlar %200 yazı boyutunda kaydırılarak kullanılabilmelidir.
-- İki istisna: davet kodu tek satırda kalsın diye `maxFontSizeMultiplier` 1.3; alt menü yazıları dört sekmeye sığsın diye 1.2 (#67 ile; öncesinde üç sekme, 1.5).
+- Üç istisna: davet kodu tek satırda kalsın diye `maxFontSizeMultiplier` 1.3; alt menü yazıları dört sekmeye sığacak kadar, en çok 1.5 (`alt-menu.md`; #67 ile, öncesinde üç sekmede sabit 1.5); bağlantı kartındaki "›" başlığa yer bıraksın diye 1.5.
+- Başlıklar (`title`, `heading`), en uzun kelimesi satıra sığana kadar büyür; kelime ortasından bölünmez (`fit-words.ts`). Normal boyda da sığmayan boşluksuz ad alt satıra geçer.
+- Uygulama açıkken telefonun yazı boyu değişirse açık ekran da hemen değişir. Yazı için `AppText`, alan için `TextField` kullanılır; doğrudan `Text` kullanılırsa bu çalışmaz.
 
 ## Boşluk
 Ekran kenarı `lg`, alanlar arası `lg`, etiket ile alan arası `sm`, kart içi `md`, kartlar arası `md`.

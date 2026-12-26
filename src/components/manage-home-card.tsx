@@ -1,3 +1,4 @@
+import { useEffect, useRef, type ComponentRef } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import type { HomeMessage } from '@/hooks/use-home';
@@ -9,6 +10,7 @@ import { AppText } from './app-text';
 import { Button } from './button';
 import { Card } from './card';
 import { MessageBox } from './message-box';
+import { useRevealField } from './screen';
 
 type ManageHomeCardProps = {
   household: Household;
@@ -87,8 +89,15 @@ type ActionProps = {
 
 function Action({ label, note, message, busyLabel, disabled, onPress }: ActionProps) {
   const { t } = useTranslation();
+  const reveal = useRevealField();
+  const container = useRef<ComponentRef<typeof View>>(null);
+  useEffect(() => {
+    // Kişi sayısı değişince üstteki kart uzar ya da kısalır ve bu bölüm kayar; `note` da o an değişir.
+    if (message) reveal(container.current);
+  }, [message, note, reveal]);
+
   return (
-    <View>
+    <View ref={container} collapsable={false}>
       {message && (
         <View style={styles.message}>
           <MessageBox tone={message.tone} message={t(message.key)} />
@@ -97,6 +106,7 @@ function Action({ label, note, message, busyLabel, disabled, onPress }: ActionPr
       <View style={styles.button}>
         <Button
           kind="danger"
+          alignLeft
           label={label}
           busyLabel={busyLabel}
           disabled={disabled && !busyLabel}

@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Alert, AppState } from 'react-native';
 
@@ -191,6 +192,282 @@ test('H14.3: eş ayrılınca açık ekran kendiliğinden tek üyeli olur, yeni k
   expect(home.invite.code).not.toBe(old);
   await pressTab(tr.tab.tasks);
   await see(tr.task.assignee.together);
+});
+
+test('ev seçimi açıkken başka telefondan eve katılınca "Bugün" açılır', async () => {
+  const app = await renderRouter('./app');
+  await seeTitle(tr.homeChoice.title);
+  await wait(1_000);
+  // Görev haberi evi okutmaz; evi hâlâ olmayan kişide ekran değişmez.
+  const before = reads();
+  live.announce([ADA], 'tasks_changed');
+  await wait(1_000);
+  expect(reads()).toEqual(before);
+  live.announce([ADA], 'household_changed');
+  await wait(1_000);
+  expect(reads()).toEqual({ ...before, home: before.home + 1 });
+  expect(app.getPathname()).toBe('/home-choice');
+
+  server.addHousehold([CAN, ADA]);
+  live.announce([ADA, CAN], 'household_changed');
+  await seeTitle(tr.tab.today);
+  expect(app.getPathname()).toBe('/today');
+  expect(router.canGoBack()).toBe(false);
+});
+
+test.each([
+  ['ev kurma', tr.homeChoice.createTitle, tr.homeCreate.title],
+  ['kodla katılma', tr.homeChoice.joinTitle, tr.homeJoin.title],
+])('%s açıkken başka telefondan eve katılınca "Bugün" açılır', async (_name, card, title) => {
+  await renderRouter('./app');
+  await seeTitle(tr.homeChoice.title);
+  await wait(1_000);
+  await press(card);
+  await seeTitle(title);
+  server.addHousehold([CAN, ADA]);
+  live.announce([ADA, CAN], 'household_changed');
+  await seeTitle(tr.tab.today);
+  expect(router.canGoBack()).toBe(false);
+});
+
+/** Adı geçen isteğin yanıtı, dönen işlev çağrılana kadar bekler; sunucu isteği hemen işler. */
+function holdReply(name: string) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  globalThis.fetch = (async (input: string, init: RequestInit) => {
+    const reply = await fakeFetch(input, init);
+    if (String(input).endsWith(name)) await held;
+    return reply;
+  }) as typeof fetch;
+  return () => act(async () => release());
+}
+
+const answerAlert = () =>
+  act(async () => jest.mocked(Alert.alert).mock.lastCall![2]!.at(-1)!.onPress!());
+
+describe.each(['create_household', 'join_household'])('%s yanıtı gecikince', (request) => {
+  const send = async () => {
+    if (request === 'join_household') {
+      await press(tr.homeChoice.joinTitle);
+      const { code } = server.households[0].invite;
+      await fireEvent.changeText(screen.getByLabelText(tr.field.code.label), code);
+      await press(tr.homeJoin.submit);
+    } else {
+      await press(tr.homeChoice.createTitle);
+      await fireEvent.changeText(screen.getByLabelText(tr.field.homeName.label), 'Bizim ev');
+      await fireEvent.press(screen.getByRole('radio', { name: tr.home.type.couple }));
+      await press(tr.homeCreate.submit);
+    }
+  };
+  /** Formu gönderir; ev, kişinin kendi haberiyle yanıttan önce açılır. */
+  async function openHomeBeforeReply() {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    if (request === 'join_household') server.addHousehold([CAN]);
+    await renderRouter('./app');
+    await seeTitle(tr.homeChoice.title);
+    await wait(1_000);
+    const release = holdReply(request);
+    await send();
+    await seeTitle(tr.tab.today);
+    await pressTab(tr.tab.home);
+    await wait(1_000);
+    return { release, home: server.households[0] };
+  }
+  /** Yanıt gelir; bağlantı da koptuğu için ekranı düzeltecek yeni bir okuma olmaz. */
+  const releaseOffline = async (release: () => Promise<void>) => {
+    await wait(1_000);
+    server.online = false;
+    await release();
+    await wait(1_000);
+  };
+
+  test('evden ayrılan kişiye eski ev geri gelmez', async () => {
+    const { release, home } = await openHomeBeforeReply();
+    if (home.members.length === 1) {
+      home.members.push(CAN);
+      live.announce([ADA], 'household_changed');
+      await wait(1_000);
+    }
+    await press(tr.homeLeave.action);
+    await answerAlert();
+    await see(tr.homeLeave.done);
+    await releaseOffline(release);
+    expect(screen.getByText(tr.homeLeave.done)).toBeTruthy();
+  });
+
+  test('silinen ev geri gelmez', async () => {
+    const { release, home } = await openHomeBeforeReply();
+    if (home.members.length === 2) {
+      server.leave(CAN);
+      live.announce([ADA], 'household_changed');
+      await wait(1_000);
+    }
+    await press(tr.homeDelete.action);
+    await answerAlert();
+    await see(tr.homeDelete.done);
+    await releaseOffline(release);
+    expect(screen.getByText(tr.homeDelete.done)).toBeTruthy();
+  });
+
+  test('yenilenen kodun yerine eskisi gelmez', async () => {
+    const { release, home } = await openHomeBeforeReply();
+    if (home.members.length === 2) {
+      server.leave(CAN);
+      live.announce([ADA], 'household_changed');
+      await wait(1_000);
+    }
+    const old = home.invite.code;
+    await press(tr.home.invite.renew);
+    await see(tr.home.invite.renewed);
+    expect(home.invite.code).not.toBe(old);
+    await releaseOffline(release);
+    expect(screen.getByText(home.invite.code)).toBeTruthy();
+  });
+
+  test('ev haberle açılmadıysa yanıt açar', async () => {
+    live.online = false;
+    if (request === 'join_household') server.addHousehold([CAN]);
+    await renderRouter('./app');
+    await seeTitle(tr.homeChoice.title);
+    const release = holdReply(request);
+    await send();
+    await wait(1_000);
+    await release();
+    await seeTitle(tr.tab.today);
+  });
+});
+
+test('bağlantı dönünce ilk okuma başarısız olursa bekleme katlanarak yeniden denenir', async () => {
+  await renderRouter('./app');
+  await seeTitle(tr.homeChoice.title);
+  await wait(1_000);
+  server.addHousehold([CAN, ADA]);
+  server.failures.set('/get_my_household', { status: 503, body: { message: 'ham' } });
+  const before = server.count('get_my_household');
+  live.announce([ADA], 'household_changed');
+  await wait(1_000);
+  expect(server.count('get_my_household')).toBe(before + 1);
+  await wait(5_000);
+  expect(server.count('get_my_household')).toBe(before + 2);
+  await wait(5_000);
+  expect(server.count('get_my_household')).toBe(before + 2);
+  server.failures.clear();
+  await wait(6_000);
+  await seeTitle(tr.tab.today);
+});
+
+test('yeni haber bekleyen denemenin yerine geçer', async () => {
+  await renderRouter('./app');
+  await seeTitle(tr.homeChoice.title);
+  await wait(1_000);
+  server.failures.set('/get_my_household', { status: 503, body: { message: 'ham' } });
+  const before = server.count('get_my_household');
+  for (let i = 0; i < 2; i++) {
+    live.announce([ADA], 'household_changed');
+    await wait(2_500);
+  }
+  expect(server.count('get_my_household')).toBe(before + 2);
+  // İlk denemenin süresi dolar, ikincininki dolmaz.
+  await wait(1_000);
+  expect(server.count('get_my_household')).toBe(before + 2);
+});
+
+test.each(['beklerken', 'okuma sürerken'])(
+  'ev açılınca yeniden deneme durur (%s)',
+  async (moment) => {
+    await renderRouter('./app');
+    await seeTitle(tr.homeChoice.title);
+    await wait(1_000);
+    server.failures.set('/get_my_household', { status: 503, body: { message: 'ham' } });
+    const release = moment === 'okuma sürerken' ? holdReply('get_my_household') : null;
+    live.announce([ADA], 'household_changed');
+    await wait(1_000);
+    live.drop();
+    await press(tr.homeChoice.createTitle);
+    await fireEvent.changeText(screen.getByLabelText(tr.field.homeName.label), 'Bizim ev');
+    await fireEvent.press(screen.getByRole('radio', { name: tr.home.type.couple }));
+    await press(tr.homeCreate.submit);
+    await seeTitle(tr.tab.today);
+    await release?.();
+    await wait(500);
+    const before = server.count('get_my_household');
+    await wait(20_000);
+    expect(server.count('get_my_household')).toBe(before);
+  },
+);
+
+test('yeniden deneme aralığı 60 saniyeyi geçmez', async () => {
+  await renderRouter('./app');
+  await seeTitle(tr.homeChoice.title);
+  await wait(1_000);
+  server.failures.set('/get_my_household', { status: 503, body: { message: 'ham' } });
+  const before = server.count('get_my_household');
+  live.announce([ADA], 'household_changed');
+  // 5 + 10 + 20 + 40 saniye: ilk okuma ve dört deneme
+  await wait(76_000);
+  expect(server.count('get_my_household')).toBe(before + 5);
+  for (let tries = 6; tries <= 8; tries++) {
+    await wait(60_000);
+    expect(server.count('get_my_household')).toBe(before + tries);
+  }
+});
+
+test.each(['beklerken', 'okuma sürerken'])(
+  'arka planda yeniden denenmez, öne gelince ev okunur (%s)',
+  async (moment) => {
+    await renderRouter('./app');
+    await seeTitle(tr.homeChoice.title);
+    await wait(1_000);
+    server.addHousehold([CAN, ADA]);
+    server.failures.set('/get_my_household', { status: 503, body: { message: 'ham' } });
+    const release = moment === 'okuma sürerken' ? holdReply('get_my_household') : null;
+    live.announce([ADA], 'household_changed');
+    await wait(1_000);
+    await appState('background');
+    await release?.();
+    const before = server.count('get_my_household');
+    await wait(120_000);
+    expect(server.count('get_my_household')).toBe(before);
+    // Öne gelince yapılan okuma da başarısız olursa deneme sürer.
+    await appState('active');
+    await wait(1_000);
+    expect(server.count('get_my_household')).toBeGreaterThan(before);
+    server.failures.clear();
+    await wait(6_000);
+    await seeTitle(tr.tab.today);
+  },
+);
+
+test.each([
+  ['kart', tr.homeChoice.createTitle, tr.homeCreate.title],
+  ['ayarlar', tr.settings.title, tr.settings.title],
+])('"Evden ayrıldın." kapanırken süren okumanın getirdiği ev açılır (%s)', async (_n, button, title) => {
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const home = await openHome();
+  await pressTab(tr.tab.home);
+  await press(tr.homeLeave.action);
+  await answerAlert();
+  await see(tr.homeLeave.done);
+  await wait(1_000);
+  home.members.push(ADA);
+  const release = holdReply('get_my_household');
+  live.announce([ADA], 'household_changed');
+  await wait(1_000);
+  await press(button);
+  await seeTitle(title);
+  await release();
+  await seeTitle(tr.tab.today);
+});
+
+test('bağlantı kopukken katılınan ev, bağlantı gelince açılır', async () => {
+  await renderRouter('./app');
+  await seeTitle(tr.homeChoice.title);
+  await wait(1_000);
+  live.drop();
+  server.addHousehold([CAN, ADA]);
+  live.online = true;
+  await wait(12_000);
+  await seeTitle(tr.tab.today);
 });
 
 test('kişi başka telefonundan ayrılınca bu telefon da ev seçimine geçer, mesaj göstermez', async () => {

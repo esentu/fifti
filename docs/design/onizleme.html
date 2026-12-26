@@ -759,7 +759,7 @@ const screens = () => {
       ['İki üye', homeTab({ two: true })],
       ['Evden ayrılma onayı', homeTab({ two: true, dialog: 'leave' })],
       ['Evden ayrılamadı (E8)', homeTab({ two: true, leaveError: 'error.offline' })],
-      ['Bu sırada tek kalmış (E15)', homeTab({ top: 'error.lastMember', topKind: 'bad' })],
+      ['Bu sırada tek kalmış (E15)', homeTab({ expired: true, leaveError: 'error.lastMember' })],
       ['Yenileme başarısız (E8)', homeTab({ two: true, top: 'error.offline', topKind: 'bad', topAction: 'common.retry' })],
       ['Kod yenilenirken ikinci kişi katıldı (E11)', homeTab({ two: true, top: 'error.renewHomeFull', topKind: 'info' })],
       ['Ev silinirken ikinci kişi katıldı (E10)', homeTab({ two: true, top: 'error.deleteHomeFull', topKind: 'bad' })],

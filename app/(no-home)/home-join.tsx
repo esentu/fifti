@@ -21,12 +21,14 @@ import { spacing } from '@/theme';
 export default function HomeJoinScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { show, reload } = useHousehold();
+  const { startHomeRequest, reload } = useHousehold();
   const form = useForm<Extract<JoinFailure, string>>();
   const [code, setCode] = useState('');
 
   const submit = () =>
     form.submit({ code: validateCode(code) }, async () => {
+      // Kişinin kendi haberi evi yanıttan önce açabilir; geç yanıt sonraki değişikliği ezmez.
+      const show = startHomeRequest();
       const result = await joinHousehold(code);
       if (!result.ok) return result.failure;
       show(result.household);

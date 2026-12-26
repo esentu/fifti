@@ -75,7 +75,9 @@ flowchart TD
 
 Evde tek kişi varken "Bugün"de bir davet kartı durur; dokununca "Ev" sekmesi açılır.
 
-"Fifti ayarları" iki yerde de aynı ekrandır; "Geri" açıldığı yere döner. Ekran açıkken kişi başka telefonundan bir eve katılırsa "Bugün", evden çıkarsa ev seçimi kendiliğinden açılır.
+"Fifti ayarları" iki yerde de aynı ekrandır; "Geri" açıldığı yere döner.
+
+Kişi başka telefonundan bir eve katılır ya da ev kurarsa, evi olmayan kişinin hangi ekranı açık olursa olsun "Bugün" kendiliğinden açılır. Başka telefonundan evden çıkarsa ev seçimi açılır.
 
 ---
 
@@ -364,7 +366,7 @@ Her kişinin kendi kanalı vardır (`user:` ve hesap kimliği). Alıcıları her
 | `household_members` ekleme, silme | `notify_household_changed` | `household_changed` | Evdekiler ve çıkan kişi |
 | `profiles` içinde ad | `notify_name_changed` | `household_changed` | Kişi ve ev arkadaşı |
 
-- `tasks_changed` gelince `get_tasks`, `household_changed` gelince `get_my_household` ve `get_tasks` çağrılır. Evi olmayan kişide yalnızca "Fifti ayarları" açıkken `profiles` ve `get_my_household` okunur.
+- `tasks_changed` gelince `get_tasks`, `household_changed` gelince `get_my_household` ve `get_tasks` çağrılır. Evi olmayan kişide `get_my_household`, "Fifti ayarları" açıkken ayrıca `profiles` okunur.
 - Haber kaçabilir. Bu yüzden sekme açılınca, uygulama öne gelince, aşağı çekilince ve kanal yeniden kurulunca da okunur; `day_ends_at` anında `get_tasks` yeniden istenir.
 
 ---
@@ -382,6 +384,8 @@ Satırı bul, soldan sağa ilerle. "Sunucu" sütunundaki fonksiyonun güncel hâ
 | Hesap açma | [sign-up.tsx](../app/%28auth%29/sign-up.tsx), [auth-errors.ts](../src/lib/auth-errors.ts) | Supabase Auth, `handle_new_user` | H1, [kayit.md](design/kayit.md) | [auth-flow-test.tsx](../src/__tests__/auth-flow-test.tsx), [04_hesap_test.sql](../supabase/tests/04_hesap_test.sql) |
 | Çıkış, oturumun saklanması | [session-provider.tsx](../src/session/session-provider.tsx), [supabase.ts](../src/lib/supabase.ts) | Supabase Auth | H3 | [auth-flow-test.tsx](../src/__tests__/auth-flow-test.tsx), [cold-start-sign-out-test.tsx](../src/__tests__/cold-start-sign-out-test.tsx) |
 | Ev seçimi | [home-choice.tsx](../app/%28no-home%29/home-choice.tsx) | - | [ev-secimi.md](design/ev-secimi.md) | [home-flow-test.tsx](../src/__tests__/home-flow-test.tsx) |
+| Başka telefondan katılınca evin açılması | [(no-home)/_layout.tsx](../app/%28no-home%29/_layout.tsx), [use-joined-home.ts](../src/hooks/use-joined-home.ts) | `get_my_household`, `notify_household_changed` | [ev-secimi.md](design/ev-secimi.md) | [live-test.tsx](../src/__tests__/live-test.tsx), [settings-test.tsx](../src/__tests__/settings-test.tsx) |
+| Ev bilgisini gösterme; geç gelen yanıtın yeni durumu ezmemesi | [session-provider.tsx](../src/session/session-provider.tsx) içinde `startHomeRequest`, [use-household.ts](../src/session/use-household.ts) | - | - | [live-test.tsx](../src/__tests__/live-test.tsx), [settings-test.tsx](../src/__tests__/settings-test.tsx) |
 | Evi olmayan kişinin ayarları | [no-home-settings.tsx](../app/%28no-home%29/no-home-settings.tsx) (ekranın kendisi [settings.tsx](../app/settings.tsx)), [use-my-name.ts](../src/hooks/use-my-name.ts), [household.ts](../src/lib/household.ts) | `profiles` tablosu, `get_my_household`, `update_display_name` | [ev-secimi.md](design/ev-secimi.md), [ayarlar.md](design/ayarlar.md) | [settings-test.tsx](../src/__tests__/settings-test.tsx) |
 | Ev kurma | [home-create.tsx](../app/%28no-home%29/home-create.tsx), [household.ts](../src/lib/household.ts) | `create_household` | H4, [ev-kurma.md](design/ev-kurma.md) | [home-flow-test.tsx](../src/__tests__/home-flow-test.tsx), [05_ev_fonksiyonlari_test.sql](../supabase/tests/05_ev_fonksiyonlari_test.sql) |
 | Kodla katılma | [home-join.tsx](../app/%28no-home%29/home-join.tsx), [household.ts](../src/lib/household.ts) | `join_household`, `try_join_household` | H6, [kodla-katilma.md](design/kodla-katilma.md) | [home-flow-test.tsx](../src/__tests__/home-flow-test.tsx), [05_ev_fonksiyonlari_test.sql](../supabase/tests/05_ev_fonksiyonlari_test.sql) |
@@ -414,6 +418,7 @@ Satırı bul, soldan sağa ilerle. "Sunucu" sütunundaki fonksiyonun güncel hâ
 | --- | --- | --- | --- |
 | Ekrandaki bir yazı | [tr.json](../src/i18n/tr.json), [en.json](../src/i18n/en.json) | [metinler.md](design/metinler.md) | [i18n-test.ts](../src/i18n/__tests__/i18n-test.ts) |
 | Renk, boşluk, yazı boyu | [colors.ts](../src/theme/colors.ts), [layout.ts](../src/theme/layout.ts), [typography.ts](../src/theme/typography.ts) | [tema.md](design/tema.md) | [contrast-test.ts](../src/theme/__tests__/contrast-test.ts) |
+| Büyük yazı, başlıkların bölünmemesi | [app-text.tsx](../src/components/app-text.tsx), [fit-words.ts](../src/theme/fit-words.ts) | [tema.md](design/tema.md) | [app-text-test.tsx](../src/components/__tests__/app-text-test.tsx), [fit-words-test.ts](../src/theme/__tests__/fit-words-test.ts) |
 | Görünüm ve dil seçimi | [settings.tsx](../app/settings.tsx), [preferences.ts](../src/lib/preferences.ts), [appearance.ts](../src/theme/appearance.ts), [index.ts](../src/i18n/index.ts) | [ayarlar.md](design/ayarlar.md) | [settings-test.tsx](../src/__tests__/settings-test.tsx), [settings-cold-start-test.tsx](../src/__tests__/settings-cold-start-test.tsx) |
 | Tarih yazımı | [format-date.ts](../src/i18n/format-date.ts), [use-format-day.ts](../src/i18n/use-format-day.ts), [local-date.ts](../src/lib/local-date.ts) | [metinler.md](design/metinler.md) | [format-date-test.ts](../src/i18n/__tests__/format-date-test.ts), [local-date-test.ts](../src/lib/__tests__/local-date-test.ts) |
 | Bağlantı hatası, bekleme süresi | [call-function.ts](../src/lib/call-function.ts), [fetch-with-timeout.ts](../src/lib/fetch-with-timeout.ts) | E8 ve E9, [hesap-ve-ev.md](specs/hesap-ve-ev.md) | [fetch-with-timeout-test.ts](../src/lib/__tests__/fetch-with-timeout-test.ts) |
