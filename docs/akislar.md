@@ -1,0 +1,459 @@
+# Akışlar ve değişiklik haritası
+
+Fifti bugün nasıl çalışıyor ve bir şeyi değiştirmek için nereye bakılır? Diyagramlar koddan çıkarıldı. Kuralların tamamı [docs/specs](specs) altında, nedenleri [docs/decisions.md](decisions.md) dosyasındadır.
+
+**Kurucular için**
+1. [Ekran haritası](#1-ekran-haritası)
+2. [Hesap ve ev](#2-hesap-ve-ev)
+3. [Bir görevin yolculuğu](#3-bir-görevin-yolculuğu)
+
+**Ekip için**
+
+4. [Tablolar ve ilişkileri](#4-tablolar-ve-ilişkileri)
+5. [Telefon, sunucu ve canlı haber](#5-telefon-sunucu-ve-canlı-haber)
+6. [Neyi değiştireceksem nereye bakarım](#6-neyi-değiştireceksem-nereye-bakarım)
+
+Diyagramlarda düz kutu bir ekran ya da adım, eşkenar dörtgen bir sorudur. "Sunucu", iki telefonun ortak bilgisinin durduğu yerdir. Yazı küçük gelirse diyagramın üstündeki ↔ düğmesi büyütür.
+
+---
+
+## 1. Ekran haritası
+
+### Uygulama açılınca
+
+```mermaid
+flowchart TD
+  A["Açılış ekranı"] --> B{"Bu telefonda<br/>giriş yapılmış mı?"}
+  B -->|Hayır| C["Giriş yap"]
+  B -->|Evet| D{"Kişinin evi<br/>var mı?"}
+  D -->|Hayır| E["Ev seçimi"]
+  D -->|Evet| F["Bugün"]
+  E & F ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
+```
+
+İnternet yoksa açılış ekranında hata, "Yeniden dene" ve "Çıkış yap" görünür. Giriş açık kalır.
+
+### Evi olmayan kişi
+
+```mermaid
+flowchart TD
+  G["Giriş yap"] <--> H["Hesap aç"]
+  G -->|evi varsa| B["Bugün"]
+  G -->|evi yoksa| S["Ev seçimi"]
+  H --> S
+  S --> K["Ev kur"]
+  S --> J["Kodla katıl"]
+  K --> B
+  J --> B
+  B ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
+```
+
+"Ev kur" ve "Kodla katıl" ekranlarından geri dönülür. Ev seçiminden "Çıkış yap" ile girişe dönülür.
+
+### Evi olan kişi
+
+Alt menüdeki üç sekme "Bugün", "Görevler" ve "Ev"dir; birinden öbürüne her zaman geçilir.
+
+```mermaid
+flowchart TD
+  B["Bugün"] -->|ekle ya da düzenle| F["Görev formu"]
+  T["Görevler"] -->|ekle ya da düzenle| F
+  F -->|biter ya da<br/>vazgeçilir| X["Açıldığı sekme"]
+```
+
+```mermaid
+flowchart TD
+  E["Ev"] <--> A["Fifti ayarları:<br/>ad, görünüm, dil"]
+  E -->|Çıkış yap| G["Giriş yap"]
+  E -->|Evden ayrıl<br/>ya da Evi sil| S["Ev seçimi"]
+  A & G & S ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
+```
+
+Evde tek kişi varken "Bugün"de bir davet kartı durur; dokununca "Ev" sekmesi açılır.
+
+---
+
+## 2. Hesap ve ev
+
+### Ev kurma
+
+```mermaid
+flowchart TD
+  A["Ev seçimi: Ev kur"] --> B["Evin adını yaz,<br/>kim yaşıyor seç"]
+  B --> C["Ev kurulur,<br/>davet kodu hazırlanır"]
+  C --> D["Bugün açılır"]
+  D --> E["Ev sekmesi:<br/>Kodu paylaş"]
+```
+
+Kod 6 karakterdir ve 7 gün geçerlidir. "Kodu yenile" yeni kod verir; eski kod o anda çalışmaz olur.
+
+### Kodla katılma
+
+```mermaid
+flowchart TD
+  A["Ev seçimi:<br/>Kodla katıl"] --> B["6 karakterlik<br/>kodu yaz"]
+  B --> C{"Sunucu kodu<br/>kabul etti mi?"}
+  C -->|Hayır| D["Nedeni yazar,<br/>kod ekranda kalır"]
+  D --> B
+  C -->|Evet| E["Bugün açılır"]
+  D & E ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
+```
+
+Sunucu şu sırayla bakar ve ilk takıldığı nedeni yazar:
+
+1. "Zaten bir evdesin."
+2. "Çok fazla deneme oldu."
+3. "Bu kod geçerli değil."
+4. "Bu evde zaten iki kişi var."
+5. "Bu kodun süresi dolmuş."
+
+- Sınır 15 dakikada 5 yanlış denemedir. Hem kişi hem internet bağlantısı başına sayılır; aynı ev internetindeki iki telefonun denemeleri toplanır. Sınırdayken doğru kod da kabul edilmez.
+- Bir kez kullanılmış kod, evde yeniden yer açılsa da geçerli sayılmaz.
+- Katılınca evdeki kişinin açık ekranı kendiliğinden iki kişilik olur.
+
+### Evden ayrılma
+
+Yalnızca evde iki kişi varken açıktır. Tek kişiyken düğme kapalı durur ve nedeni yazar.
+
+```mermaid
+flowchart TD
+  A["Ev: Evden ayrıl"] --> B{"Emin misin?"}
+  B -->|Vazgeç| C["Hiçbir şey değişmez"]
+  B -->|Evden ayrıl| D{"Eş bu sırada<br/>ayrılmış mı?"}
+  D -->|Evet| E["Ayrılamaz: evde<br/>yalnızca o kalmış"]
+  D -->|Hayır| F["Ev seçimi açılır"]
+  E & F ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
+```
+
+- Ev ve görevler kalan kişide kalır. Ayrılana verilmiş görevler "Birlikte" olur. Yaptığı işlerin kaydı kalır, adının yerinde "Evden ayrılan kişi" yazar.
+- Kalan kişi davet kodunu "Süresi doldu" olarak görür. Birini çağırmak için "Kodu yenile"ye basması gerekir.
+- Ayrılan kişi yeni kodla aynı eve dönerse kayıtlarda adı yeniden görünür.
+
+### Ev silme
+
+Yalnızca evde tek kişi varken açıktır. İki kişiyken düğme kapalı durur ve nedeni yazar.
+
+```mermaid
+flowchart TD
+  A["Ev: Evi sil"] --> B{"Emin misin?"}
+  B -->|Vazgeç| C["Hiçbir şey değişmez"]
+  B -->|Evi sil| D{"Bu sırada ikinci<br/>kişi katılmış mı?"}
+  D -->|Evet| E["Ev silinmez, iki<br/>kişilik ev görünür"]
+  D -->|Hayır| F["Ev, kod ve bütün<br/>görevler silinir"]
+  F --> G["Ev seçimi açılır"]
+  G ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
+```
+
+Silme geri alınamaz. Kişinin hesabı açık kalır.
+
+---
+
+## 3. Bir görevin yolculuğu
+
+### Ekleme
+
+```mermaid
+flowchart TD
+  A["Bugün ya da Görevler:<br/>Görev ekle"] --> B["Ne yapılacak? yaz"]
+  B --> C["İstersen değiştir:<br/>tekrar, gün,<br/>kim, zorluk"]
+  C --> D["Görevi ekle"]
+  D --> E["İlk günü söylenir"]
+  E --> F["Eşin telefonunda<br/>da görünür"]
+```
+
+Hiçbir şey değiştirilmezse görev haftada bir, bugünün gününde, "Birlikte" ve orta zorlukta eklenir.
+
+### Bugüne düşme ve gecikme
+
+Haftada bir ve ayda bir görevler:
+
+```mermaid
+flowchart TD
+  A["Sırada: yalnızca<br/>Görevler'de görünür"] -->|günü gelir| B["Bugünün işleri"]
+  B -->|yapılır| D["Bugün tamamlananlar"]
+  B -->|gün biter,<br/>yapılmamıştır| C["Gecikenler"]
+  C -->|yapılır| D
+  C -->|sonraki günü gelir| B
+  D -->|gün biter| A
+```
+
+- Yeni eklenen görevin günü bugünse doğrudan "Bugünün işleri"ne girer.
+- Geç yapmak sonraki günü kaydırmaz: perşembe işi cumartesi yapılırsa sıradaki gün yine perşembedir.
+- Aynı görev listede iki kez birikmez.
+- **Her gün** görevi her gün yeniden gelir, "gecikti" olmaz.
+- **Gerektiğinde** görevi "Bugün"de kendi bölümünde hep durur ve günde birkaç kez yapılabilir.
+- Görevin tekrarı ya da günü değişirse yeni düzen bugünden başlar, eski gecikme silinir.
+- Gün gece yarısı değişir. Saat dilimi, evi kuran telefondan ev kurulurken alınır; iki telefonda da aynıdır.
+
+### Tamamlama
+
+```mermaid
+flowchart TD
+  A["Daireye dokun:<br/>hazır seçimle biter"] --> C{"İş hâlâ<br/>bekliyor mu?"}
+  B["Satıra dokun: Ben yaptım<br/>ya da Birlikte yaptık"] --> C
+  C -->|Evet| D["Kaydedilir"]
+  C -->|Eş önce yapmış| E["Eşin yaptığı yazar"]
+  C -->|Gün değişmiş| F["Kaydedilmez,<br/>liste yenilenir"]
+  D & E & F ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
+```
+
+- Dairenin hazır seçimi: görev "Birlikte" ise "Birlikte yaptık", bir kişininse "Ben yaptım". Evde tek kişi varsa hep "Ben yaptım".
+- Biten satır yerinden oynamaz. "Bugün tamamlananlar" bölümüne liste yeniden kurulunca geçer (ör. sekme değişince).
+- İnternet yoksa satırda hata ve "Yeniden dene" çıkar. Yeniden denemek ikinci kayıt açmaz.
+- "Birlikte yaptık" denirken eş evden ayrılmışsa iş kaydedilmez ve nedeni yazar.
+- Görev bu sırada silinmişse satır kalkar ve "Bu görev silinmiş." yazar.
+
+### Geri alma
+
+İki kişi de her tamamlamayı 24 saat içinde geri alabilir.
+
+```mermaid
+flowchart TD
+  A["Aynı gün:<br/>Bugün, Geri al"] --> C{"24 saat<br/>doldu mu?"}
+  B["Gün değiştiyse: görevi aç,<br/>Son tamamlama, Geri al"] --> C
+  C -->|Evet| D["Geri alınamaz"]
+  C -->|Hayır| E["Kayıt kalkar"]
+  E --> F{"Yeni dönemi<br/>başlamış mı?"}
+  F -->|Hayır| G["Görev yeniden<br/>yapılacak olur"]
+  F -->|Evet| H["Yalnızca eski<br/>kayıt silinmiş olur"]
+  G & H ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
+```
+
+Dönem, görevin bir gününden sonraki gününe kadar geçen süredir. "Gerektiğinde" görevinin dönemi yoktur; yalnızca seçilen kayıt kalkar.
+
+### Eşin telefonuna haber
+
+```mermaid
+%%{init: {"sequence": {"actorMargin": 12, "width": 110, "diagramMarginX": 4}}}%%
+sequenceDiagram
+  participant S as Sen
+  participant F as Sunucu
+  participant E as Eşin
+  S->>F: Bulaşığı yaptım
+  F-->>S: Kaydedildi
+  F-->>E: Bir şey değişti
+  E->>F: Yeni listeyi ver
+  F-->>E: Güncel liste
+```
+
+- Haberin içinde görev adı ya da kişi bilgisi yoktur; yalnızca "yenile" der.
+- Uygulama kapalıysa ya da arka plandaysa haber gelmez; açılınca liste yenilenir. Telefon bildirimi henüz yoktur.
+- Ekleme, düzenleme, silme, geri alma, katılma, ayrılma ve ad değiştirme de aynı yolla duyurulur.
+
+---
+
+## 4. Tablolar ve ilişkileri
+
+Buradan sonrası ekip içindir. Sütunların tamamı [supabase/migrations](../supabase/migrations) içindedir.
+
+### Kişi ve ev
+
+```mermaid
+erDiagram
+  profiles ||--o| household_members : "en çok bir üyelik"
+  households ||--|{ household_members : "1 ya da 2 üye"
+  households ||--o| household_invites : "tek kod"
+  profiles {
+    uuid id
+    text display_name
+  }
+  household_members {
+    uuid id
+    uuid household_id
+    uuid user_id
+    int slot
+  }
+  households {
+    uuid id
+    text name
+    text type
+    text timezone
+  }
+```
+
+`household_invites` kodu, bitiş zamanını (`expires_at`) ve kullanıldığı anı (`used_at`) tutar. `profiles.id`, Supabase Auth'taki `auth.users.id` değeridir; satır kayıtta kendiliğinden oluşur. Yanlış kod denemeleri ayrıca `join_attempts` tablosunda, hesap ve IP ile en çok yaklaşık 1 gün durur.
+
+### Görev ve tamamlama
+
+```mermaid
+erDiagram
+  profiles |o--o{ task_completions : "yapan"
+  tasks ||--o{ task_completions : "kayıtları"
+  households ||--o{ tasks : "görevleri"
+  household_members |o--o{ tasks : "sorumlu"
+  tasks {
+    uuid id
+    text repeat
+    date start_date
+    uuid assignee_member_id
+    timestamp deleted_at
+  }
+  task_completions {
+    uuid id
+    date period_start
+    uuid done_by
+    uuid done_with
+    timestamp undone_at
+  }
+```
+
+- **Kim neyi okur:** `profiles`, `households` ve `household_members` `public` şemasındadır; RLS yalnızca kişinin kendi evini gösterir. Öbür dört tablo `private` şemasındadır, API'den ulaşılmaz. Uygulama bugün hiçbir tabloyu doğrudan okumaz, hepsini fonksiyonla alır.
+- `assignee_member_id` boşsa görev "Birlikte"dir; üyelik silinince kendiliğinden boşalır.
+- `done_by` ve `done_with` üyeliğe değil hesaba bağlıdır; kişi ayrılsa da kalır, hesap silinince boşalır.
+- Silinen görev (`deleted_at`) ve geri alınan kayıt (`undone_at`) satır olarak durur. Ev silinince hepsi gider.
+- Görevin durumu (`overdue`, `due`, `done` ...) saklanmaz; `private.tasks_json` her okumada hesaplar.
+
+---
+
+## 5. Telefon, sunucu ve canlı haber
+
+### Bir istek (örnek: tamamlama)
+
+```mermaid
+%%{init: {"sequence": {"actorMargin": 12, "width": 110, "diagramMarginX": 4}}}%%
+sequenceDiagram
+  participant U as Uygulama
+  participant P as public
+  participant V as private
+  Note over U: callFunction
+  U->>P: rpc complete_task
+  P->>V: complete_task
+  Note over V: lock_home<br/>pending_due<br/>kaydı yazar
+  V-->>P: ok, task
+  P-->>U: ok, task
+  Note over U: listeyi günceller
+```
+
+- `public` fonksiyonlar yalnızca aynı adlı `private` fonksiyonu çağırır; kural `private`'takindedir.
+- Beklenen hatalar HTTP 200 ile `ok: false` ve `error` olarak döner. Hata adını ekrandaki metne [household.ts](../src/lib/household.ts) ve [tasks.ts](../src/lib/tasks.ts) çevirir.
+- Sözleşme: [ev-fonksiyonlari.md](api/ev-fonksiyonlari.md), [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md).
+
+### Canlı haber
+
+```mermaid
+%%{init: {"sequence": {"actorMargin": 12, "width": 110, "diagramMarginX": 4}}}%%
+sequenceDiagram
+  participant T as Sunucu
+  participant K as Kanal
+  participant U as Uygulama
+  Note over T: tetikleyici,<br/>notify_users
+  T->>K: realtime.send
+  K-->>U: tasks_changed
+  Note over U: 200 ms<br/>bekler
+  U->>T: get_tasks
+  T-->>U: güncel liste
+```
+
+Her kişinin kendi kanalı vardır (`user:` ve hesap kimliği). Alıcıları her değişiklikte sunucu seçer.
+
+| Ne değişince | Tetikleyicinin fonksiyonu | Haber | Kime |
+| --- | --- | --- | --- |
+| `tasks` ekleme, güncelleme | `notify_tasks_changed` | `tasks_changed` | Evdekiler |
+| `task_completions` ekleme, güncelleme | `notify_completions_changed` | `tasks_changed` | Evdekiler |
+| `household_members` ekleme, silme | `notify_household_changed` | `household_changed` | Evdekiler ve çıkan kişi |
+| `profiles` içinde ad | `notify_name_changed` | `household_changed` | Kişi ve ev arkadaşı |
+
+- `tasks_changed` gelince `get_tasks`, `household_changed` gelince `get_my_household` ve `get_tasks` çağrılır.
+- Haber kaçabilir. Bu yüzden sekme açılınca, uygulama öne gelince, aşağı çekilince ve kanal yeniden kurulunca da okunur; `day_ends_at` anında `get_tasks` yeniden istenir.
+
+---
+
+## 6. Neyi değiştireceksem nereye bakarım
+
+Satırı bul, soldan sağa ilerle. "Sunucu" sütunundaki fonksiyonun güncel hâlinin hangi dosyada olduğu [aşağıdadır](#sunucu-fonksiyonunun-güncel-hâli-nerede).
+
+### Hesap ve ev
+
+| Ne | Uygulama | Sunucu | Spec ve tasarım | Test |
+| --- | --- | --- | --- | --- |
+| Açılış, hangi ekranın açılacağı | [index.tsx](../app/index.tsx), [app/_layout.tsx](../app/_layout.tsx), [session-provider.tsx](../src/session/session-provider.tsx), [load-session.ts](../src/session/load-session.ts) | `get_my_household` | [hesap-ve-ev.md](specs/hesap-ve-ev.md), [acilis.md](design/acilis.md) | [auth-flow-test.tsx](../src/__tests__/auth-flow-test.tsx) |
+| Giriş | [sign-in.tsx](../app/%28auth%29/sign-in.tsx), [auth-errors.ts](../src/lib/auth-errors.ts) | Supabase Auth | H2, [giris.md](design/giris.md) | [auth-flow-test.tsx](../src/__tests__/auth-flow-test.tsx) |
+| Hesap açma | [sign-up.tsx](../app/%28auth%29/sign-up.tsx), [auth-errors.ts](../src/lib/auth-errors.ts) | Supabase Auth, `handle_new_user` | H1, [kayit.md](design/kayit.md) | [auth-flow-test.tsx](../src/__tests__/auth-flow-test.tsx), [04_hesap_test.sql](../supabase/tests/04_hesap_test.sql) |
+| Çıkış, oturumun saklanması | [session-provider.tsx](../src/session/session-provider.tsx), [supabase.ts](../src/lib/supabase.ts) | Supabase Auth | H3 | [auth-flow-test.tsx](../src/__tests__/auth-flow-test.tsx), [cold-start-sign-out-test.tsx](../src/__tests__/cold-start-sign-out-test.tsx) |
+| Ev seçimi | [home-choice.tsx](../app/%28no-home%29/home-choice.tsx) | - | [ev-secimi.md](design/ev-secimi.md) | [home-flow-test.tsx](../src/__tests__/home-flow-test.tsx) |
+| Ev kurma | [home-create.tsx](../app/%28no-home%29/home-create.tsx), [household.ts](../src/lib/household.ts) | `create_household` | H4, [ev-kurma.md](design/ev-kurma.md) | [home-flow-test.tsx](../src/__tests__/home-flow-test.tsx), [05_ev_fonksiyonlari_test.sql](../supabase/tests/05_ev_fonksiyonlari_test.sql) |
+| Kodla katılma | [home-join.tsx](../app/%28no-home%29/home-join.tsx), [household.ts](../src/lib/household.ts) | `join_household`, `try_join_household` | H6, [kodla-katilma.md](design/kodla-katilma.md) | [home-flow-test.tsx](../src/__tests__/home-flow-test.tsx), [05_ev_fonksiyonlari_test.sql](../supabase/tests/05_ev_fonksiyonlari_test.sql) |
+| Yanlış kod sınırı (15 dakikada 5) | - | `too_many_join_attempts`, `client_ip`, `purge_join_attempts` | H6.7 | [05_ev_fonksiyonlari_test.sql](../supabase/tests/05_ev_fonksiyonlari_test.sql), [06_ip_silme_test.sql](../supabase/tests/06_ip_silme_test.sql) |
+| Davet kodu: biçim, 7 gün, paylaşma, yenileme | [invite-card.tsx](../src/components/invite-card.tsx), [use-home.ts](../src/hooks/use-home.ts) | `generate_invite_code`, `issue_invite_code`, `renew_invite_code`, `invite_json` | H5, [ev-ekrani.md](design/ev-ekrani.md) | [home-flow-test.tsx](../src/__tests__/home-flow-test.tsx), [05_ev_fonksiyonlari_test.sql](../supabase/tests/05_ev_fonksiyonlari_test.sql) |
+| "Ev" ekranı, evdekiler | [home.tsx](../app/%28has-home%29/%28tabs%29/home.tsx), [member-list.tsx](../src/components/member-list.tsx), [use-home.ts](../src/hooks/use-home.ts) | `get_my_household`, `household_result` | H13, [ev-ekrani.md](design/ev-ekrani.md) | [home-flow-test.tsx](../src/__tests__/home-flow-test.tsx) |
+| Evden ayrılma | [manage-home-card.tsx](../src/components/manage-home-card.tsx), [use-home.ts](../src/hooks/use-home.ts) | `leave_household` | [evden-ayrilma.md](specs/evden-ayrilma.md), [ev-ekrani.md](design/ev-ekrani.md) | [home-flow-test.tsx](../src/__tests__/home-flow-test.tsx), [09_ayrilma_test.sql](../supabase/tests/09_ayrilma_test.sql) |
+| Ev silme | [manage-home-card.tsx](../src/components/manage-home-card.tsx), [use-home.ts](../src/hooks/use-home.ts) | `delete_household`, `delete_empty_household` | H7, H13, [ev-ekrani.md](design/ev-ekrani.md) | [home-flow-test.tsx](../src/__tests__/home-flow-test.tsx), [05_ev_fonksiyonlari_test.sql](../supabase/tests/05_ev_fonksiyonlari_test.sql), [09_ayrilma_test.sql](../supabase/tests/09_ayrilma_test.sql) |
+| Adını değiştirme | [settings.tsx](../app/settings.tsx), [name-form.tsx](../src/components/name-form.tsx), [session-provider.tsx](../src/session/session-provider.tsx) | `update_display_name` | [ayarlar.md](design/ayarlar.md) | [settings-test.tsx](../src/__tests__/settings-test.tsx), [10_ad_degistirme_test.sql](../supabase/tests/10_ad_degistirme_test.sql) |
+
+### Görevler
+
+| Ne | Uygulama | Sunucu | Spec ve tasarım | Test |
+| --- | --- | --- | --- | --- |
+| Alt menü | [(tabs)/_layout.tsx](../app/%28has-home%29/%28tabs%29/_layout.tsx), [tab-bar.tsx](../src/components/tab-bar.tsx) | - | H8, [alt-menu.md](design/alt-menu.md) | [tabs-test.tsx](../src/__tests__/tabs-test.tsx) |
+| "Bugün": bölümler, sıra, boş durumlar | [today.tsx](../app/%28has-home%29/%28tabs%29/today.tsx), [today.ts](../src/lib/today.ts), [use-today-layout.ts](../src/hooks/use-today-layout.ts), [today-row.tsx](../src/components/today-row.tsx) | `get_tasks`, `tasks_json` | H11, [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx) |
+| "Görevler" listesi | [tasks.tsx](../app/%28has-home%29/%28tabs%29/tasks.tsx), [task-row.tsx](../src/components/task-row.tsx), [tasks.ts](../src/lib/tasks.ts) | `get_tasks`, `tasks_json` | H10, [gorevler.md](design/gorevler.md) | [tasks-test.tsx](../src/__tests__/tasks-test.tsx) |
+| Ekleme ve düzenleme, hazır seçimler | [task-form.tsx](../app/%28has-home%29/task-form.tsx), [tasks.ts](../src/lib/tasks.ts) | `create_task`, `update_task` | H9, H10, [gorev-formu.md](design/gorev-formu.md) | [tasks-test.tsx](../src/__tests__/tasks-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
+| Görev silme | [task-form.tsx](../app/%28has-home%29/task-form.tsx) | `delete_task` | H10.4, [gorev-formu.md](design/gorev-formu.md) | [tasks-test.tsx](../src/__tests__/tasks-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
+| Tekrar, dönem, gecikme | Yalnızca gösterir | `occurrences`, `day_in_month`, `pending_due`, `tasks_json` | [gorevler-ve-bugun.md](specs/gorevler-ve-bugun.md), "Kavramlar" | [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
+| Günün ne zaman değiştiği, saat dilimi | [home-create.tsx](../app/%28no-home%29/home-create.tsx), [use-tasks.ts](../src/hooks/use-tasks.ts) | `household_today`, `valid_timezone` | "Kavramlar", H11.9 | [today-test.tsx](../src/__tests__/today-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
+| Tamamlama, dairenin hazır seçimi | [today-row.tsx](../src/components/today-row.tsx), [task-sheet.tsx](../src/components/task-sheet.tsx), [use-task-actions.ts](../src/hooks/use-task-actions.ts) | `complete_task` | H11, [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
+| Geri alma | [use-task-actions.ts](../src/hooks/use-task-actions.ts), [completion-line.tsx](../src/components/completion-line.tsx), [last-completion-card.tsx](../src/components/last-completion-card.tsx) | `undo_completion`, `completion_json` | H12, [bugun.md](design/bugun.md), [gorev-formu.md](design/gorev-formu.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [tasks-test.tsx](../src/__tests__/tasks-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
+| "Sen yaptın", "Evden ayrılan kişi" | [use-done-by.ts](../src/i18n/use-done-by.ts) | `person_json` | H14.5, [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql) |
+| Canlı haber | [live-updates.ts](../src/lib/live-updates.ts), [use-live-connection.ts](../src/session/use-live-connection.ts), [use-tasks.ts](../src/hooks/use-tasks.ts) | `notify_users` ve 5. bölümdeki tablo | H12.5, [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md) | [live-test.tsx](../src/__tests__/live-test.tsx), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
+
+### Her yeri ilgilendirenler
+
+| Ne | Nerede | Belge | Test |
+| --- | --- | --- | --- |
+| Ekrandaki bir yazı | [tr.json](../src/i18n/tr.json), [en.json](../src/i18n/en.json) | [metinler.md](design/metinler.md) | [i18n-test.ts](../src/i18n/__tests__/i18n-test.ts) |
+| Renk, boşluk, yazı boyu | [colors.ts](../src/theme/colors.ts), [layout.ts](../src/theme/layout.ts), [typography.ts](../src/theme/typography.ts) | [tema.md](design/tema.md) | [contrast-test.ts](../src/theme/__tests__/contrast-test.ts) |
+| Görünüm ve dil seçimi | [settings.tsx](../app/settings.tsx), [preferences.ts](../src/lib/preferences.ts), [appearance.ts](../src/theme/appearance.ts), [index.ts](../src/i18n/index.ts) | [ayarlar.md](design/ayarlar.md) | [settings-test.tsx](../src/__tests__/settings-test.tsx), [settings-cold-start-test.tsx](../src/__tests__/settings-cold-start-test.tsx) |
+| Tarih yazımı | [format-date.ts](../src/i18n/format-date.ts), [use-format-day.ts](../src/i18n/use-format-day.ts), [local-date.ts](../src/lib/local-date.ts) | [metinler.md](design/metinler.md) | [format-date-test.ts](../src/i18n/__tests__/format-date-test.ts), [local-date-test.ts](../src/lib/__tests__/local-date-test.ts) |
+| Bağlantı hatası, bekleme süresi | [call-function.ts](../src/lib/call-function.ts), [fetch-with-timeout.ts](../src/lib/fetch-with-timeout.ts) | E8 ve E9, [hesap-ve-ev.md](specs/hesap-ve-ev.md) | [fetch-with-timeout-test.ts](../src/lib/__tests__/fetch-with-timeout-test.ts) |
+| Kim neyi görebilir (RLS, yetkiler) | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql), [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql) | G.3, G.7 | [01_sema_test.sql](../supabase/tests/01_sema_test.sql), [03_yalitim_test.sql](../supabase/tests/03_yalitim_test.sql), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql) |
+| PR'da çalışan kontroller | [ci.yml](../.github/workflows/ci.yml), [veritabani.yml](../.github/workflows/veritabani.yml) | [CLAUDE.md](../CLAUDE.md) | - |
+| Simülatörde baştan sona deneme | [ev-akisi.yaml](../e2e/ev-akisi.yaml) | [e2e/README.md](../e2e/README.md) | - |
+
+### Aynı kural birden çok yerde
+
+Bunlardan biri değişirse hepsi birlikte değişir; ekrandaki yazıda sayı geçiyorsa [tr.json](../src/i18n/tr.json) ve [en.json](../src/i18n/en.json) da.
+
+| Kural | Uygulama | Sunucu |
+| --- | --- | --- |
+| Kişi adı en çok 20 | [validation.ts](../src/lib/validation.ts) | `profiles_display_name_length` |
+| Ev adı en çok 30 | [validation.ts](../src/lib/validation.ts) | `households_name_length` |
+| Görev adı en çok 50 | [validation.ts](../src/lib/validation.ts) | `tasks_title_length` |
+| Davet kodu 6 karakter | [validation.ts](../src/lib/validation.ts) | `generate_invite_code`, `household_invites_code_format` |
+| Davet kodu 7 gün | Yalnızca yazılar | `issue_invite_code`, `household_invites` tablosunda `expires_at` varsayılanı |
+| Adlarda kenar boşluğu ve görünmeyen karakter | [validation.ts](../src/lib/validation.ts) | `trim_text`; `profiles_display_name_trimmed`, `profiles_display_name_visible`, `households_name_trimmed`, `households_name_visible`, `tasks_title_trimmed`, `tasks_title_visible` |
+| Şifre en az 8 | [validation.ts](../src/lib/validation.ts) | [config.toml](../supabase/config.toml) (yerel); buluttaki değer Supabase panelinde |
+| Geri alma 24 saat | Yalnızca yazılar | `undo_completion`, `completion_json` |
+
+Uygulama testleri gerçek sunucu yerine [fake-supabase.ts](../src/testing/fake-supabase.ts) kullanır. Sunucu kuralı değişince o da güncellenir, yoksa testler eski kuralla geçer.
+
+### Sunucu fonksiyonunun güncel hâli nerede
+
+Uygulanmış bir migration yeniden çalışmaz; değişiklik yeni bir dosyayla gelir. Aynı fonksiyon birkaç dosyada geçiyorsa **en yenisi** geçerlidir. Yeni hâli yazarken ondan başla. Tablo, kuralın durduğu `private` fonksiyonları gösterir.
+
+| Dosya | Güncel hâli burada olanlar |
+| --- | --- |
+| [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql) | `current_household_id`, `delete_empty_household` |
+| [20261226120000_ev_fonksiyonlari.sql](../supabase/migrations/20261226120000_ev_fonksiyonlari.sql) | `trim_text`, `normalize_invite_code`, `generate_invite_code`, `issue_invite_code`, `invite_json`, `household_result`, `client_ip`, `too_many_join_attempts`, `purge_join_attempts`, `require_plain_join_request`, `get_my_household`, `renew_invite_code`, `try_join_household`, `join_household` |
+| [20261226130000_ip_kayitlarini_silme.sql](../supabase/migrations/20261226130000_ip_kayitlarini_silme.sql) | `purge_cron_history` |
+| [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql) | `lock_caller`*, `create_household`*, `valid_timezone`, `lock_home`, `clock`, `household_today`, `day_in_month`, `occurrences`, `pending_due`, `person_json`, `completion_json`, `tasks_json`, `task_result`, `failure`, `get_tasks`, `valid_assignee`, `create_task`, `update_task`, `delete_task`, `complete_task`, `undo_completion` |
+| [20261226150000_canli_duyuru.sql](../supabase/migrations/20261226150000_canli_duyuru.sql) | `notify_users`, `notify_tasks_changed`, `notify_completions_changed`, `notify_household_changed` |
+| [20261226160000_evden_ayrilma.sql](../supabase/migrations/20261226160000_evden_ayrilma.sql) | `delete_household`*, `leave_household` |
+| [20261226170000_ad_degistirme.sql](../supabase/migrations/20261226170000_ad_degistirme.sql) | `handle_new_user`*, `update_display_name`, `notify_name_changed` |
+
+\* Daha eski bir dosyada da geçer; oradaki `private` hâli geçersizdir.
+
+Aynı adlı `public` fonksiyon, `private` olanla aynı dosyadadır. Ayrı olanlar: `public.delete_household`, [20261226120000_ev_fonksiyonlari.sql](../supabase/migrations/20261226120000_ev_fonksiyonlari.sql). Girdi değişirse ikisi de değişir.
+
+---
+
+## Güncel tutma
+
+Bir ekran, geçiş, tablo, fonksiyon ya da kural değişince bu dosya aynı PR'da güncellenir.

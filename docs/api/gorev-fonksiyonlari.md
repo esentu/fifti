@@ -2,7 +2,7 @@
 
 Kaynak: #29, `supabase/migrations/20261226140000_gorevler.sql` ve `20261226150000_canli_duyuru.sql`. Kriterler: `docs/specs/gorevler-ve-bugun.md`. Metin anahtarları: `docs/design/metinler.md`.
 
-Hepsi `supabase.rpc()` ile ve oturum açıkken çağrılır. Beklenen hatalar da HTTP 200 ile gelir: önce `error` nesnesine, sonra `data.ok` değerine bakılır (`src/lib/household.ts` içindeki `call` gibi). Görev tabloları API'den okunamaz.
+Hepsi `supabase.rpc()` ile ve oturum açıkken çağrılır. Beklenen hatalar da HTTP 200 ile gelir: önce `error` nesnesine, sonra `data.ok` değerine bakılır (`src/lib/call-function.ts` içindeki `callFunction` gibi). Görev tabloları API'den okunamaz.
 
 | Fonksiyon | Girdi | Başarı | Olası `error` |
 | --- | --- | --- | --- |

@@ -338,6 +338,9 @@ const TEXTS = {
   "homeDelete.hint": ["Ev ve bütün görevler kalıcı olarak silinir.", "The home and all its tasks are deleted for good."],
   "homeDelete.closed": ["Evde iki kişi varken ev silinemez. İstersen evden ayrılabilirsin.", "A home with two people can't be deleted. You can leave it instead."],
   "settings.title": ["Fifti ayarları", "Fifti settings"],
+  "settings.name.save": ["Kaydet", "Save"],
+  "settings.name.saved": ["Adın kaydedildi.", "Your name was saved."],
+  "settings.phone": ["Bu telefon", "This phone"],
   "settings.subtitle": ["Yalnızca bu telefondaki Fifti'yi değiştirir.", "These only change Fifti on this phone."],
   "settings.sameAsPhone": ["Telefonla aynı", "Same as phone"],
   "settings.appearance.label": ["Görünüm", "Appearance"],
@@ -494,8 +497,8 @@ const form = ({ name = '', repeat = 1, error, edit, single, last, busy, bottom, 
   ${edit ? `<div class="card stack16"><h5 class="t-heading">${t('taskForm.last.title')}</h5>${lastCard}</div><div class="btn del" style="margin-top:32px">${t('taskDelete.action')}</div>` : ''}</div>
   <div class="footer stack16">${bottom ? box(bottom) : ''}${main(edit ? 'taskForm.save' : 'taskForm.add', busy)}</div>
   ${dialog ? `<div class="veil"><div class="dialog stack8"><h5 class="t-heading">${t('taskDelete.confirmTitle')}</h5><p class="t-body">${t('taskDelete.confirmBody', { task: name })}</p><div>${link('common.cancel')}<span class="txt err">${t('taskDelete.action')}</span></div></div></div>` : ''}`; };
-const settings = (look = 0, language = 0) => { const group = (label, keys, on) => `<div class="stack8"><p class="t-label">${t(label)}</p>${keys.map((k, i) => `<div class="opt${i === on ? ' on' : ''}"><i></i>${t(k)}</div>`).join('')}</div>`;
-  return `${back()}<div class="stack"><div class="stack8">${title('settings.title')}<p class="t-body muted">${t('settings.subtitle')}</p></div>
+const settings = (look = 0, language = 0, { name = 'Ada', message } = {}) => { const group = (label, keys, on) => `<div class="stack8"><p class="t-label">${t(label)}</p>${keys.map((k, i) => `<div class="opt${i === on ? ' on' : ''}"><i></i>${t(k)}</div>`).join('')}</div>`;
+  return `${back()}<div class="stack">${title('settings.title')}${field('memberName', { value: name, hint: 'field.memberName.hint' })}${message ?? ''}${main('settings.name.save')}<div class="stack8" style="border-top:1px solid var(--divider);padding-top:24px"><h5 class="t-heading">${t('settings.phone')}</h5><p class="t-body muted">${t('settings.subtitle')}</p></div>
   ${group('settings.appearance.label', ['settings.sameAsPhone', 'settings.appearance.light', 'settings.appearance.dark'], look)}${group('settings.language.label', ['settings.sameAsPhone', 'settings.language.tr', 'settings.language.en'], language)}</div>`; };
 const emptyCard = (body) => `<div class="card empty">${logo(56)}<div class="stack8"><h5 class="t-heading">${t('today.empty.title')}</h5><p class="t-body muted">${t(body)}</p></div></div>`;
 const inviteLink = () => `<div class="card tap"><div style="flex:1"><h5 class="t-heading">${t('today.invite.title')}</h5><p class="t-body muted">${t('today.invite.body')}</p></div><span class="t-heading muted">›</span></div>`;
@@ -569,7 +572,7 @@ const screens = () => {
       ['Sorumlu evden ayrılmış (E14)', form({ name: x.bin, repeat: 0, edit: true, last: 'none', assigneeError: 'error.memberLeft' })],
       ['Silme onayı', form({ name: x.bin, repeat: 0, edit: true, last: 'none', dialog: true })],
     ]],
-    ['ayarlar', 'Fifti ayarları', [['Varsayılan', settings()], ['Koyu ve English seçili', settings(2, 2)]]],
+    ['ayarlar', 'Fifti ayarları', [['Varsayılan', settings()], ['Koyu ve English seçili', settings(2, 2)], ['Ad kaydedildi', settings(0, 0, { message: box('settings.name.saved', 'info') })], ['Ad kaydedilemedi', settings(0, 0, { message: box('error.offline', 'bad', 'common.retry') })]]],
     ['ev-ekrani', 'Ev ekranı', [
       ['Tek üye', homeTab()],
       ['Kod yenilendi', homeTab({ renewed: true })],

@@ -94,6 +94,17 @@ export async function renewInviteCode(currentCode: string) {
   return { ok: false as const, failure };
 }
 
+/** `name` sunucunun sakladığı addır. Aynı adı yeniden göndermek zararsızdır. */
+export async function updateDisplayName(name: string) {
+  const result = await callFunction<{ ok: true; display_name: string } | Failed<'invalid_input'>>(
+    'update_display_name',
+    { p_display_name: normalizeName(name) },
+  );
+  return result.ok
+    ? { ok: true as const, name: result.display_name }
+    : { ok: false as const, failure: toRequestFailure(result.error) };
+}
+
 /** `memberId` kişinin ekrandaki üyeliğidir; geç gelen bir yineleme sonraki evini etkilemez (H14.8). */
 export async function leaveHousehold(memberId: string) {
   const result = await callFunction<{ ok: true } | Failed<'last_member' | 'not_member'>>(

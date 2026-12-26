@@ -274,7 +274,11 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | Anahtar | TR | EN | Not |
 | --- | --- | --- | --- |
 | `settings.title` | Fifti ayarları | Fifti settings | Yalnızca "Ayarlar" yazılmaz; telefonunkiyle karışır |
-| `settings.subtitle` | Yalnızca bu telefondaki Fifti'yi değiştirir. | These only change Fifti on this phone. |  |
+| `settings.name.save` | Kaydet | Save | Alanın metinleri kayıttaki `field.memberName` |
+| `settings.name.saving` | Kaydediliyor | Saving | Yalnızca ekran okuyucu |
+| `settings.name.saved` | Adın kaydedildi. | Your name was saved. | Bilgi kutusu |
+| `settings.phone` | Bu telefon | This phone | Görünüm ve dil bölümünün başlığı |
+| `settings.subtitle` | Yalnızca bu telefondaki Fifti'yi değiştirir. | These only change Fifti on this phone. | Yalnızca görünüm ve dilin üstünde; ad her yerde değişir (#51) |
 | `settings.sameAsPhone` | Telefonla aynı | Same as phone | Görünüm ve dil |
 | `settings.appearance.label` | Görünüm | Appearance |  |
 | `settings.appearance.light` | Açık | Light |  |

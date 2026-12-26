@@ -22,6 +22,20 @@ export function onLiveChange(listener: (change: LiveChange) => void) {
   return () => void listeners.delete(listener);
 }
 
+let mergeTimer: ReturnType<typeof setTimeout> | undefined;
+let pending: LiveChange = 'tasks';
+
+/** Bilgiyi yeniden okutur. Kişinin kendi değişikliğinde de çağrılır; canlı bağlantı kopuk olabilir. */
+export function announceChange(change: LiveChange) {
+  if (change === 'all') pending = 'all';
+  mergeTimer ??= setTimeout(() => {
+    const merged = pending;
+    mergeTimer = undefined;
+    pending = 'tasks';
+    listeners.forEach((listener) => listener(merged));
+  }, MERGE_MS);
+}
+
 // Kapanmakta olan bağlantının üstüne yenisi kurulamaz; açılış bunu bekler.
 let closing: Promise<unknown> = Promise.resolve();
 
@@ -35,20 +49,11 @@ export function openLiveUpdates(): () => void {
   let open = true;
   let channel: RealtimeChannel | null = null;
   let reopenTimer: ReturnType<typeof setTimeout> | undefined;
-  let mergeTimer: ReturnType<typeof setTimeout> | undefined;
-  let pending: LiveChange = 'tasks';
   let reopenDelay = REOPEN_MS;
   let stableTimer: ReturnType<typeof setTimeout> | undefined;
 
   const tell = (change: LiveChange) => {
-    if (!open) return;
-    if (change === 'all') pending = 'all';
-    mergeTimer ??= setTimeout(() => {
-      const merged = pending;
-      mergeTimer = undefined;
-      pending = 'tasks';
-      listeners.forEach((listener) => listener(merged));
-    }, MERGE_MS);
+    if (open) announceChange(change);
   };
 
   const reopenAfter = (ms: number) => {
@@ -114,6 +119,8 @@ export function openLiveUpdates(): () => void {
     clearTimeout(reopenTimer);
     clearTimeout(stableTimer);
     clearTimeout(mergeTimer);
+    mergeTimer = undefined;
+    pending = 'tasks';
     if (!channel) return;
     void client.removeChannel(channel);
     closing = client.realtime.disconnect().catch(() => {});

@@ -6,6 +6,7 @@ import { setLanguage } from '@/i18n';
 import en from '@/i18n/en.json';
 import tr from '@/i18n/tr.json';
 import { getSupabase } from '@/lib/supabase';
+import { live } from '@/testing/fake-socket';
 import { fakeFetch, server, storage, storeSession } from '@/testing/fake-supabase';
 import { darkColors, lightColors, setAppearance } from '@/theme';
 
@@ -57,6 +58,12 @@ const choose = (index: number) => fireEvent.press(rows()[index]);
 const titleColor = (name: string) =>
   StyleSheet.flatten(screen.getByRole('header', { name }).props.style).color;
 
+const nameField = (texts = tr) => screen.getByLabelText(texts.field.memberName.label);
+const typeName = (name: string) => fireEvent.changeText(nameField(), name);
+const see = (text: string) => waitFor(() => expect(screen.getByText(text)).toBeTruthy());
+const gone = (text: string) => expect(screen.queryByText(text)).toBeNull();
+const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+
 const systemViews = jest.spyOn(Appearance, 'setColorScheme').mockImplementation(() => {});
 const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 const originalFetch = globalThis.fetch;
@@ -74,6 +81,8 @@ beforeEach(() => {
 afterEach(async () => {
   await cleanup();
   await getSupabase().auth.stopAutoRefresh();
+  // Canlı bağlantı kapanır; sonraki testin bağlantısı onu beklemez.
+  await jest.advanceTimersByTimeAsync(1_000);
   jest.useRealTimers();
   globalThis.fetch = originalFetch;
 });
@@ -97,7 +106,26 @@ test.each([
   setPhone(language, 'light');
   const { app, home } = await openSettings(texts);
   expect(app.getPathname()).toBe('/settings');
-  expect(screen.getByText(texts.settings.subtitle)).toBeTruthy();
+  // "Yalnızca bu telefon" açıklaması adın altında, görünüm ve dilin üstünde
+  expect(
+    screen
+      .getAllByText(/./)
+      .map((item) => item.props.children)
+      .filter((text) =>
+        [
+          texts.settings.name.save,
+          texts.settings.phone,
+          texts.settings.subtitle,
+          texts.settings.appearance.label,
+        ].includes(text),
+      ),
+  ).toEqual([
+    texts.settings.name.save,
+    texts.settings.phone,
+    texts.settings.subtitle,
+    texts.settings.appearance.label,
+  ]);
+  expect(nameField(texts).props.accessibilityHint).toBe(texts.field.memberName.hint);
   expect(rows().map((row) => row.props.accessibilityLabel)).toEqual([
     texts.settings.sameAsPhone,
     texts.settings.appearance.light,
@@ -199,5 +227,269 @@ test('seçimler çıkışta ve ev silinince kalır', async () => {
   expect(Object.fromEntries(storage)).toEqual({
     'fifti-appearance': 'dark',
     'fifti-language': 'en',
+  });
+});
+
+describe('görünen ad', () => {
+  /** Ada ile Can'ın evi; Can'ın telefonu da aynı sahte sunucuyu görür. */
+  async function openWithCan() {
+    const opened = await openSettings();
+    server.addAccount('can@example.com', 'sifre-1234', 'Can');
+    opened.home.members.push('user-2');
+    await wait(1_000);
+    return opened;
+  }
+  const requests = () => server.count('update_display_name');
+
+  test('alan evdeki güncel adla açılır, kayıttaki eski ad kullanılmaz', async () => {
+    await openSettings();
+    expect(nameField().props.value).toBe('Ada');
+  });
+
+  test('kaydedilen ad canlı bağlantı kopukken de her yerde görünür', async () => {
+    const { home } = await openWithCan();
+    const task = server.addTask(home.id, { title: 'Çöp' });
+    server.addCompletion(task, ['user-1']);
+    live.drop();
+    await typeName('  Adacığım ');
+    expect(requests()).toBe(0);
+    await press(tr.settings.name.save);
+    await see(tr.settings.name.saved);
+    expect(nameField().props.value).toBe('Adacığım');
+    expect(screen.getByRole('button', { name: tr.settings.name.save })).toBeEnabled();
+    const reads = server.count('get_tasks');
+    await wait(1_000);
+    expect(server.count('get_tasks')).toBe(reads + 1);
+
+    // Form yeniden kullanılır.
+    await typeName('Ada B');
+    gone(tr.settings.name.saved);
+    await fireEvent(nameField(), 'submitEditing');
+    await see(tr.settings.name.saved);
+    await press(tr.common.back);
+    await waitFor(() => expect(screen.getByLabelText('Ada B, sen')).toBeTruthy());
+  });
+
+  test('kendi haberi ve yanıtı tek yenilemede birleşir', async () => {
+    await openWithCan();
+    const before = server.count('get_my_household');
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    await wait(1_000);
+    expect(server.count('get_my_household')).toBe(before + 1);
+  });
+
+  test('eşin değişen adı açık ekranda canlı görünür', async () => {
+    const { home } = await openWithCan();
+    await press(tr.common.back);
+    await seeTitle(home.name);
+    await waitFor(() => expect(screen.getByLabelText('Can')).toBeTruthy());
+    server.accounts.get('can@example.com')!.name = 'Cancan';
+    live.announce(home.members, 'household_changed');
+    await waitFor(() => expect(screen.getByLabelText('Cancan')).toBeTruthy());
+  });
+
+  test('ad başka telefondan değişirse alan da değişir, yazılan taslak ezilmez', async () => {
+    await openWithCan();
+    const change = async (name: string) => {
+      server.accounts.get('ada@example.com')!.name = name;
+      live.announce(['user-1'], 'household_changed');
+      await wait(1_000);
+    };
+    await change('Ada 2');
+    expect(nameField().props.value).toBe('Ada 2');
+    await typeName('Taslak');
+    await change('Ada 3');
+    expect(nameField().props.value).toBe('Taslak');
+  });
+
+  test.each([
+    ['   ', tr.field.memberName.required],
+    ['a'.repeat(21), tr.field.memberName.tooLong],
+  ])('kural kayıttakiyle aynı (%j)', async (name, message) => {
+    await openSettings();
+    await typeName(name);
+    await press(tr.settings.name.save);
+    await see(message);
+    expect(requests()).toBe(0);
+    await typeName('Ada');
+    gone(message);
+  });
+
+  test('E8: ad eski hâlinde kalır, yazılan durur, yeniden denenir', async () => {
+    await openWithCan();
+    server.online = false;
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    await see(tr.error.offline);
+    await wait(1_000);
+    expect(nameField().props.value).toBe('Defne');
+    expect(server.accounts.get('ada@example.com')!.name).toBe('Ada');
+    gone(tr.settings.name.saved);
+    server.online = true;
+    await press(tr.common.retry);
+    await see(tr.settings.name.saved);
+    gone(tr.error.offline);
+    expect(server.accounts.get('ada@example.com')!.name).toBe('Defne');
+  });
+
+  test('ad değiştirilmeden gönderilip başarısız olursa kaydedildi yazmaz', async () => {
+    await openWithCan();
+    server.online = false;
+    await press(tr.settings.name.save);
+    await see(tr.error.offline);
+    await wait(1_000);
+    expect(screen.getByText(tr.error.offline)).toBeTruthy();
+    gone(tr.settings.name.saved);
+  });
+
+  test('kaydedilen ad yeniden gönderilip başarısız olursa önceki sonuç kalkar', async () => {
+    await openWithCan();
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    await see(tr.settings.name.saved);
+    server.online = false;
+    await press(tr.settings.name.save);
+    await see(tr.error.offline);
+    gone(tr.settings.name.saved);
+  });
+
+  test('yanıt kaybolmuş ama ad kaydedilmişse hatanın yerine sonuç gelir', async () => {
+    await openWithCan();
+    live.drop();
+    server.lostReplies.add('update_display_name');
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    await see(tr.settings.name.saved);
+    gone(tr.error.offline);
+    expect(nameField().props.value).toBe('Defne');
+
+    // Ad sonra başka telefondan değişirse eski hata geri gelmez.
+    server.accounts.get('ada@example.com')!.name = 'Ada 2';
+    live.online = true;
+    await wait(12_000);
+    expect(nameField().props.value).toBe('Ada 2');
+    gone(tr.error.offline);
+    gone(tr.settings.name.saved);
+  });
+
+  test('sunucu adı reddederse E9; sürerken alan kapalı, tek istek', async () => {
+    await openWithCan();
+    server.failures.set('/update_display_name', { status: 500, body: { message: 'ham' } });
+    let release = () => {};
+    server.gate = new Promise((resolve) => (release = resolve));
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    expect(screen.getByRole('button', { name: tr.settings.name.saving })).toBeBusy();
+    expect(nameField().props.editable).toBe(false);
+    await press(tr.settings.name.saving);
+    // Görünüm bu sırada da değişir.
+    await choose(2);
+    expect(checked()).toEqual([2, 3]);
+    await act(async () => release());
+    await see(tr.error.unexpected);
+    expect(requests()).toBe(1);
+    await typeName('Def');
+    gone(tr.error.unexpected);
+  });
+
+  /** Adı geçen isteğin yanıtı, dönen işlev çağrılana kadar bekler; sunucu isteği hemen işler. */
+  function holdReply(name: string) {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let waiting = true;
+    globalThis.fetch = (async (input: string, init: RequestInit) => {
+      const reply = await fakeFetch(input, init);
+      if (waiting && String(input).endsWith(name)) {
+        waiting = false;
+        await held;
+      }
+      return reply;
+    }) as typeof fetch;
+    return () => act(async () => release());
+  }
+
+  test('kaydetmeden önce başlamış okuma yeni adı ezmez, üyelik değişikliği kaybolmaz', async () => {
+    const { home } = await openSettings();
+    server.addAccount('can@example.com', 'sifre-1234', 'Can');
+    await wait(1_000);
+    const release = holdReply('get_my_household');
+    home.members.push('user-2');
+    live.announce(['user-1'], 'household_changed');
+    await wait(250);
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    await see(tr.settings.name.saved);
+    // Sonraki okumalar başarısız olsa da eski ad geri gelmez.
+    server.online = false;
+    await release();
+    expect(nameField().props.value).toBe('Defne');
+    expect(screen.getByText(tr.settings.name.saved)).toBeTruthy();
+    await wait(1_000);
+    expect(nameField().props.value).toBe('Defne');
+    await press(tr.common.back);
+    await waitFor(() => expect(screen.getByLabelText('Defne, sen')).toBeTruthy());
+    expect(screen.getByLabelText('Can')).toBeTruthy();
+  });
+
+  test('kod yenilenirken kaydedilen ad, yenileme bitince eski hâline dönmez', async () => {
+    const { home } = await openSettings();
+    await wait(1_000);
+    await press(tr.common.back);
+    const release = holdReply('renew_invite_code');
+    await press(tr.home.invite.renew);
+    await press(tr.settings.title);
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    await see(tr.settings.name.saved);
+    server.online = false;
+    await release();
+    expect(nameField().props.value).toBe('Defne');
+    await press(tr.common.back);
+    await waitFor(() => expect(screen.getByLabelText('Defne, sen')).toBeTruthy());
+    expect(screen.getByText(home.invite.code)).toBeTruthy();
+  });
+
+  test('sonradan katılan kişi kendi adını görür; kaydedince yalnızca onunki değişir', async () => {
+    storeSession(server.addAccount('ada@example.com', 'sifre-1234', 'Ada'));
+    server.addHousehold([server.addAccount('can@example.com', 'sifre-1234', 'Can'), 'user-1']);
+    await renderRouter('./app');
+    await seeTitle(tr.tab.today);
+    await fireEvent.press(screen.getByRole('tab', { name: tr.tab.home }));
+    await press(tr.settings.title);
+    await wait(1_000);
+    expect(nameField().props.value).toBe('Ada');
+    // Harf ve işareti ayrı yazılmış "ş" tek harf olarak gider.
+    await typeName(' Ays\u0327e ');
+    await press(tr.settings.name.save);
+    await see(tr.settings.name.saved);
+    server.online = false;
+    expect(server.requests.find(({ path }) => path.includes('update_display_name'))!.body).toEqual({
+      p_display_name: 'Ay\u015fe',
+    });
+    await press(tr.common.back);
+    await waitFor(() => expect(screen.getByLabelText('Ay\u015fe, sen')).toBeTruthy());
+    expect(screen.getByLabelText('Can')).toBeTruthy();
+  });
+
+  test('çıkıştan sonra gelen yanıt, sonraki hesabın adını değiştirmez', async () => {
+    await openWithCan();
+    const release = holdReply('update_display_name');
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    await press(tr.common.back);
+    await press(tr.common.signOut);
+    await seeTitle(tr.signIn.title);
+    await fireEvent.changeText(screen.getByLabelText(tr.field.email.label), 'can@example.com');
+    await fireEvent.changeText(screen.getByLabelText(tr.field.password.label), 'sifre-1234');
+    await press(tr.signIn.submit);
+    await seeTitle(tr.tab.today);
+    await fireEvent.press(screen.getByRole('tab', { name: tr.tab.home }));
+    await press(tr.settings.title);
+    await wait(1_000);
+    server.online = false;
+    await release();
+    await wait(1_000);
+    expect(nameField().props.value).toBe('Can');
   });
 });

@@ -53,7 +53,7 @@ Her işlem: sola yaslı silme düğmesi (en az 44px), altında bir satır açık
 3. Başarılıysa ev seçimi açılır, bilgi kutusunda `homeLeave.done`. Yinelenen istekte de sonuç aynıdır; kişi bu arada başka bir eve geçtiyse o evden ayrılmaz, hata gösterilmeden o evin ekranı görünür (H14.8).
 4. **E8, E9:** Düğmenin üstünde; ekrandaki bilgiler kalır. İstek sunucuda tamamlanmış olabilir: ev bilgisi bir kez kendiliğinden istenir, kişinin evi kalmamışsa 3. adım uygulanır.
 5. **E15:** Üstteki mesaj kutusunda; ekran tek üyeli hâle geçer.
-6. **Kalan kişi:** Ekranı tek üyeli hâle geçer, `home.waiting` ve yeni davet kodu görünür (H14.3). Ayrıca mesaj gösterilmez.
+6. **Kalan kişi:** Ekranı tek üyeli hâle geçer, `home.waiting` görünür. Eski kod "Tek üye, süresi dolmuş kod" hâlindedir; yeni kod `home.invite.renew` ile alınır (H14.3). Ayrıca mesaj gösterilmez.
 
 ## Ev silme
 1. `homeDelete.action` telefonun kendi uyarı penceresini açar: başlık `confirmTitle`, metin `confirmBody`, düğmeler `cancel` (iptal türü) ve `confirm` (silme türü). Metin görevlerin de silineceğini söyler (H13.4).

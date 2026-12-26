@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 
 import tr from '@/i18n/tr.json';
 import { getSupabase } from '@/lib/supabase';
@@ -321,4 +321,52 @@ test.each([
   getSession.mockRestore();
   await wait(6_000);
   expect(live.topics()).toEqual([topic(ADA)]);
+});
+
+describe('ev ekranları kapanırken', () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  /** Onay penceresinin son düğmesi; `times` aynı anda gelen basışlardır. */
+  const confirm = (times = 1) =>
+    act(async () => {
+      const { onPress } = alert.mock.lastCall![2]!.at(-1)!;
+      for (let i = 0; i < times; i++) onPress!();
+    });
+  /** Yanıtlar, adı geçen isteklerde verilen süre kadar gecikir. */
+  const delayReplies = (delays: Record<string, number>) => {
+    globalThis.fetch = (async (input: string, init: RequestInit) => {
+      const reply = await fakeFetch(input, init);
+      const name = Object.keys(delays).find((part) => String(input).endsWith(part));
+      if (name) await new Promise((resolve) => setTimeout(resolve, delays[name]));
+      return reply;
+    }) as typeof fetch;
+  };
+
+  test.each([
+    ['ayrılma', [ADA, CAN], tr.homeLeave.action, tr.homeLeave.done, 'leave_household'],
+    ['silme', [ADA], tr.homeDelete.action, tr.homeDelete.done, 'delete_household'],
+  ])('%s bilgisi, geç gelen okumalar yüzünden kaybolmaz', async (_no, members, action, done, name) => {
+    server.addHousehold(members);
+    await renderRouter('./app');
+    await seeTitle(tr.tab.today);
+    await pressTab(tr.tab.home);
+    await wait(1_000);
+    delayReplies({ [name]: 400, get_my_household: 200, get_tasks: 500 });
+    await press(action);
+    await confirm();
+    await waitFor(() => expect(screen.getByText(done)).toBeTruthy());
+    const before = server.count('get_my_household');
+    await wait(3_000);
+    expect(screen.getByText(done)).toBeTruthy();
+    expect(server.count('get_my_household')).toBe(before);
+  });
+
+  test('aynı anda gelen iki onay tek istek gönderir', async () => {
+    await openHome();
+    await pressTab(tr.tab.home);
+    await wait(1_000);
+    await press(tr.homeLeave.action);
+    await confirm(2);
+    await seeTitle(tr.homeChoice.title);
+    expect(server.count('leave_household')).toBe(1);
+  });
 });
