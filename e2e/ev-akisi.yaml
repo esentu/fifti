@@ -1,4 +1,4 @@
-# Hesap aç, ev kur, kodu yenile, çık, gir, evi sil. Metinler Türkçe ve bilerek elle
+# Hesap aç, ev kur, sekmelerde gezin, kodu yenile, çık, gir, evi sil. Metinler Türkçe ve bilerek elle
 # yazılı: ekrandaki metin beklenmedik biçimde değişirse akış kırmızı verir.
 # ADRES, EPOSTA ve SIFRE değerlerini e2e/calistir.sh verir.
 appId: host.exp.Exponent
@@ -53,23 +53,51 @@ name: Ev akışı
 - takeScreenshot: 04-ev-kur
 - tapOn: 'Evi kur'
 
-# Kodu yenile: yeni kod eskisinden farklı olmalı
+# Ev kurulunca "Bugün" açılır. Sekme adı ekran başlığıyla aynı olabildiği için
+# hangi sekmede olunduğuna "selected" ile bakılır.
 - extendedWaitUntil:
-    visible: 'İkinci kişi bekleniyor'
+    visible:
+      text: 'Bugün'
+      selected: true
     timeout: 20000
+- assertVisible: 'Ev işleri, yapılacağı gün burada görünür\.'
+- takeScreenshot: 05-bugun
+- tapOn: 'Görevler'
+- assertVisible:
+    text: 'Görevler'
+    selected: true
+- assertVisible: 'Evin bütün görevleri burada durur\.'
+- takeScreenshot: 06-gorevler
+- tapOn: 'Ev'
+- assertVisible:
+    text: 'Ev'
+    selected: true
 - assertVisible: 'Deneme Evi'
-- takeScreenshot: 05-ev
+- assertVisible: 'İkinci kişi bekleniyor'
+- takeScreenshot: 07-ev
+- tapOn: 'Bugün'
+- assertVisible:
+    text: 'Bugün'
+    selected: true
+# Davet kartı da "Ev" sekmesine götürür
+- tapOn: 'İkinci kişiyi davet et'
+- assertVisible:
+    text: 'Ev'
+    selected: true
+
+# Kodu yenile: yeni kod eskisinden farklı olmalı
 - copyTextFrom: 'Davet kodu: .*'
 - evalScript: ${output.eskiKod = maestro.copiedText}
-- scrollUntilVisible:
-    element: 'Kodu yenile'
+# scrollUntilVisible, alt menünün arkasında kalan düğmeyi de görünür sayar.
+- scroll
+- scroll
 - tapOn: 'Kodu yenile'
 - extendedWaitUntil:
     visible: 'Yeni kodun hazır\.'
     timeout: 20000
 - copyTextFrom: 'Davet kodu: .*'
 - assertTrue: ${maestro.copiedText != output.eskiKod}
-- takeScreenshot: 06-yeni-kod
+- takeScreenshot: 08-yeni-kod
 
 # Çık ve aynı hesapla gir: ev yerinde durmalı
 - scrollUntilVisible:
@@ -86,15 +114,19 @@ name: Ev akışı
     text: 'Not Now|Şimdi Değil'
     optional: true
 - extendedWaitUntil:
-    visible: 'Deneme Evi'
+    visible:
+      text: 'Bugün'
+      selected: true
     timeout: 20000
+- tapOn: 'Ev'
+- assertVisible: 'Deneme Evi'
 
 # Evi sil: önce vazgeç, sonra sil
-- scrollUntilVisible:
-    element: 'Evi sil'
+- scroll
+- scroll
 - tapOn: 'Evi sil'
 - assertVisible: 'Ev silinsin mi\?'
-- takeScreenshot: 07-silme-onayi
+- takeScreenshot: 09-silme-onayi
 - tapOn: 'Vazgeç'
 - assertNotVisible: 'Ev silinsin mi\?'
 - tapOn: 'Evi sil'
@@ -107,4 +139,4 @@ name: Ev akışı
     visible: 'Ev silindi\.'
     timeout: 20000
 - assertVisible: 'Nasıl başlamak istersin\?'
-- takeScreenshot: 08-silindi
+- takeScreenshot: 10-silindi

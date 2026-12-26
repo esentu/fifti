@@ -6,7 +6,7 @@ Supabase** kullanılır; akış hesap açtığı için `.env` içindeki bulut pr
 
 | Dosya | Ne yapar |
 | --- | --- |
-| `ev-akisi.yaml` | Hesap aç, ev kur, kodu yenile, çık, gir, evi sil (Türkçe) |
+| `ev-akisi.yaml` | Hesap aç, ev kur, üç sekmede gezin, kodu yenile, çık, gir, evi sil (Türkçe) |
 | `calistir.sh` | Sürücüyü açar, yeni bir deneme hesabı üretir, akışı çalıştırır |
 
 ## Kurulum (bir kez)
@@ -49,18 +49,25 @@ Akış Expo Go'nun verisini sildiği için yalnızca `fifti-qa` adlı simülatö
 
 ## Çalıştırma
 
-Depo kökünde, Docker Desktop açıkken:
+Depo kökünde, Docker Desktop açıkken. Veritabanı kendi adı ve portlarıyla (`fifti-qa`,
+56321) açılır; aynı bilgisayardaki başka yerel Supabase örnekleriyle çakışmaz.
 
 ```bash
 npm ci
 export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"
-SB="$HOME/.fifti-qa/supabase/supabase"
-"$SB" start > /dev/null          # çıktı yerel anahtarları yazar, gizlenir
+YEREL="$HOME/.fifti-qa/yerel"
+sb() { "$HOME/.fifti-qa/supabase/supabase" --workdir "$YEREL" "$@"; }
+
+# Migration'lar değişince bu adım yinelenir; önce "sb stop --no-backup".
+rm -rf "$YEREL" && mkdir -p "$YEREL" && cp -R supabase "$YEREL/"
+perl -pi -e 's/^project_id = .*/project_id = "fifti-qa"/; s/^\[api\]$/[api]\nport = 56321/;
+  s/^\[db\]$/[db]\nport = 56322\nshadow_port = 56320/' "$YEREL/supabase/config.toml"
+sb start > /dev/null 2>&1        # çıktı yerel anahtarları yazar, gizlenir
 
 xcrun simctl boot fifti-qa; open -a Simulator
 
 # .env okunmaz; yerel adres ve anahtar yalnızca bu komuta verilir.
-eval "$("$SB" status -o env 2>/dev/null | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"
+eval "$(sb status -o env 2>/dev/null | grep -E '^(API_URL|PUBLISHABLE_KEY)=')"
 EXPO_NO_DOTENV=1 EXPO_NO_TELEMETRY=1 \
   EXPO_PUBLIC_SUPABASE_URL="$API_URL" EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$PUBLISHABLE_KEY" \
   npx expo start --go --localhost --port 8090
@@ -81,7 +88,7 @@ her çalıştırmada yeniden üretilir. İstenirse `EPOSTA`, `SIFRE`, `ADRES`, `
 `CIKTI` ortam değişkenleriyle verilir. İngilizce için akışta `AppleLanguages: '(en)'` yazılır
 ve metinler İngilizceye çevrilir.
 
-Bitince Expo `ctrl + c` ile, Supabase `"$SB" stop --no-backup` ile (deneme verisi silinir),
+Bitince Expo `ctrl + c` ile, Supabase `sb stop --no-backup` ile (deneme verisi silinir),
 simülatör `xcrun simctl shutdown fifti-qa` ile kapatılır.
 
 ## Bilinen durumlar
