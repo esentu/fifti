@@ -17,7 +17,8 @@ export default function TodayScreen() {
   return (
     <Screen refreshControl={<HomeRefreshControl home={home} />}>
       <ScreenTitle>{t('tab.today')}</ScreenTitle>
-      <HomeTopMessage home={home} />
+      {/* Kod yenileme ve silmenin sonucu yalnızca "Ev"de görünür. */}
+      {home.message?.retry && <HomeTopMessage home={home} />}
       {home.household?.members.length === 1 && (
         <LinkCard
           title={t('today.invite.title')}

@@ -86,6 +86,11 @@ const pull = () => {
   const [control] = screen.container.queryAll(({ type }) => type === 'RCTRefreshControl');
   return fireEvent(control, 'refresh');
 };
+const confirmDelete = () =>
+  act(async () => {
+    const confirm = alert.mock.lastCall![2]!.find(({ text }) => text === tr.homeDelete.confirm);
+    confirm!.onPress?.();
+  });
 const returnToApp = () =>
   act(async () => {
     for (const state of ['background', 'active']) appStateListeners.forEach((run) => run(state));
@@ -155,6 +160,59 @@ describe('"Bugün"', () => {
     expect(say.mock.calls.map(([message]) => message)).toEqual([tr.home.complete]);
   });
 
+  test('"Ev" kurulmuşken başka sekmede beliren mesaj, "Ev" açılınca okunur', async () => {
+    const { can, home } = await openToday();
+    await pressTab(tr.tab.home);
+    await wait(100);
+    await pressTab(tr.tab.tasks);
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockClear();
+    home.members.push(can);
+    await returnToApp();
+    await wait(100);
+    // "Ev" arka planda iki üyeli hâle geçti ama okunmadı.
+    expect(screen.getByText(tr.home.complete, { includeHiddenElements: true })).toBeTruthy();
+    expect(say).not.toHaveBeenCalled();
+    await pressTab(tr.tab.home);
+    await wait(100);
+    expect(say.mock.calls.map(([message]) => message)).toEqual([tr.home.complete]);
+  });
+
+  test.each([
+    ['E10', tr.error.deleteHomeFull, () => press(tr.homeDelete.action).then(confirmDelete)],
+    ['E11', tr.error.renewHomeFull, () => press(tr.home.invite.renew)],
+  ])('%s mesajı yalnızca "Ev"de görünür', async (_no, message, reject) => {
+    const { home, can } = await openToday();
+    await pressTab(tr.tab.home);
+    await wait(100);
+    home.members.push(can);
+    await reject();
+    await waitFor(() => expect(screen.getByText(message)).toBeTruthy());
+    await pressTab(tr.tab.today);
+    await wait(100);
+    expect(screen.queryByText(message)).toBeNull();
+    await pressTab(tr.tab.home);
+    await wait(100);
+    expect(screen.getByText(message)).toBeTruthy();
+  });
+
+  test('kod yenilenirken sekme değişince ev bilgisi istenmez', async () => {
+    const { home } = await openToday();
+    await pressTab(tr.tab.home);
+    await wait(100);
+    const before = server.count('get_my_household');
+    let release = () => {};
+    server.gate = new Promise((resolve) => (release = resolve));
+    await press(tr.home.invite.renew);
+    for (const name of [tr.tab.today, tr.tab.home]) {
+      await pressTab(name);
+      await wait(100);
+    }
+    expect(server.count('get_my_household')).toBe(before);
+    await act(async () => release());
+    await waitFor(() => expect(screen.getByText(tr.home.invite.renewed)).toBeTruthy());
+    expect(screen.getByText(home.invite.code)).toBeTruthy();
+  });
+
   test('aşağı çekince ikinci kişi görünür', async () => {
     const { home, can } = await openToday();
     await wait(50);
@@ -218,10 +276,7 @@ describe('gezinme', () => {
     const { app } = await openToday();
     await pressTab(tr.tab.home);
     await press(tr.homeDelete.action);
-    await act(async () => {
-      const confirm = alert.mock.lastCall![2]!.find(({ text }) => text === tr.homeDelete.confirm);
-      confirm!.onPress?.();
-    });
+    await confirmDelete();
     await seeTitle(tr.homeChoice.title);
     expect(router.canGoBack()).toBe(false);
     for (const path of ['/today', '/tasks', '/home'] as const) {
