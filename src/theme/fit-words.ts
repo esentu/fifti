@@ -1,0 +1,23 @@
+/**
+ * Harflerin yazı boyuna göre yaklaşık genişliği (kalın sistem yazısı). Bilerek biraz geniş tutulur:
+ * yazı gereğinden az büyür ama kelime bölünmez.
+ */
+const charWidth = (char: string) => {
+  if (/[mwMW@%]/.test(char)) return 0.97;
+  if (/[iıljtfrIİ.,:;'’!()-]/.test(char)) return 0.42;
+  // Büyük harf, rakam ve Latin dışı yazılar
+  if (!/\p{Ll}/u.test(char)) return char.charCodeAt(0) > 0x2000 ? 1.3 : 0.76;
+  return 0.62;
+};
+
+const wordWidth = (word: string) =>
+  [...word.normalize('NFC')].reduce((sum, char) => sum + charWidth(char), 0);
+
+/**
+ * En uzun kelimenin verilen genişliğe tek satırda sığdığı en büyük yazı büyütmesi. 1'in altına
+ * inmez: normal boyda da sığmayan kelime (ör. boşluksuz uzun ev adı) alt satıra geçer.
+ */
+export function largestScale(text: string, fontSize: number, width: number) {
+  const longest = Math.max(0, ...text.split(/\s+/).map(wordWidth));
+  return longest === 0 ? Infinity : Math.max(1, width / (longest * fontSize));
+}

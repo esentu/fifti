@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { radius, size, spacing, typography, useColors } from '@/theme';
 
@@ -35,6 +35,7 @@ export function TextField({
   ...inputProps
 }: TextFieldProps) {
   const colors = useColors();
+  const { fontScale } = useWindowDimensions();
   const reveal = useRevealField();
   const container = useRef<ComponentRef<typeof View>>(null);
   const [focused, setFocused] = useState(false);
@@ -71,6 +72,8 @@ export function TextField({
         ]}>
         <TextInput
           {...inputProps}
+          // Yazı boyu değişince alan yeniden ölçülür (app-text.tsx gibi).
+          maxFontSizeMultiplier={fontScale}
           accessibilityLabel={label}
           accessibilityHint={error ?? hint}
           accessibilityState={{ disabled: !!disabled }}
