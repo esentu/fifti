@@ -8,8 +8,8 @@ import { useRevealField } from './screen';
 
 type ChoiceListProps<Value extends string> = {
   label: string;
-  /** `hint` seçeneğin altında yazar. */
-  options: { value: Value; label: string; hint?: string }[];
+  /** `hint` seçeneğin altında yazar. `language` verilirse ekran okuyucu etiketi o dilde okur. */
+  options: { value: Value; label: string; hint?: string; language?: string }[];
   value: Value | null;
   onChange: (value: Value) => void;
   error?: string;
@@ -61,6 +61,7 @@ export function ChoiceList<Value extends string>({
             accessibilityRole="radio"
             accessibilityLabel={option.label}
             accessibilityHint={option.hint}
+            accessibilityLanguage={option.language}
             accessibilityState={{ checked, disabled: !!disabled }}
             disabled={disabled}
             onPress={() => onChange(option.value)}

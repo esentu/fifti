@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -26,6 +27,7 @@ const typeKeys: Record<HouseholdType, TranslationKey> = {
 /** Ev ekranı (docs/design/ev-ekrani.md) */
 export default function HomeScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { signOut } = useSession();
   const home = useHome();
   const { household, message, busy } = home;
@@ -54,7 +56,13 @@ export default function HomeScreen() {
   return (
     <Screen refreshControl={<HomeRefreshControl home={home} />}>
       <TopBar
-        left={<Logo size={32} />}
+        left={
+          <Button
+            kind="text"
+            label={t('settings.title')}
+            onPress={() => router.navigate('/settings')}
+          />
+        }
         right={<Button kind="text" label={t('common.signOut')} onPress={signOut} />}
       />
       <HomeTopMessage home={home} />

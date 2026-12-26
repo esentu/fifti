@@ -2,12 +2,13 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { SessionProvider, useSession } from '@/session/session-provider';
-import { useColors } from '@/theme';
+import { useAppearance, useColors } from '@/theme';
 
 export default function RootLayout() {
+  const appearance = useAppearance();
   return (
     <SessionProvider>
-      <StatusBar style="auto" />
+      <StatusBar style={appearance === 'dark' ? 'light' : 'dark'} />
       <RootStack />
     </SessionProvider>
   );
@@ -35,6 +36,7 @@ function RootStack() {
       </Stack.Protected>
       <Stack.Protected guard={state.status === 'signedIn' && state.household !== null}>
         <Stack.Screen name="(has-home)" />
+        <Stack.Screen name="settings" />
       </Stack.Protected>
     </Stack>
   );
