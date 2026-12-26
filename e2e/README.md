@@ -8,6 +8,7 @@ yalnızca **yerel Supabase** ile çalışır; `.env` okunmaz.
 | --- | --- |
 | `ev-akisi.yaml` | Hesap aç, ev kur, üç sekmede gezin, kodu yenile, çık, gir, evi sil (Türkçe) |
 | `gorev-akisi.yaml` | Görev ekle, tamamla, geri al, "Gerektiğinde" görevi iki kez tamamla, düzenle, sil (Türkçe) |
+| `ayrilma-akisi.yaml` | İkinci kişi kodla katılır, görev alır, vazgeçer, ayrılır; eski kod reddedilir, görev "Birlikte" kalır (Türkçe) |
 | `parcalar/` | Akışların ortak adımları; tek başına çalıştırılmaz |
 | `kur.sh` | Araçları indirir, `fifti-qa` simülatörünü oluşturur (bir kez) |
 | `calistir.sh` | Yerel Supabase, simülatör ve Expo'yu açar, akışı çalıştırır, Expo'yu kapatır |
@@ -87,7 +88,7 @@ Gerçek telefonda bakılır:
 - VoiceOver ve TalkBack ile kullanım
 - Android (bu kurulum yalnızca iOS)
 - Uçak modu, zayıf bağlantı ve bağlantısız çıkış
-- İki telefonun aynı anda kullanımı, kodun gerçek bir mesajlaşma uygulamasıyla paylaşılması
+- İki telefonun aynı anda kullanımı (akışlar iki kişiyi tek cihazda sırayla dener), kodun gerçek bir mesajlaşma uygulamasıyla paylaşılması
 - Bildirimler, gerçek hız ve pil, mağaza derlemesi (deneme Expo Go'da yapılır)
 - Bulut tarafı: fifti-dev ayarları ve IP başına deneme sınırı
 
