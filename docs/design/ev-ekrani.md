@@ -71,7 +71,7 @@ Her işlem: sola yaslı silme düğmesi (en az 44px), altında bir satır açık
 - **Yenileyince ev bulunamazsa:** Hata gösterilmez, ev seçimi bilgi kutusu olmadan açılır.
 - **Yenileme başarısız (E8, E9):** Üstteki mesaj kutusunda hata, düğmesi `common.retry`; son bilinen bilgiler ekranda kalır.
 - **Canlı eşitleme (H12.5, #32):** Üye katılınca ya da ayrılınca ekran kendiliğinden güncellenir. Bununla birlikte `home.invite.help` metni de değişir (`metinler.md`).
-- **Bu sırada ikinci kişi katıldıysa:** Yenile ya da sil isteği sunucuda reddedilir. Ekran iki üyeli hâle geçer, üstteki mesaj kutusunda `error.renewHomeFull` (E11, bilgi) ya da `error.deleteHomeFull` (E10, hata) görünür.
+- **Bu sırada ikinci kişi katıldıysa:** Yenile ya da sil isteği sunucuda reddedilir. Ekran iki üyeli hâle geçer. `error.renewHomeFull` (E11, bilgi) "Davet kodu" kartında, `error.deleteHomeFull` (E10, hata) "Evi sil" düğmesinin üstünde görünür ve ekran mesajı gösterecek kadar kayar. Mesaj, kişi yeni bir işlem yapana, ekranı yenileyene ya da ev yeniden tek kişilik olana kadar durur.
 - **Boş durum:** Yoktur; evde her zaman en az bir üye vardır.
 - **Çıkış:** Onay sormaz, bağlantı olmasa da çalışır.
 
