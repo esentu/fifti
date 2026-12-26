@@ -28,21 +28,20 @@ describe('çeviri dosyaları', () => {
 });
 
 describe('dil seçimi', () => {
-  test.each([
-    ['tr', 'tr'],
-    ['en', 'en'],
-    ['de', 'en'],
-    [null, 'en'],
-  ])('cihaz dili %s ise uygulama dili %s', (languageCode, expected) => {
-    expect(resolveLanguage([{ languageCode }])).toBe(expected);
-  });
-
-  test('yalnızca birinci dile bakılır: İngilizce, Türkçe sıralamasında İngilizce', () => {
-    expect(resolveLanguage([{ languageCode: 'en' }, { languageCode: 'tr' }])).toBe('en');
-  });
-
-  test('cihaz dili okunamazsa İngilizce', () => {
-    expect(resolveLanguage([])).toBe('en');
+  test.each<[(string | null)[], string]>([
+    [['tr'], 'tr'],
+    [['en'], 'en'],
+    [['de', 'tr'], 'tr'],
+    [['en', 'tr'], 'en'],
+    [['tr', 'en'], 'tr'],
+    [['de', 'fr', 'tr', 'en'], 'tr'],
+    [[null, 'tr'], 'tr'],
+    [['de'], 'en'],
+    [['de', 'fr'], 'en'],
+    [[null], 'en'],
+    [[], 'en'],
+  ])('cihaz dilleri %j ise uygulama dili %s', (languageCodes, expected) => {
+    expect(resolveLanguage(languageCodes.map((languageCode) => ({ languageCode })))).toBe(expected);
   });
 
   test('çevirici seçilen dilin metnini döndürür', () => {
