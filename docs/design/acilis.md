@@ -1,6 +1,6 @@
 # Açılış
 
-Uygulama açılırken oturum ve ev bilgisi alınana kadar görünür. Sonuç gelince giriş, ev seçimi ya da ev ekranına geçilir; bu ekrana geri dönülmez.
+Uygulama açılırken oturum ve ev bilgisi alınana kadar görünür. Sonuç gelince giriş, ev seçimi ya da "Bugün" ekranına geçilir; bu ekrana geri dönülmez.
 
 ## Yerleşim
 Ortada 72px logo, altında `start.title` (`title`), onun altında durum alanı.

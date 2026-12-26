@@ -1,6 +1,6 @@
 # Ev ekranı
 
-Akışın 3. adımı. Hikâyeler: H3, H4.3, H5, H6.1, H6.4, H7.
+Alt menünün "Ev" sekmesi (`alt-menu.md`). Hikâyeler: H3, H4.3, H5, H6.1, H6.4, H7, H8.4.
 
 ## Yerleşim
 1. Üst satır: solda 32px logo, sağda `common.signOut`
