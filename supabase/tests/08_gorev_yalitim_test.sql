@@ -111,7 +111,7 @@ select is(pg_temp.dinler('user:00000000-0000-0000-0000-000000000002'), false, 'E
 select is(pg_temp.dinler('00000000-0000-0000-0000-00000000000a'), false, 'Başka ada sahip kanalı dinleyemez');
 delete from realtime.messages;
 
--- Ayrılma (#30'un yapacağı üyelik silme)
+-- Üyeliğin bitmesi; ayrılma fonksiyonu 09_ayrilma_test.sql'de
 select is(pg_temp.hata(1, format('public.complete_task(%L, null, true, gen_random_uuid())',
   pg_temp.cagir(1, $$public.create_task('00000000-0000-0000-0000-00000000000a', 'Birlikte', 'easy', 'as_needed', gen_random_uuid())$$) #>> '{task,id}')),
   'ok', 'Birlikte yapılan iş kaydedilir');

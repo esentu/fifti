@@ -1,6 +1,6 @@
 // Canlı haberleri gerçek bağlantılarla, uygulamanın kullandığı kütüphaneyle dener.
 // Yalnızca yerel Supabase: npm ci && supabase start && node supabase/scripts/canli-baglanti-testi.mjs
-// psql gerekir. Kendi hesaplarını açar ve sonunda siler.
+// Kendi hesaplarını açar ve sonunda siler.
 import { createClient } from '@supabase/supabase-js';
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
@@ -33,8 +33,6 @@ const esit = (aciklama, beklenen, gelen) => {
   hata = 1;
 };
 const bekle = (ms) => new Promise((bitti) => setTimeout(bitti, ms));
-const sql = (sorgu) =>
-  execFileSync('psql', [ortam.DB_URL, '-v', 'ON_ERROR_STOP=1', '-qAtX', '-c', sorgu]).toString().trim();
 
 async function kisi(ad) {
   const istemci = createClient(ortam.API_URL, ortam.ANON_KEY, secenekler);
@@ -154,8 +152,8 @@ async function calistir() {
   esit('sahte haber yalnızca açık kanalda kalır', ['sahte'], sizinti.splice(0).map((h) => h.olay));
 
   console.log('# Ayrılma ve katılma; bağlantılar açık kalır');
-  // Ayrılma fonksiyonu #30'da; burada üyelik satırı silinir.
-  await duyurulur('ayrılma', () => sql(`delete from public.household_members where user_id = '${B.id}'`),
+  const uyelik = (await B.cagir('get_my_household')).household.members.find((u) => u.is_me).member_id;
+  await duyurulur('ayrılma', () => B.cagir('leave_household', { p_member_id: uyelik }),
     [A, B], [C], ['household_changed']);
   await duyurulur('ayrılmadan sonra', () => ekle(A, ev.id, 'Kalanın işi'), [A], [B, C]);
   await C.cagir('delete_household', { p_household_id: evC.id });
