@@ -50,6 +50,8 @@ Telefonun kendi yazı tipi. Kullanım yerleri `typography.ts` içindeki açıkla
 
 - Telefonun yazı büyütme ayarı kapatılmaz (`allowFontScaling` varsayılan kalır). Düğme ve alanlarda sabit yükseklik yerine `minHeight` kullanılır. Ekranlar %200 yazı boyutunda kaydırılarak kullanılabilmelidir.
 - İki istisna: davet kodu tek satırda kalsın diye `maxFontSizeMultiplier` 1.3; alt menü yazıları üç sekmeye sığsın diye 1.5.
+- Başlıklar (`title`, `heading`), en uzun kelimesi satıra sığana kadar büyür; kelime ortasından bölünmez (`fit-words.ts`). Normal boyda da sığmayan boşluksuz ad alt satıra geçer.
+- Uygulama açıkken telefonun yazı boyu değişirse açık ekran da hemen değişir. Yazı için `AppText`, alan için `TextField` kullanılır; doğrudan `Text` kullanılırsa bu çalışmaz.
 
 ## Boşluk
 Ekran kenarı `lg`, alanlar arası `lg`, etiket ile alan arası `sm`, kart içi `md`, kartlar arası `md`.
