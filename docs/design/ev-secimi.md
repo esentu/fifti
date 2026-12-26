@@ -1,11 +1,11 @@
 # Ev seçimi
 
-Akışın 2. adımı: oturum var, ev yok. Hikâyeler: H3, H4, H6.
+Akışın 2. adımı: oturum var, ev yok. Hikâyeler: H3, H4, H6; #57 (ayarlar düğmesi).
 
 ## Yerleşim
-1. Üst satır: solda 32px logo, sağda `common.signOut`
+1. Üst satır: solda metin düğmesi `settings.title` (`ayarlar.md`), sağda `common.signOut`; "Ev" ekranıyla aynı. Sığmazsa ikincisi alt satıra iner.
 2. Bilgi kutusu yeri (yalnızca ev silindikten ya da evden ayrıldıktan sonra)
-3. Başlık `homeChoice.title`, altında `homeChoice.subtitle`
+3. 32px logo, başlık `homeChoice.title`, altında `homeChoice.subtitle`
 4. Kart: `homeChoice.createTitle` + `homeChoice.createBody`
 5. Kart: `homeChoice.joinTitle` + `homeChoice.joinBody`
 
@@ -17,6 +17,7 @@ Alt başlık ve kart metinleri, iki kişinin de ayrı ev kurmasını önlemek i�
 - **Boş:** Ekranın kendisi boş durumdur.
 - **Yükleniyor ve hata:** Kendi isteği yoktur; ev bilgisi açılış ekranında alınır (`acilis.md`).
 - **Ev silindikten ya da evden ayrıldıktan sonra:** Bilgi kutusunda `homeDelete.done` ya da `homeLeave.done`. Başka ekrana gidip dönünce görünmez.
+- **Fifti ayarları:** Aynı ayarlar ekranı açılır; geri dönünce bu ekrana gelinir.
 - **Çıkış:** Onay sormaz, bağlantı olmasa da çalışır, giriş ekranını açar.
 
 ## Klavye açıkken

@@ -1,6 +1,6 @@
 # Fifti ayarları
 
-Hikâyeler: #37 (görünüm, dil), #51 (ad). "Ev" sekmesinin üst satırındaki `settings.title` düğmesinden açılır; alt menüsü yoktur.
+Hikâyeler: #37 (görünüm, dil), #51 (ad), #57 (evi olmayan kişi). "Ev" sekmesinin ya da ev seçiminin (`ev-secimi.md`) üst satırındaki `settings.title` düğmesinden açılır, geri dönünce açıldığı ekrana gelinir; alt menüsü yoktur.
 
 Adı her yerde "Fifti ayarları"dır, yalnızca "Ayarlar" yazılmaz: telefon denemesinde telefonun ayarlarıyla karıştı.
 
@@ -22,7 +22,8 @@ Dil adları çevrilmez; yanlış dilde kalan kişi kendi dilini tanır. İki lis
 - **Başarılı:** Ekran değişmez; alanda sunucunun sakladığı ad, mesaj kutusunda `settings.name.saved` (bilgi) görünür. Kişi yazmaya başlayınca kalkar. "Bugün", "Görevler" ve "Ev" hemen, eşin açık telefonu canlı haberle yenilenir.
 - **E8, E9:** Mesaj kutusunda, düğmesi `common.retry`. Yazılan alanda kalır, öbür ekranlarda eski ad durur. İstek sunucuda tamamlanmış olabilir: ev bilgisi bir kez kendiliğinden okunur, yeni ad gelirse hata yerine `settings.name.saved` görünür.
 - Ad başka telefondan değişirse, kişi yazmıyorsa alan da değişir.
-- Ekran yalnızca evi olan kişiye açıktır; evi olmayan kişi buraya ulaşamaz.
+- **Evi olmayan kişi:** Ad profilden okunur. Okunana kadar alan kapalı, düğme yükleniyor hâlindedir (`common.loading`). Okunamazsa alan ve düğme kapalı kalır, mesaj kutusunda E8 ya da E9 ve `common.retry` görünür; görünüm ve dil çalışır. Hesap silinmişse oturum kapanır ve giriş ekranı açılır.
+- Ekran açıkken kişi başka telefonundan bir eve katılırsa "Bugün", evden ayrılırsa ev seçimi kendiliğinden açılır; kaydedilmemiş ad bırakılır.
 
 ## Görünüm ve dil
 - Seçim hemen uygulanır; kaydet düğmesi ve onay mesajı yoktur. Kaydırma yeri ve ekran değişmez.

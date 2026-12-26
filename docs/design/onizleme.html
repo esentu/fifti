@@ -414,7 +414,6 @@ const field = (name, { value = '', hint, error, focus, side, code } = {}) => `<d
 const password = (o) => field('password', { side: 'field.password.show', ...o });
 const dots = '••••••••';
 const back = () => `<div class="bar"><span class="txt">‹&nbsp;${t('common.back')}</span></div>`;
-const bar = () => `<div class="bar">${logo(32)}${link('common.signOut')}</div>`;
 const title = (key) => `<h4 class="t-title">${t(key)}</h4>`;
 const ask = (q, a) => `<p class="center"><span class="muted">${t(q)}</span> ${link(a)}</p>`;
 
@@ -430,7 +429,7 @@ const signUp = ({ name = '', mail = '', pass = '', errors = {}, error, action, b
   ${main('signUp.submit', busy)}${ask('signUp.haveAccount', 'signUp.goToSignIn')}</div>`;
 const choice = (deleted) => {
   const card = (k) => `<div class="card tap"><div class="stack8" style="flex:1"><h5 class="t-heading">${t(`homeChoice.${k}Title`)}</h5><p class="t-body muted">${t(`homeChoice.${k}Body`)}</p></div><span class="t-heading muted">›</span></div>`;
-  return `${bar()}<div class="stack">${deleted ? box(deleted, 'info') : ''}<div class="stack8">${title('homeChoice.title')}<p class="t-body muted">${t('homeChoice.subtitle')}</p></div>
+  return `<div class="bar" style="flex-wrap:wrap">${link('settings.title')}${link('common.signOut')}</div><div class="stack">${deleted ? box(deleted, 'info') : ''}<div class="stack8">${logo(32)}${title('homeChoice.title')}<p class="t-body muted">${t('homeChoice.subtitle')}</p></div>
   <div class="stack16">${card('create')}${card('join')}</div></div>`;
 };
 const create = ({ name = '', type, errors = {}, error, action, busy } = {}) => `${back()}<div class="stack">${title('homeCreate.title')}

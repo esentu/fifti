@@ -17,6 +17,7 @@ export default function NoHomeLayout() {
       <Stack.Screen name="home-choice" />
       <Stack.Screen name="home-create" />
       <Stack.Screen name="home-join" />
+      <Stack.Screen name="no-home-settings" />
     </Stack>
   );
 }

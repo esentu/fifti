@@ -127,7 +127,7 @@ const { data, error } = await supabase.rpc('update_display_name', { p_display_na
 - Kişi yalnızca kendi adını değiştirir; evi olması gerekmez.
 - Kural kayıttakiyle aynıdır: kenar boşlukları atılır, 1-20 karakter, en az bir görünen karakter. Uygulama önce `validateMemberName` ile denetler ve kayıttaki alan metinlerini gösterir; `invalid_input` yine de gelirse E9 (`error.unexpected`). Reddedilen istekte eski ad kalır.
 - `display_name`, sunucunun sakladığı addır; ekrana bu yazılır. Aynı adı yeniden göndermek `ok` döner, bu yüzden yeniden deneme güvenlidir. Art arda gelen farklı adlarda son kaydedilen geçerlidir.
-- **Şu anki adı okuma:** evi varsa `household.members` içindeki `is_me` üyesi. Evi yoksa `supabase.from('profiles').select('display_name').eq('id', session.user.id).single()`. `session.user.user_metadata.display_name` kullanılmaz; kayıttaki ilk ad orada kalır.
+- **Şu anki adı okuma:** evi varsa `household.members` içindeki `is_me` üyesi. Evi yoksa `supabase.from('profiles').select('display_name').eq('id', session.user.id).single()`. `session.user.user_metadata.display_name` kullanılmaz; kayıttaki ilk ad orada kalır. Satır yoksa (HTTP 406, `PGRST116`) hesap silinmiştir, oturum kapatılmalı.
 - **Haber:** ad gerçekten değişince kişinin kendisine ve o anki ev arkadaşına `household_changed` gider. `tasks_changed` ayrıca gelmez: görevlerdeki adlar için `household_changed` gelince `get_tasks` de çağrılır (`gorev-fonksiyonlari.md`, "Canlı bağlantı").
 - Evden ayrılmış kişinin eski ya da yeni adı eski evinde görünmez, oraya haber de gitmez.
 

@@ -474,8 +474,10 @@ const handle = async (input: any, init: any): Promise<Response> => {
       if (name.endsWith('_task') || name === 'undo_completion') {
         live.announce(membersOf(), 'tasks_changed');
       }
-      if (name === 'join_household' || name === 'update_display_name') {
-        live.announce(membersOf(), 'household_changed');
+      if (name === 'join_household') live.announce(membersOf(), 'household_changed');
+      // Evi olmasa da kişinin kendi telefonlarına gider.
+      if (name === 'update_display_name') {
+        live.announce([...new Set([userId, ...membersOf()])], 'household_changed');
       }
       // Üyesi olunmayan evi silme ya da yinelenen ayrılma haber üretmez.
       if (/^(delete|leave)_household$/.test(name) && !membersOf().length) {
@@ -483,6 +485,14 @@ const handle = async (input: any, init: any): Promise<Response> => {
       }
     }
     return json(200, reply);
+  }
+  if (url.pathname.endsWith('/profiles')) {
+    const userId = userOf(init);
+    const account = [...server.accounts.values()].find(({ id }) => id === userId);
+    if (url.searchParams.get('id') !== `eq.${userId}`) throw new Error(`Başkasının adı: ${path}`);
+    // Hesap silinmiş: `.single()` satır bulamaz.
+    if (!account) return json(406, { code: 'PGRST116', message: 'ham' });
+    return json(200, { display_name: account.name });
   }
   throw new Error(`Sahte sunucu bu isteği tanımıyor: ${path}`);
 };
