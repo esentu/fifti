@@ -11,6 +11,7 @@ import {
   type CompletionAttempt,
   type Task,
   type TaskFailure,
+  type TaskList,
 } from '@/lib/tasks';
 import { countRemaining } from '@/lib/today';
 
@@ -19,6 +20,36 @@ import { useTasks } from './use-tasks';
 /** "Gerektiğinde" görevin dolu dairesi bu kadar görünür; bu sırada ikinci kayıt açılamaz. */
 const FILLED_MS = 1_000;
 
+/** Dokunulduğu andaki liste; isteğin sonradan kaydedilip kaydedilmediği buna bakarak anlaşılır. */
+type Attempt = CompletionAttempt & { today: string; known: string[] };
+
+const completionsOf = ({ completed_today: today, last_completion: last }: Task) =>
+  last ? [...today, last] : today;
+
+/** Görevde, dokunuştan sonra oluşmuş ve bu isteğe uyan bir kayıt var mı? */
+const isRecorded = (task: Task, { known, today, together }: Attempt) =>
+  completionsOf(task).some(
+    (item) =>
+      !known.includes(item.id) &&
+      item.completed_on >= today &&
+      item.together === together &&
+      item.people.some(({ is_me }) => is_me),
+  );
+
+/**
+ * Yanıtı kaybolan isteğin sonucu artık belli mi: kaydı listede, işin günü değişmiş ya da görev yok.
+ * Kimliği yeniden kullanılmaz; sunucu o kimliğe yeni kayıt açmazdı (H11.6).
+ */
+function isOver(attempt: Attempt, taskId: string, list: TaskList) {
+  const task = list.tasks.find(({ id }) => id === taskId);
+  return (
+    !task ||
+    attempt.today !== list.today ||
+    attempt.dueOn !== task.due_on ||
+    isRecorded(task, attempt)
+  );
+}
+
 type RowFailure = 'offline' | 'unexpected' | 'undoExpired';
 
 export type RowState =
@@ -26,7 +57,7 @@ export type RowState =
   /** Az önce tamamlanan "Gerektiğinde" görev */
   | { status: 'filled' }
   /** `attempt` tamamlama isteğidir; yeniden denemede aynısı gider. */
-  | { status: 'failed'; failure: RowFailure; attempt?: CompletionAttempt };
+  | { status: 'failed'; failure: RowFailure; attempt?: Attempt };
 
 /**
  * "Bugün"ün tamamlama ve geri alma istekleri. Her satırın durumu ayrıdır: tamamlamada görevin,
@@ -37,6 +68,19 @@ export function useTaskActions(homeId: string | undefined) {
   const doneBy = useDoneBy();
   const tasks = useTasks();
   const [states, setStates] = useState<Record<string, RowState | undefined>>({});
+  const [checkedList, setCheckedList] = useState(tasks.list);
+  if (tasks.list && tasks.list !== checkedList) {
+    const { list } = tasks;
+    setCheckedList(list);
+    setStates((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(
+          ([id, state]) =>
+            state?.status !== 'failed' || !state.attempt || !isOver(state.attempt, id, list),
+        ),
+      ),
+    );
+  }
   // Durum bir sonraki çizimde değişir; hızlı ikinci dokunuşu bu engeller.
   const running = useRef(new Set<string>());
   const latestList = useRef(tasks.list);
@@ -71,24 +115,34 @@ export function useTaskActions(homeId: string | undefined) {
     }
   };
 
-  const showFailure = (id: string, failure: RowFailure | null, attempt?: CompletionAttempt) => {
+  const showFailure = (id: string, failure: RowFailure | null, attempt?: Attempt) => {
     setState(id, failure ? { status: 'failed', failure, attempt } : undefined);
     if (failure) announce(t(`error.${failure}`));
   };
 
   const complete = async (task: Task, together: boolean) => {
-    if (!homeId || running.current.has(task.id)) return;
+    if (!homeId || !tasks.list || running.current.has(task.id)) return;
     running.current.add(task.id);
     // Yanıtı kaybolan istek kaydedilmiş olabilir; aynı seçimle yeniden dokununca da kimliği korunur.
     const last = states[task.id];
     const lost = last?.status === 'failed' ? last.attempt : undefined;
-    const attempt =
-      lost?.dueOn === task.due_on && lost.together === together
-        ? lost
-        : { dueOn: task.due_on, together, requestId: uuid.v4() };
+    const retried = lost?.together === together ? lost : undefined;
+    const fresh = (): Attempt => ({
+      dueOn: task.due_on,
+      together,
+      requestId: uuid.v4(),
+      today: tasks.list!.today,
+      known: completionsOf(task).map(({ id }) => id),
+    });
+    let attempt = retried ?? fresh();
     setState(task.id, { status: 'busy' });
 
-    const result = await completeTask(task.id, attempt);
+    let result = await completeTask(task.id, attempt);
+    if (result.ok && retried && result.task.status !== 'done' && !isRecorded(result.task, retried)) {
+      // İlk istek kaydedilmiş, kaydı biz görmeden geri alınmış: bu dokunuş yeni bir tamamlamadır.
+      attempt = fresh();
+      result = await completeTask(task.id, attempt);
+    }
     if (result.ok) {
       const { last_completion: completion, status } = result.task;
       const others = latestList.current?.tasks.filter(({ id }) => id !== task.id) ?? [];
@@ -103,7 +157,10 @@ export function useTaskActions(homeId: string | undefined) {
       }
       setState(task.id);
     } else {
-      showFailure(task.id, settle(homeId, task.id, result.failure), attempt);
+      const failure = settle(homeId, task.id, result.failure);
+      // Kayıt, canlı haberle yanıttan önce listeye gelmiş olabilir.
+      const list = latestList.current;
+      showFailure(task.id, list && isOver(attempt, task.id, list) ? null : failure, attempt);
     }
     running.current.delete(task.id);
   };
@@ -127,11 +184,6 @@ export function useTaskActions(homeId: string | undefined) {
     complete: (task: Task, together: boolean) => void complete(task, together),
     undo: (task: Task, completion: Completion) => void undo(task, completion),
     undoState: (completion: Completion) => states[completion.id],
-    /** İş bu arada tamamlandıysa ya da günü değiştiyse `due_on` de değişir; eski hata geçersizdir. */
-    completeState: (task: Task) => {
-      const state = states[task.id];
-      const outdated = state?.status === 'failed' && state.attempt?.dueOn !== task.due_on;
-      return outdated ? undefined : state;
-    },
+    completeState: (task: Task) => states[task.id],
   };
 }

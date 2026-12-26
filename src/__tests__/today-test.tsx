@@ -414,6 +414,110 @@ describe('tamamlama', () => {
     expect(circle('Bulaşık')).toBeChecked();
   });
 
+  /** Tamamlama kaydedilir ama yanıtı kaybolur; canlı bağlantı da yoktur. */
+  async function loseReply(title: string) {
+    live.drop();
+    server.lostReplies.add('complete_task');
+    await complete(title);
+    await see(tr.error.offline);
+    server.lostReplies.clear();
+  }
+  const active = () => server.completions.filter(({ undone }) => !undone);
+
+  test('H11.6: "Gerektiğinde" kaydı listede görününce sonraki dokunuş yeni kayıt açar', async () => {
+    await openToday([{ title: 'Ampul', repeat: 'as_needed' }]);
+    await loseReply('Ampul');
+    await pull();
+    gone(tr.error.offline);
+    await wait(3_600_000);
+    await complete('Ampul');
+    await wait(1_500);
+    expect(active()).toHaveLength(2);
+  });
+
+  test('H11.6: "Gerektiğinde" hatası ertesi güne kalmaz, dokunuş yeni kayıt açar', async () => {
+    await openToday([{ title: 'Ampul', repeat: 'as_needed' }]);
+    await loseReply('Ampul');
+    server.today = '2026-12-27';
+    await pull();
+    gone(tr.error.offline);
+    await complete('Ampul');
+    await wait(1_500);
+    expect(active().map(({ on }) => on)).toEqual(['2026-12-26', '2026-12-27']);
+  });
+
+  test.each([
+    ['görüldükten sonra', true],
+    ['hiç görülmeden', false],
+  ])('H11.6: "Gerektiğinde" kaydı %s geri alınmışsa dokunuş yeni kayıt açar', async (_no, seen) => {
+    await openToday([{ title: 'Ampul', repeat: 'as_needed' }]);
+    await loseReply('Ampul');
+    if (seen) await pull();
+    server.completions[0].undone = true;
+    await pull();
+    await complete('Ampul');
+    await wait(1_500);
+    expect(active()).toHaveLength(1);
+  });
+
+  test.each([
+    ['görüldükten sonra', true],
+    ['hiç görülmeden', false],
+  ])('her gün: kayıt %s geri alınmışsa dokunuş boşa gitmez', async (_no, seen) => {
+    await openToday([{ title: 'Bulaşık' }]);
+    await loseReply('Bulaşık');
+    if (seen) {
+      await pull();
+      await press(undoLabel('Bulaşık'));
+      await wait(50);
+      gone(tr.error.offline);
+    } else server.completions[0].undone = true;
+    await pull();
+    await complete('Bulaşık');
+    await wait(50);
+    expect(active()).toHaveLength(1);
+    expect(circle('Bulaşık')).toBeChecked();
+  });
+
+  test('H11.7: kayıt listede yoksa yenileme isteğin kimliğini korur', async () => {
+    await openToday([{ title: 'Ampul', repeat: 'as_needed' }]);
+    const old = server.addCompletion(server.tasks[0], [ADA, CAN]);
+    await pull();
+    server.failures.set('/complete_task', { status: 500, body: {} });
+    await complete('Ampul');
+    await see(tr.error.unexpected);
+    server.failures.clear();
+    // Can'ın kendi kaydı ve eskisinin geri alınması bizim isteğimizin sonucu değildir.
+    old.undone = true;
+    await canCompletes(0);
+    expect(screen.getByText(tr.error.unexpected)).toBeTruthy();
+    await complete('Ampul');
+    await wait(1_500);
+    const [first, second, ...rest] = bodies('complete_task');
+    expect(second.p_request_id).toBe(first.p_request_id);
+    expect(rest).toEqual([]);
+  });
+
+  test('kayıt canlı haberle yanıttan önce gelmişse hata hiç görünmez', async () => {
+    await openToday([{ title: 'Ampul', repeat: 'as_needed' }]);
+    let lose = () => {};
+    globalThis.fetch = (async (input: string, init: RequestInit) => {
+      const reply = await fakeFetch(input, init);
+      if (!String(input).includes('complete_task')) return reply;
+      await new Promise<void>((resolve) => (lose = resolve));
+      throw new TypeError('Network request failed');
+    }) as typeof fetch;
+    await complete('Ampul');
+    await wait(1_000);
+    await act(async () => lose());
+    await wait(50);
+    gone(tr.error.offline);
+    globalThis.fetch = fakeFetch as typeof fetch;
+    await complete('Ampul');
+    await wait(1_500);
+    expect(active()).toHaveLength(2);
+  });
+
   test('gün değişince dünkü işin hatası yeni güne taşınmaz', async () => {
     await openToday([{ title: 'Bulaşık' }]);
     server.online = false;
@@ -601,6 +705,25 @@ describe('canlı eşitleme ve gün', () => {
     await see('27 Aralık Pazar');
     expect(circle('Bulaşık')).not.toBeChecked();
     expect(screen.getByText(fill(tr.today.remaining, { count: 1 }))).toBeTruthy();
+  });
+
+  test('H11.9: gün biterken okuma başarısızsa bağlantı gelince kendiliğinden yenilenir', async () => {
+    await openToday([{ title: 'Bulaşık' }], {
+      before: () => void (server.dayEndsAt = new Date(Date.now() + 60_000).toISOString()),
+    });
+    live.drop();
+    server.online = false;
+    server.today = '2026-12-27';
+    server.dayEndsAt = null;
+    await wait(150_000);
+    await see(tr.error.offline);
+    server.online = true;
+    await wait(61_000);
+    await see('27 Aralık Pazar');
+    gone(tr.error.offline);
+    const before = server.count('get_tasks');
+    await wait(600_000);
+    expect(server.count('get_tasks')).toBe(before);
   });
 
   test('telefonun saati ileriyse sunucu sürekli sorgulanmaz', async () => {

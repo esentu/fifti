@@ -5,7 +5,7 @@ import { AppState } from 'react-native';
 import tr from '@/i18n/tr.json';
 import { getSupabase } from '@/lib/supabase';
 import { live } from '@/testing/fake-socket';
-import { fakeFetch, server, storeSession } from '@/testing/fake-supabase';
+import { fakeFetch, server, storage, storeSession } from '@/testing/fake-supabase';
 
 jest.mock('expo-localization', () => ({
   useLocales: () => [{ languageCode: 'tr' }],
@@ -206,4 +206,44 @@ test('canlı bağlantı hiç kurulamasa da liste ve tamamlama çalışır', asyn
   await complete('Bulaşık');
   await see(tr.task.done.together);
   await signOut();
+});
+
+test('farklı anlarda gelen haberler tek okumada birleşir', async () => {
+  await openHome();
+  const before = reads();
+  live.announce([ADA], 'tasks_changed');
+  await wait(100);
+  live.announce([ADA], 'household_changed');
+  await wait(50);
+  live.announce([ADA], 'tasks_changed');
+  await wait(1_000);
+  expect(reads()).toEqual({ tasks: before.tasks + 1, home: before.home + 1 });
+});
+
+test('sunucu kanalı hep kapatırsa bekleme artar; sağlam bağlantıdan sonra başa döner', async () => {
+  await openHome();
+  const joins = () => live.tokens.length;
+  const closed = async (ms: number) => {
+    await act(async () => live.closeChannels());
+    const before = joins();
+    await wait(ms - 500);
+    expect(joins()).toBe(before);
+    await wait(1_000);
+    expect(joins()).toBe(before + 1);
+  };
+  for (const seconds of [5, 10, 20, 40, 80, 160, 300, 300]) await closed(seconds * 1_000);
+  await wait(61_000);
+  await closed(5_000);
+});
+
+test('yeniden açılan kanal yenilenmiş oturum belgesini kullanır', async () => {
+  await openHome();
+  await act(async () => {
+    storeSession(ADA, 7200);
+    live.closeChannels();
+  });
+  await wait(6_000);
+  expect(live.tokens).toHaveLength(2);
+  expect(live.tokens[1]).toBe(JSON.parse(storage.get('fifti-session')!).access_token);
+  expect(live.tokens[1]).not.toBe(live.tokens[0]);
 });

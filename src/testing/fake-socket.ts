@@ -71,6 +71,11 @@ export class FakeSocket {
     const reply = () =>
       this.receive([joinRef, ref, topic, 'phx_reply', { status: 'ok', response: {} }]);
     if (event === 'phx_join') {
+      // Kişinin kanalı özeldir; açık kanala katılana haber gitmez.
+      if (!body.config?.private) {
+        this.receive([joinRef, ref, topic, 'phx_reply', { status: 'error', response: {} }]);
+        return;
+      }
       live.tokens.push(body.access_token);
       this.joined.set(topic, joinRef);
       reply();

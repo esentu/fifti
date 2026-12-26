@@ -9,8 +9,11 @@ export type LiveChange = 'tasks' | 'all';
 
 /** Art arda gelen haberler tek yenileme olur. */
 const MERGE_MS = 200;
-/** Sunucunun kapattığı kanal bu kadar sonra yeniden kurulur. */
+/** Sunucunun kapattığı kanal bu kadar sonra yeniden kurulur; bekleme her denemede iki katına çıkar. */
 const REOPEN_MS = 5_000;
+const MAX_REOPEN_MS = 5 * 60_000;
+/** Bu kadar açık kalan kanal sağlamdır; hemen kapanan kanal beklemeyi sıfırlamaz. */
+const STABLE_MS = 60_000;
 
 const listeners = new Set<(change: LiveChange) => void>();
 
@@ -34,6 +37,8 @@ export function openLiveUpdates(): () => void {
   let reopenTimer: ReturnType<typeof setTimeout> | undefined;
   let mergeTimer: ReturnType<typeof setTimeout> | undefined;
   let pending: LiveChange = 'tasks';
+  let reopenDelay = REOPEN_MS;
+  let stableTimer: ReturnType<typeof setTimeout> | undefined;
 
   const tell = (change: LiveChange) => {
     if (!open) return;
@@ -47,9 +52,13 @@ export function openLiveUpdates(): () => void {
   };
 
   const reopenLater = () => {
-    if (!open) return;
-    clearTimeout(reopenTimer);
-    reopenTimer = setTimeout(start, REOPEN_MS);
+    clearTimeout(stableTimer);
+    if (!open || reopenTimer) return;
+    reopenTimer = setTimeout(() => {
+      reopenTimer = undefined;
+      start();
+    }, reopenDelay);
+    reopenDelay = Math.min(reopenDelay * 2, MAX_REOPEN_MS);
   };
 
   const connect = async () => {
@@ -73,7 +82,11 @@ export function openLiveUpdates(): () => void {
         if (status === 'ok') tell('all');
       })
       .subscribe((status) => {
-        if (status === 'SUBSCRIBED') tell('all');
+        if (status === 'SUBSCRIBED') {
+          tell('all');
+          clearTimeout(stableTimer);
+          stableTimer = setTimeout(() => (reopenDelay = REOPEN_MS), STABLE_MS);
+        }
         // Kütüphane, sunucunun kapattığı kanala yeniden abone olmaz.
         if (status === 'CLOSED') reopenLater();
       });
@@ -84,6 +97,7 @@ export function openLiveUpdates(): () => void {
   return () => {
     open = false;
     clearTimeout(reopenTimer);
+    clearTimeout(stableTimer);
     clearTimeout(mergeTimer);
     if (!channel) return;
     void client.removeChannel(channel);
