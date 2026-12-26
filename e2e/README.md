@@ -1,0 +1,100 @@
+# Simülatörde dokunmalı deneme (Maestro)
+
+Uygulamayı iOS simülatöründe, Expo Go içinde açıp ekrana dokunarak dener. Her şey bu
+bilgisayarda çalışır: Maestro hesabı, bulut hizmeti ve CI yok. Akış hesap açtığı için
+yalnızca **yerel Supabase** ile çalışır; `.env` okunmaz.
+
+| Dosya | Ne yapar |
+| --- | --- |
+| `ev-akisi.yaml` | Hesap aç, ev kur, üç sekmede gezin, kodu yenile, çık, gir, evi sil (Türkçe) |
+| `kur.sh` | Araçları indirir, `fifti-qa` simülatörünü oluşturur (bir kez) |
+| `calistir.sh` | Yerel Supabase, simülatör ve Expo'yu açar, akışı çalıştırır, Expo'yu kapatır |
+| `kapat.sh` | Yerel Supabase'i (deneme verisiyle) ve simülatörü kapatır |
+
+## Kurulum (bir kez)
+
+Gerekenler: Apple işlemcili Mac, Xcode ve iOS simülatörü, Node 24, Docker Desktop. Komutlar
+depo kökünde çalıştırılır.
+
+```bash
+npm ci
+e2e/kur.sh
+```
+
+Maestro, Java, Supabase CLI ve Expo Go resmi kaynaklardan sabit sürümle iner, sağlama
+toplamı denetlenir ve yalnızca `~/.fifti-qa` klasörüne kurulur. `sudo` gerekmez, kabuk profili
+değişmez. Maestro'nun kendi kurulum betiği profil dosyalarını değiştirdiği için kullanılmaz.
+
+## Çalıştırma
+
+Docker Desktop açıkken:
+
+```bash
+e2e/calistir.sh
+```
+
+Başka bir akış, bulunulan klasöre göre yoluyla verilir:
+
+```bash
+e2e/calistir.sh e2e/baska-akis.yaml
+```
+
+Koyu görünüm (açığa dönmek için `light`):
+
+```bash
+xcrun simctl ui fifti-qa appearance dark
+```
+
+İş bitince:
+
+```bash
+e2e/kapat.sh
+```
+
+Çıkış kodu geçerse 0, bir adım tutmazsa 1, ön koşul eksikse 2'dir. Başta denenen klasör,
+commit, ekran görüntülerinin yolu ve uygulamanın bağlandığı sunucu yazılır. Görüntüler
+geçici klasördedir, depoya eklenmez; yeri `CIKTI` ile değiştirilebilir. E-posta ve şifre her
+çalıştırmada yeniden üretilir. İngilizce için akışta `AppleLanguages: '(en)'` yazılır ve
+metinler İngilizceye çevrilir.
+
+**Buluta bağlanmaması için:** Expo'yu her zaman betik açar ve yerel adresi (56321) verir.
+Akıştan önce simülatöre gidecek paketin içindeki adres de denetlenir; yerel değilse akış
+başlamaz. 8090 portunda başka bir Expo varsa betik ona dokunmadan durur.
+
+Veritabanı kendi adı ve portuyla (`fifti-qa`) açılır, başka yerel Supabase örnekleriyle
+çakışmaz. Akıştan sonra açık kalır; `supabase/` klasörü değişince kendiliğinden yenilenir.
+
+## Bilinen durumlar
+
+- Maestro sürücüsünü normalde `xcodebuild` başlatır. Xcode 15.4 ile macOS 27.2'de bu
+  açılmıyor ("failed to bless service hub"); `calistir.sh` aynı sürücüyü `simctl launch` ile
+  başlatır.
+- Maestro ve Supabase CLI'ın kullanım verisi betiklerde kapalıdır. Maestro doğrudan
+  çalıştırılırsa `MAESTRO_CLI_NO_ANALYTICS=true` ayrıca verilmelidir.
+- Aynı anda tek akış çalışır (sürücü 22091 portunu kullanır). Akış sürerken `fifti-qa`
+  simülatörüne dokunulmaz ve uygulama orada yeniden açılmaz.
+- Şifre alanı gizliyken iOS güçlü şifre önerir ve Maestro'nun yazdığını yutar; kayıtta önce
+  "Göster"e basılır.
+
+## Simülatörde denenemeyenler
+
+Gerçek telefonda bakılır:
+
+- VoiceOver ve TalkBack ile kullanım
+- Android (bu kurulum yalnızca iOS)
+- Uçak modu, zayıf bağlantı ve bağlantısız çıkış
+- İki telefonun aynı anda kullanımı, kodun gerçek bir mesajlaşma uygulamasıyla paylaşılması
+- Bildirimler, gerçek hız ve pil, mağaza derlemesi (deneme Expo Go'da yapılır)
+- Bulut tarafı: fifti-dev ayarları ve IP başına deneme sınırı
+
+## Kaldırma
+
+```bash
+e2e/kapat.sh
+xcrun simctl delete fifti-qa
+rm -rf ~/.fifti-qa
+```
+
+Maestro kayıtlarını `~/.maestro` klasörüne yazar; Maestro'yu başka işte kullanmıyorsan onu da
+silebilirsin. Supabase'in Docker imajlarını başka projeler de kullanıyor olabilir, bu yüzden
+listede yoktur.
