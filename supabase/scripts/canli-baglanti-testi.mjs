@@ -53,7 +53,8 @@ async function kisi(ad) {
   return { ad, id: data.user.id, kanal: `user:${data.user.id}`, istemci, gelen: [], cagir };
 }
 
-/** Kanala bağlanır, sonucu döndürür. "hazir": veritabanından gelen haberler de ulaşıyor. */
+/** Kanala bağlanır, sonucu döndürür. "hazir": veritabanından gelen haberler
+ *  de ulaşıyor; "reddedildi": izin yok. */
 function baglan({ istemci }, konu, defter, { ozel = true, tablolar = [] } = {}) {
   return new Promise((bitti) => {
     setTimeout(() => bitti('zaman aşımı'), 20000).unref();
@@ -66,8 +67,9 @@ function baglan({ istemci }, konu, defter, { ozel = true, tablolar = [] } = {}) 
     for (const schema of tablolar) {
       kanal.on('postgres_changes', { event: '*', schema }, (veri) => defter.push({ olay: 'tablo', veri }));
     }
-    kanal.subscribe((durum) => {
-      if (durum === 'CHANNEL_ERROR' || durum === 'TIMED_OUT') bitti(durum);
+    kanal.subscribe((durum, sorun) => {
+// Yeni açılan sunucu ilk denemede geçici hata verebilir; kütüphane kendisi yeniden dener.
+      if (durum === 'CHANNEL_ERROR' && /unauthorized/i.test(sorun?.message)) bitti('reddedildi');
     });
   });
 }
@@ -110,13 +112,13 @@ async function calistir() {
   }
   // Açılan deneme kanalları testin sonuna kadar dinlemeyi sürdürür.
   const sizinti = [];
-  esit('başkasının kanalı reddedilir', 'CHANNEL_ERROR', await baglan(yabanci, A.kanal, sizinti));
-  esit('ev kanalı yoktur', 'CHANNEL_ERROR', await baglan(yabanci, `household:${ev.id}`, sizinti));
+  esit('başkasının kanalı reddedilir', 'reddedildi', await baglan(yabanci, A.kanal, sizinti));
+  esit('ev kanalı yoktur', 'reddedildi', await baglan(yabanci, `household:${ev.id}`, sizinti));
   const [acik, tablo] = [await kisi('Acik'), await kisi('Tablo')];
   esit('aynı adlı açık kanal ayrı bir kanaldır', 'hazir', await baglan(acik, A.kanal, sizinti, { ozel: false }));
   await baglan(tablo, 'tablolar', sizinti, { ozel: false, tablolar: ['public', 'private'] });
   const oturumsuz = { istemci: createClient(ortam.API_URL, ortam.ANON_KEY, secenekler) };
-  esit('oturumsuz bağlantı reddedilir', 'CHANNEL_ERROR', await baglan(oturumsuz, A.kanal, sizinti));
+  esit('oturumsuz bağlantı reddedilir', 'reddedildi', await baglan(oturumsuz, A.kanal, sizinti));
 
   console.log('# Değişiklikler (H12.5)');
   const { task } = await duyurulur('ekleme', () => ekle(A, ev.id, 'Çöp', 'daily'), [A, B], [C]);
@@ -129,6 +131,10 @@ async function calistir() {
       p_weekday: 1, p_month_day: null, p_assignee_member_id: null,
     }), [A, B], [C]);
   await duyurulur('silme', () => A.cagir('delete_task', { p_task_id: task.id }), [A, B], [C]);
+  const adlandir = (k, ad) => k.cagir('update_display_name', { p_display_name: ad });
+  await duyurulur('ad değiştirme', () => adlandir(B, 'Yeni ad'), [A, B], [C], ['household_changed']);
+  await duyurulur('aynı ad', () => adlandir(B, 'Yeni ad'), [], [A, B, C]);
+  await duyurulur('ad geri alma', () => adlandir(B, B.ad), [A, B], [C], ['household_changed']);
   esit('haber, kendi kimliğinden başka veri taşımaz', ['id'],
     [...new Set([A, B].flatMap((k) => k.gelen.flatMap((h) => Object.keys(h.veri))))]);
 
@@ -156,6 +162,7 @@ async function calistir() {
   await duyurulur('ayrılma', () => B.cagir('leave_household', { p_member_id: uyelik }),
     [A, B], [C], ['household_changed']);
   await duyurulur('ayrılmadan sonra', () => ekle(A, ev.id, 'Kalanın işi'), [A], [B, C]);
+  await duyurulur('ayrılanın adı değişince', () => adlandir(B, 'Gizli'), [B], [A, C], ['household_changed']);
   await C.cagir('delete_household', { p_household_id: evC.id });
   const { household: tek } = await A.cagir('get_my_household');
   const { invite } = await A.cagir('renew_invite_code', { p_current_code: tek.invite.code });
