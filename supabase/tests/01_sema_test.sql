@@ -2,7 +2,7 @@
 -- tablo RLS'siz kalırsa ya da fazladan yetki alırsa bu dosya kırılır.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(13);
 
 select columns_are('public', 'profiles',
   array['id', 'display_name', 'created_at'], 'profiles sütunları');
@@ -66,15 +66,23 @@ select ok(
   'anon private şemaya giremez'
 );
 
-select is_empty(
-  $$select n.nspname, p.proname, r.rol
+select results_eq(
+  $$select (r.rol || ' ' || n.nspname || '.' || p.proname) collate "default"
     from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
-    cross join (values ('anon'), ('authenticated')) r(rol)
+    cross join (values ('anon'), ('authenticated'), ('service_role')) r(rol)
     where n.nspname in ('public', 'private')
       and has_function_privilege(r.rol, p.oid, 'EXECUTE')
-      and not (r.rol = 'authenticated' and p.proname = 'current_household_id')$$,
-  'İstemci rolleri yalnızca politika yardımcısını çağırabilir'
+    order by 1$$,
+  $$select 'authenticated ' || f from (values
+      ('private.create_household'), ('private.current_household_id'),
+      ('private.delete_household'), ('private.get_my_household'),
+      ('private.join_household'), ('private.renew_invite_code'),
+      ('public.create_household'), ('public.delete_household'),
+      ('public.get_my_household'), ('public.join_household'),
+      ('public.renew_invite_code')
+    ) v(f) order by 1$$,
+  'Yalnızca authenticated, yalnızca izin verilen fonksiyonları çağırabilir'
 );
 
 select is_empty(
@@ -84,6 +92,13 @@ select is_empty(
       and p.prosecdef
       and not coalesce(p.proconfig, '{}') @> array['search_path=""']$$,
   'Security definer fonksiyonlarda search_path boş'
+);
+
+select is_empty(
+  $$select p.proname
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef$$,
+  'API şemasında security definer fonksiyon yok'
 );
 
 select * from finish();
