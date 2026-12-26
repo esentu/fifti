@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ComponentRef } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, type ComponentRef } from 'react';
 import { AccessibilityInfo, StyleSheet, type Text } from 'react-native';
 
 import { AppText } from './app-text';
@@ -13,17 +14,19 @@ type ScreenTitleProps = {
   takesFocus?: boolean;
 };
 
-/** Ekran başlığı. Ekran açılınca ekran okuyucu odağı buraya gelir. */
+/** Ekran başlığı. Ekran açılınca ve sekmeye dönülünce ekran okuyucu odağı buraya gelir. */
 export function ScreenTitle({ children, centered, takesFocus = true }: ScreenTitleProps) {
   const ref = useRef<ComponentRef<typeof Text>>(null);
 
-  useEffect(() => {
-    if (!takesFocus) return;
-    const timer = setTimeout(() => {
-      if (ref.current) AccessibilityInfo.sendAccessibilityEvent(ref.current, 'focus');
-    }, TRANSITION_MS);
-    return () => clearTimeout(timer);
-  }, [takesFocus]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!takesFocus) return;
+      const timer = setTimeout(() => {
+        if (ref.current) AccessibilityInfo.sendAccessibilityEvent(ref.current, 'focus');
+      }, TRANSITION_MS);
+      return () => clearTimeout(timer);
+    }, [takesFocus]),
+  );
 
   return (
     <AppText

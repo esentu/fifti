@@ -2,18 +2,24 @@
 -- tablo RLS'siz kalırsa ya da fazladan yetki alırsa bu dosya kırılır.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(17);
 
 select columns_are('public', 'profiles',
   array['id', 'display_name', 'created_at'], 'profiles sütunları');
 select columns_are('public', 'households',
-  array['id', 'name', 'type', 'create_request_id', 'created_at'], 'households sütunları');
+  array['id', 'name', 'type', 'create_request_id', 'created_at', 'timezone'], 'households sütunları');
 select columns_are('public', 'household_members',
   array['id', 'household_id', 'user_id', 'slot', 'joined_at'], 'household_members sütunları');
 select columns_are('private', 'household_invites',
   array['household_id', 'code', 'created_at', 'expires_at', 'used_at'], 'household_invites sütunları');
 select columns_are('private', 'join_attempts',
   array['id', 'user_id', 'ip', 'attempted_at'], 'join_attempts sütunları');
+select columns_are('private', 'tasks',
+  array['id', 'household_id', 'title', 'difficulty', 'repeat', 'weekday', 'month_day', 'start_date',
+    'assignee_member_id', 'create_request_id', 'created_at', 'deleted_at'], 'tasks sütunları (puan yok)');
+select columns_are('private', 'task_completions',
+  array['id', 'task_id', 'request_id', 'period_start', 'completed_at', 'completed_on', 'together',
+    'done_by', 'done_with', 'undone_at'], 'task_completions sütunları (puan yok)');
 
 select is_empty(
   $$select table_schema, table_name, column_name
@@ -75,12 +81,14 @@ select results_eq(
       and has_function_privilege(r.rol, p.oid, 'EXECUTE')
     order by 1$$,
   $$select 'authenticated ' || f from (values
-      ('private.create_household'), ('private.current_household_id'),
-      ('private.delete_household'), ('private.get_my_household'),
-      ('private.join_household'), ('private.renew_invite_code'),
-      ('public.create_household'), ('public.delete_household'),
-      ('public.get_my_household'), ('public.join_household'),
-      ('public.renew_invite_code')
+      ('private.complete_task'), ('private.create_household'), ('private.create_task'),
+      ('private.current_household_id'), ('private.delete_household'), ('private.delete_task'),
+      ('private.get_my_household'), ('private.get_tasks'), ('private.join_household'),
+      ('private.renew_invite_code'), ('private.undo_completion'), ('private.update_task'),
+      ('public.complete_task'), ('public.create_household'), ('public.create_task'),
+      ('public.delete_household'), ('public.delete_task'), ('public.get_my_household'),
+      ('public.get_tasks'), ('public.join_household'), ('public.renew_invite_code'),
+      ('public.undo_completion'), ('public.update_task')
     ) v(f) order by 1$$,
   'Yalnızca authenticated, yalnızca izin verilen fonksiyonları çağırabilir'
 );
@@ -99,6 +107,20 @@ select is_empty(
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef$$,
   'API şemasında security definer fonksiyon yok'
+);
+
+select results_eq(
+  $$select (policyname || ' ' || cmd) collate "default" from pg_policies
+    where schemaname = 'realtime' and tablename = 'messages'$$,
+  array['Kişi yalnızca kendi kanalını dinler SELECT'],
+  'Canlı bağlantıda tek izin kendi kanalını dinlemek; haber göndermek kapalı'
+);
+
+-- Tablo değişiklikleri yayınlansa silme olayları başka evlere de giderdi.
+select is_empty(
+  $$select schemaname, tablename from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname in ('public', 'private')$$,
+  'Hiçbir tablonun değişiklikleri canlı bağlantıya yayınlanmıyor'
 );
 
 select * from finish();

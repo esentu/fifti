@@ -165,6 +165,40 @@ cagir "$A" get_my_household '{}' >/dev/null
 esit "A'nın evi ve kodu değişmedi" "$EV_A A evi $KOD_A" "$(alan '"\(.household.id) \(.household.name) \(.household.invite.code)"')"
 esit "private fonksiyon API'de yok" 404 "$(cagir "$A" purge_join_attempts '{}')"
 
+echo "# Görevler: API ve yalıtım"
+esit "dört değerli kurma isteği çalışır" 200 "$(cagir "$D" create_household '{"p_name":"D evi","p_type":"couple","p_request_id":"aaaaaaaa-0000-0000-0000-00000000000d","p_timezone":"Europe/Berlin"}')"
+esit "saat dilimi saklandı" Europe/Berlin "$(sql "select timezone from public.households where name = 'D evi'")"
+cagir "$D" delete_household "{\"p_household_id\":\"$(alan .household.id)\"}" >/dev/null
+govde() { jq -cn "$@"; } # iç içe tırnaktan kaçınmak için gövdeyi jq kurar
+ekle=$(govde --arg ev "$EV_A" '{p_household_id: $ev, p_title: "Çöp", p_difficulty: "easy", p_repeat: "daily",
+  p_request_id: "cccccccc-0000-0000-0000-000000000001"}')
+esit "seçimsiz görev eklenir" 200 "$(cagir "$A" create_task "$ekle")"
+GOREV_A=$(alan .task.id)
+tamamla=$(govde --arg id "$GOREV_A" --arg gun "$(alan .task.due_on)" '{p_task_id: $id, p_due_on: $gun, p_together: false,
+  p_request_id: "cccccccc-0000-0000-0000-000000000002"}')
+esit "A tamamlar" "200 done" "$(cagir "$A" complete_task "$tamamla") $(alan .task.status)"
+geri=$(govde --arg id "$(alan .task.last_completion.id)" '{p_completion_id: $id}')
+sil=$(govde --arg id "$GOREV_A" '{p_task_id: $id}')
+duzenle=$(govde --arg id "$GOREV_A" '{p_task_id: $id, p_title: "x", p_difficulty: "easy", p_repeat: "daily",
+  p_weekday: null, p_month_day: null, p_assignee_member_id: null}')
+cagir "$B" get_tasks '{}' >/dev/null
+esit "B yalnızca kendi listesini alır" "$EV_B 0" "$(alan '"\(.household_id) \(.tasks | length)"')"
+cagir "$B" complete_task "$tamamla" >/dev/null
+esit "B, A'nın görevini tamamlayamaz" not_found "$(alan .error)"
+cagir "$B" undo_completion "$geri" >/dev/null
+esit "B, A'nın kaydını geri alamaz" not_found "$(alan .error)"
+cagir "$B" delete_task "$sil" >/dev/null
+esit "B, A'nın görevini silemez" not_found "$(alan .error)"
+cagir "$B" update_task "$duzenle" >/dev/null
+esit "B, A'nın görevini düzenleyemez" not_found "$(alan .error)"
+eksik=$(jq -c 'del(.p_weekday)' <<<"$duzenle")
+esit "eksik alanlı düzenleme reddedilir" 404 "$(cagir "$A" update_task "$eksik")"
+esit "günsüz tamamlama reddedilir" 404 "$(cagir "$A" complete_task "$(jq -c 'del(.p_due_on)' <<<"$tamamla")")"
+for tablo in tasks task_completions; do
+  esit "$tablo tablosu API'de yok" 404 "$(istek GET "/rest/v1/$tablo" "$A" '')"
+done
+esit "oturumsuz liste alınamaz" 401 "$(cagir "$ANON_KEY" get_tasks '{}')"
+
 echo "# Deneme sayacı API üzerinden kalıcı"
 esit "yanlış kod normal yanıttır" 200 "$(cagir "$C" join_household '{"p_code":"zzzzzz"}' -H 'cf-connecting-ip: 192.0.2.10')"
 esit "yanlış kod E3 verir" invalid_code "$(alan .error)"
@@ -304,6 +338,90 @@ sifirla
 cakisti "önce katılma, sonra hesap silme" "$(katil "$P3")" "$(hesapsil "$P1")"
 esit "ev katılanla kalır" cem "$(uyeler)"
 
+echo "# Görevler: aynı anda işlemler"
+oturum hale >/dev/null; oturum ilker >/dev/null
+P1=$(kimlik hale); P2=$(kimlik ilker)
+gorev() { # tekrar; iki üyeli evde tek görev bırakır
+  sifirla
+  sql "$(katil "$P2")" >/dev/null
+  M2=$(sql "select id from public.household_members where user_id = '$P2'")
+  sql "$(kisi "$P1" "create_task('$EV', 'Çöp', 'easy', '$1', '$R1')")" >/dev/null
+  GOREV=$(sql 'select id from private.tasks')
+  GUN=$(sql "select coalesce(quote_literal(private.pending_due(t, private.household_today('$EV'))), 'null') from private.tasks t")
+}
+yap() { kisi "$1" "complete_task('$GOREV', $GUN, $2, '$3')"; } # kişi, birlikte, istek kimliği
+ata() { kisi "$1" "update_task('$GOREV', 'Çöp', 'easy', 'daily', null, null, '$M2')"; }
+gorevsil() { kisi "$1" "delete_task('$GOREV')"; }
+gerial() { kisi "$1" "undo_completion((select id from private.task_completions))"; }
+# #30'un kullanacağı sırayla ayrılma: önce private.lock_home, sonra üyelik.
+ayril() { echo "select set_config('request.jwt.claim.sub', '$1', true); select private.lock_home(); delete from public.household_members where user_id = '$1'"; }
+yanit() { tail -n 1 "$gecici/$1" | jq -r "$2" 2>/dev/null || tail -n 3 "$gecici/$1"; }
+kayitlar() { sql "select count(*) from private.task_completions where undone_at is null"; }
+sorumlu() { sql "select coalesce(assignee_member_id::text, 'birlikte') from private.tasks"; }
+
+gorev daily
+cakisti "iki kişi aynı görevi tamamlar" "$(yap "$P1" false $R1)" "$(yap "$P2" false $R2)"
+esit "ikisi de hata almaz (H11.5)" "ok ok" "$(sonuc ilk) $(sonuc ikinci)"
+esit "ikinci kişi ilkinin yaptığını görür" "false true hale" \
+  "$(yanit ilk .already_completed) $(yanit ikinci '"\(.already_completed) \(.task.last_completion.people[0].display_name)"')"
+esit "tek kayıt oluşur" 1 "$(kayitlar)"
+
+gorev daily
+cakisti "ikisi de birlikte yaptık der" "$(yap "$P1" true $R1)" "$(yap "$P2" true $R2)"
+esit "deadlock olmaz, tek kayıt oluşur" "ok ok 1" "$(sonuc ilk) $(sonuc ikinci) $(kayitlar)"
+
+gorev as_needed
+cakisti "gerektiğinde görevi iki kişi tamamlar" "$(yap "$P1" true $R1)" "$(yap "$P2" true $R2)"
+esit "iki kayıt oluşur (H11.6)" "ok ok 2" "$(sonuc ilk) $(sonuc ikinci) $(kayitlar)"
+
+gorev as_needed
+cakisti "aynı tamamlama iki kez" "$(yap "$P1" false $R1)" "$(yap "$P1" false $R1)"
+esit "yineleme ikinci kayıt açmaz (H11.7)" "ok ok 1" "$(sonuc ilk) $(sonuc ikinci) $(kayitlar)"
+
+gorev daily
+ekleme=$(kisi "$P1" "create_task('$EV', 'Cam', 'easy', 'daily', '$R2')")
+cakisti "aynı ekleme iki kez" "$ekleme" "$ekleme"
+esit "tek görev eklenir (H9.8)" "true 2" "$([ "$(yanit ilk .task.id)" = "$(yanit ikinci .task.id)" ] && echo true) $(sql 'select count(*) from private.tasks')"
+
+gorev daily
+cakisti "önce silme, sonra tamamlama" "$(gorevsil "$P1")" "$(yap "$P2" false $R1)"
+esit "tamamlayan E12 alır" "ok task_deleted 0" "$(sonuc ilk) $(sonuc ikinci) $(kayitlar)"
+
+gorev daily
+cakisti "önce silme, sonra düzenleme" "$(gorevsil "$P1")" "$(ata "$P1")"
+esit "düzenleyen E12 alır, görev geri gelmez" "ok task_deleted 0" "$(sonuc ilk) $(sonuc ikinci) $(sql 'select count(*) from private.tasks where deleted_at is null')"
+
+gorev daily
+sql "$(yap "$P1" false $R1)" >/dev/null
+cakisti "iki kişi aynı kaydı geri alır" "$(gerial "$P1")" "$(gerial "$P2")"
+esit "ikisi de hata almaz (H12.4)" "ok ok due" "$(sonuc ilk) $(sonuc ikinci) $(yanit ikinci .task.status)"
+
+gorev daily
+sql "$(yap "$P1" false $R1)" >/dev/null
+cakisti "önce geri alma, sonra tamamlama" "$(gerial "$P1")" "$(yap "$P2" false $R2)"
+esit "iş yeniden tamamlanır" "ok ok 1" "$(sonuc ilk) $(sonuc ikinci) $(kayitlar)"
+
+gorev daily
+cakisti "önce ayrılma, sonra ona atama" "$(ayril "$P2")" "$(ata "$P1")"
+esit "atayan E14 alır" "member_left birlikte" "$(sonuc ikinci) $(sorumlu)"
+
+gorev daily
+cakisti "önce atama, sonra ayrılma" "$(ata "$P1")" "$(ayril "$P2")"
+esit "görev Birlikte'ye geçer (H14.4)" "ok birlikte" "$(sonuc ilk) $(sorumlu)"
+
+gorev daily
+cakisti "önce ayrılma, sonra birlikte tamamlama" "$(ayril "$P2")" "$(yap "$P1" true $R1)"
+esit "tamamlayan E14 alır, kayıt oluşmaz" "member_left 0" "$(sonuc ikinci) $(kayitlar)"
+
+gorev daily
+cakisti "önce hesap silme, sonra ona atama" "$(hesapsil "$P2")" "$(ata "$P1")"
+esit "atayan E14 alır, deadlock olmaz" "member_left birlikte" "$(sonuc ikinci) $(sorumlu)"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
+gorev daily
+cakisti "önce birlikte tamamlama, sonra hesap silme" "$(ata "$P1"); $(yap "$P1" true $R1)" "$(hesapsil "$P2")"
+esit "kayıt kalır, silinenin bağı kalkar" "1 birlikte t" "$(kayitlar) $(sorumlu) $(sql 'select done_with is null and together from private.task_completions')"
+
 echo "# Karışık yük"
 # Üç kişi aynı evde rastgele sırayla işlem yapar. Beklenen hatalar serbest;
 # deadlock ve bozuk durum değil.
@@ -323,6 +441,19 @@ for ((tur = 0; tur < 25; tur++)); do
   bozuk=$(sql "select count(*) from public.households h
     where (select count(*) from public.household_members m where m.household_id = h.id) not in (1, 2)")
   [ "$bozuk" = 0 ] || { esit "tur $tur: her evde 1 ya da 2 üye" 0 "$bozuk"; break; }
+done
+for ((tur = 0; tur < 25; tur++)); do
+  gorev daily
+  surecler=()
+  for is in "$(yap "$P1" true $R1)" "$(yap "$P2" true $R2)" "$(ata "$P1")" "$(ata "$P2")" "$(evsil "$P1")" \
+    "$(gerial "$P1")" "$(ayril "$P2")" "$(gorevsil "$P1")" "begin; $(hesapsil "$P2"); rollback" "$(yenile "$P2")"; do
+    psql "$DB_URL" -qAtX -c "$is" >>"$gecici/yuk" 2>&1 &
+    surecler+=($!)
+  done
+  wait "${surecler[@]}" || true
+  bozuk=$(sql "select count(*) from (select 1 from private.task_completions where undone_at is null
+    group by task_id, period_start having count(*) > 1) x")
+  [ "$bozuk" = 0 ] || { esit "tur $tur: dönem başına en çok bir kayıt" 0 "$bozuk"; break; }
 done
 esit "karışık yükte beklenmeyen hata yok" 0 "$(grep -c ERROR "$gecici/yuk" || true)"
 if grep -q ERROR "$gecici/yuk"; then grep -A3 ERROR "$gecici/yuk" | sort | uniq -c | head -20; fi

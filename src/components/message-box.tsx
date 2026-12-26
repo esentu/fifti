@@ -1,4 +1,5 @@
-import { useEffect } from 'react';
+import { useIsFocused } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { brand, radius, spacing, useColors } from '@/theme';
@@ -15,7 +16,14 @@ type MessageBoxProps = {
 
 export function MessageBox({ message, tone = 'error', action }: MessageBoxProps) {
   const colors = useColors();
-  useEffect(() => announce(message), [message]);
+  const visible = useIsFocused();
+  const announced = useRef<string | null>(null);
+  useEffect(() => {
+    // Kapalı sekmedeki mesaj, sekme açılınca bir kez okunur.
+    if (!visible || announced.current === message) return;
+    announced.current = message;
+    announce(message);
+  }, [message, visible]);
 
   const toneColors =
     tone === 'error'
