@@ -1,8 +1,9 @@
-import { Alert, RefreshControl, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
+import { HomeRefreshControl, HomeTopMessage } from '@/components/home-refresh';
 import { InviteCard } from '@/components/invite-card';
 import { Logo } from '@/components/logo';
 import { MemberList } from '@/components/member-list';
@@ -14,7 +15,7 @@ import { useHome, type HomeMessage } from '@/hooks/use-home';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import type { HouseholdType } from '@/lib/household';
 import { useSession } from '@/session/session-provider';
-import { spacing, useColors } from '@/theme';
+import { spacing } from '@/theme';
 
 const typeKeys: Record<HouseholdType, TranslationKey> = {
   couple: 'home.type.couple',
@@ -25,7 +26,6 @@ const typeKeys: Record<HouseholdType, TranslationKey> = {
 /** Ev ekranı (docs/design/ev-ekrani.md) */
 export default function HomeScreen() {
   const { t } = useTranslation();
-  const colors = useColors();
   const { signOut } = useSession();
   const home = useHome();
   const { household, message, busy } = home;
@@ -35,7 +35,6 @@ export default function HomeScreen() {
 
   const { invite } = household;
   const messageAt = (place: HomeMessage['place']) => (message?.place === place ? message : null);
-  const topMessage = messageAt('top');
   const deleteMessage = messageAt('delete');
 
   const confirmDelete = () =>
@@ -53,29 +52,12 @@ export default function HomeScreen() {
     );
 
   return (
-    <Screen
-      refreshControl={
-        <RefreshControl
-          refreshing={home.pulling}
-          onRefresh={home.refresh}
-          tintColor={colors.link}
-          colors={[colors.link]}
-          progressBackgroundColor={colors.surface}
-        />
-      }>
+    <Screen refreshControl={<HomeRefreshControl home={home} />}>
       <TopBar
         left={<Logo size={32} />}
         right={<Button kind="text" label={t('common.signOut')} onPress={signOut} />}
       />
-      {topMessage && (
-        <MessageBox
-          tone={topMessage.tone}
-          message={t(topMessage.key)}
-          action={
-            topMessage.retry ? { label: t('common.retry'), onPress: home.refresh } : undefined
-          }
-        />
-      )}
+      <HomeTopMessage home={home} />
       <View style={styles.identity}>
         <Logo size={72} waiting={household.members.length === 1} />
         <ScreenTitle centered>{household.name}</ScreenTitle>

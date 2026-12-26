@@ -83,6 +83,26 @@
     "submitting": "Joining the home",
     "createInstead": "Set up a new home"
   },
+  "tab": {
+    "today": "Today",
+    "tasks": "Tasks",
+    "home": "Home"
+  },
+  "today": {
+    "empty": {
+      "title": "No tasks yet",
+      "body": "Chores show up here on the day they need doing."
+    },
+    "invite": {
+      "title": "Invite the second person",
+      "body": "Your invite code is in the Home tab."
+    }
+  },
+  "tasks": {
+    "empty": {
+      "body": "All of your home's tasks live here."
+    }
+  },
   "home": {
     "type": {
       "couple": "Couple",
