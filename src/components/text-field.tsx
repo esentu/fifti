@@ -1,10 +1,10 @@
 import { useRef, useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 
 import { radius, size, spacing, typography, useColors } from '@/theme';
 
 import { AppText } from './app-text';
-import { useRevealField } from './screen';
+import { useFollowField } from './screen';
 
 export type TextFieldProps = Omit<
   ComponentProps<typeof TextInput>,
@@ -35,7 +35,8 @@ export function TextField({
   ...inputProps
 }: TextFieldProps) {
   const colors = useColors();
-  const reveal = useRevealField();
+  const { fontScale } = useWindowDimensions();
+  const { follow, unfollow } = useFollowField();
   const container = useRef<ComponentRef<typeof View>>(null);
   const [focused, setFocused] = useState(false);
 
@@ -50,7 +51,7 @@ export function TextField({
       style={styles.field}
       // Hata metni yardım metninden uzunsa alan büyür; yine klavyenin üstünde kalsın.
       onLayout={() => {
-        if (focused) reveal(container.current);
+        if (focused) follow(container.current);
       }}>
       {/* Etiket ve yardım metni alanın kendisiyle okunur, ayrıca durak olmaz. */}
       <AppText variant="label" accessibilityElementsHidden importantForAccessibility="no">
@@ -71,17 +72,20 @@ export function TextField({
         ]}>
         <TextInput
           {...inputProps}
+          // Yazı boyu değişince alan yeniden ölçülür (app-text.tsx gibi).
+          maxFontSizeMultiplier={fontScale}
           accessibilityLabel={label}
           accessibilityHint={error ?? hint}
           accessibilityState={{ disabled: !!disabled }}
           editable={!disabled}
           onFocus={(event) => {
             setFocused(true);
-            reveal(container.current);
+            follow(container.current);
             onFocus?.(event);
           }}
           onBlur={(event) => {
             setFocused(false);
+            unfollow(container.current);
             onBlur?.(event);
           }}
           selectionColor={colors.link}

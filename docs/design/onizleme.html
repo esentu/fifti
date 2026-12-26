@@ -28,27 +28,27 @@ section > h2 { font-size: 24px; margin: 0 0 16px; }
 .phone { position: relative; flex: none; width: 360px; min-height: 700px; background: var(--background); color: var(--text); border: 1px solid #aeb6c6; border-radius: 28px; padding: 36px 24px 32px; overflow: hidden; display: flex; flex-direction: column; }
 :where(.phone) :where(p, h4, h5) { margin: 0; }
 .bar { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-bottom: 16px; }
-.t-title { font-size: 28px; line-height: 34px; font-weight: 700; overflow-wrap: anywhere; }
-.t-heading { font-size: 20px; line-height: 26px; font-weight: 600; }
-.t-body { font-size: 16px; line-height: 24px; }
-.t-label { font-size: 16px; line-height: 22px; font-weight: 600; }
-.t-cap { font-size: 14px; line-height: 20px; }
+.t-title { font-size: calc(28px * var(--h, 1)); line-height: calc(34px * var(--h, 1)); font-weight: 700; overflow-wrap: anywhere; }
+.t-heading { font-size: calc(20px * var(--h, 1)); line-height: calc(26px * var(--h, 1)); font-weight: 600; }
+.t-body { font-size: calc(16px * var(--f, 1)); line-height: calc(24px * var(--f, 1)); }
+.t-label { font-size: calc(16px * var(--f, 1)); line-height: calc(22px * var(--f, 1)); font-weight: 600; }
+.t-cap { font-size: calc(14px * var(--f, 1)); line-height: calc(20px * var(--f, 1)); }
 .muted { color: var(--textMuted); }
 .err { color: var(--danger); }
 .center { text-align: center; }
 .stack > * + * { margin-top: 24px; }
 .stack8 > * + * { margin-top: 8px; }
 .stack16 > * + * { margin-top: 16px; }
-.btn { width: 100%; min-height: 52px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 22px; font-weight: 600; padding: 8px 16px; }
+.btn { width: 100%; min-height: 52px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: calc(16px * var(--f, 1)); line-height: calc(22px * var(--f, 1)); font-weight: 600; padding: 8px 16px; }
 .btn.main { background: var(--primary); color: var(--onPrimary); }
 .btn.second { background: var(--surface); border: 1px solid var(--outline); color: var(--text); }
 .btn.off { background: var(--background); border: 1px solid var(--outline); color: var(--textMuted); }
 .btn.del { color: var(--danger); min-height: 44px; }
-.txt { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--link); font-size: 16px; font-weight: 600; }
+.txt { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--link); font-size: calc(16px * var(--f, 1)); font-weight: 600; }
 .input { min-height: 52px; border: 1px solid var(--outline); border-radius: 12px; background: var(--surface); padding: 0 16px; display: flex; align-items: center; justify-content: space-between; }
 .input.focus { border: 2px solid var(--link); padding: 0 15px; }
 .input.bad { border: 2px solid var(--danger); padding: 0 15px; }
-.input.code { min-height: 60px; justify-content: center; font-size: 20px; font-weight: 600; letter-spacing: 4px; }
+.input.code { min-height: 60px; justify-content: center; font-size: calc(20px * var(--f, 1)); font-weight: 600; letter-spacing: 4px; }
 .caret { width: 2px; height: 24px; background: var(--link); }
 .opt { min-height: 52px; border: 1px solid var(--outline); border-radius: 12px; background: var(--surface); padding: 0 16px; display: flex; align-items: center; gap: 12px; }
 .opt i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--outline); }
@@ -61,7 +61,7 @@ section > h2 { font-size: 24px; margin: 0 0 16px; }
 .card.tap { border-color: var(--outline); display: flex; align-items: center; gap: 12px; }
 .row { min-height: 44px; display: flex; align-items: center; gap: 12px; }
 .row .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.codebig { font-size: 36px; line-height: 44px; font-weight: 700; letter-spacing: 6px; text-align: center; padding-left: 6px; }
+.codebig { font-size: calc(36px * var(--h, 1)); line-height: calc(44px * var(--h, 1)); font-weight: 700; letter-spacing: 6px; text-align: center; padding-left: 6px; }
 .logo { display: inline-flex; gap: calc(var(--s) * .04); height: var(--s); flex: none; }
 .logo b { display: block; width: calc(var(--s) / 2); height: var(--s); }
 .logo b:first-child { background: var(--coral); border-radius: var(--s) 0 0 var(--s); }
@@ -75,11 +75,11 @@ section > h2 { font-size: 24px; margin: 0 0 16px; }
 .phone.tabbed { padding-bottom: 104px; }
 .tabs { position: absolute; left: 0; right: 0; bottom: 0; min-height: 84px; padding-bottom: 20px; display: flex; background: var(--surface); border-top: 1px solid var(--divider); }
 .tabs > div { flex: 1; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--textMuted); }
-.tabs .t-strong { color: inherit; }
+.tabs .t-strong { color: inherit; font-size: calc(14px * var(--tab, 1)); line-height: calc(20px * var(--tab, 1)); }
 .tabs .pill { width: 56px; height: 28px; border-radius: 999px; display: flex; align-items: center; justify-content: center; }
 .tabs .on { color: var(--text); }
 .tabs .on .pill { background: var(--primary); color: var(--onPrimary); }
-.t-strong { font-size: 14px; line-height: 20px; font-weight: 600; }
+.t-strong { font-size: calc(14px * var(--f, 1)); line-height: calc(20px * var(--f, 1)); font-weight: 600; }
 .i-today { width: 20px; height: 20px; border: 2px solid currentColor; border-radius: 50%; position: relative; }
 .i-today::after, .check.on::after { content: ""; position: absolute; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .i-today::after { left: 5px; top: 2px; width: 4px; height: 8px; box-sizing: content-box; }
@@ -115,6 +115,35 @@ body.narrow .phone { width: 320px; min-height: 568px; }
 .dialog div { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0 24px; margin-top: 12px; }
 .txt.err { color: var(--danger); }
 .txt.muted { color: var(--textMuted); }
+.phone { font-size: calc(16px * var(--f, 1)); }
+body.big .phone { --f: 2; --h: 1.3; --tab: 1.15; }
+body.big .chips:not(.words) { grid-template-columns: 1fr !important; }
+body.big .chips:has(> :nth-child(7):last-child) { grid-template-columns: 1fr 1fr !important; }
+body.big .chips:has(> :nth-child(20)) { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)) !important; }
+body.big .days { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)) !important; }
+body.mid .phone { --f: 1.235; --h: 1.235; --tab: 1.15; }
+.measure .xrow > div, .measure .words .chip { overflow-wrap: normal; }
+.xrow.down, .kv.down { flex-direction: column; align-items: flex-start; gap: 0; }
+.words.down { grid-template-columns: 1fr !important; }
+body.big .xrow .t-label:last-child, body.big .kv .t-label { --f: 1.6; }
+body.big .head, body.big .bar { flex-wrap: wrap; }
+.i-expenses { width: 16px; height: 20px; border: 2px solid currentColor; border-radius: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.i-expenses i { width: 8px; height: 2px; background: currentColor; }
+.months { display: flex; align-items: center; justify-content: space-between; }
+.months .t-heading { text-align: center; }
+.arrow { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--link); font-size: 28px; }
+.arrow.off { color: var(--textMuted); }
+.meter { height: 8px; border-radius: 999px; background: var(--divider); overflow: hidden; margin: 12px 0; }
+.meter i { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+.kv { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.exp { display: flex; align-items: center; gap: 12px; padding: 8px 0; min-height: 44px; }
+.exp + .exp { border-top: 1px solid var(--divider); }
+.day { margin: 16px 0 0; }
+.day:first-child { margin-top: 0; }
+.xrow { flex: 1; min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.xrow > div { min-width: 0; overflow-wrap: break-word; }
+.xrow .t-label:last-child { white-space: nowrap; }
+.input.money { font-size: calc(20px * var(--f, 1)); font-weight: 600; min-height: 60px; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .swatch { background: #fff; border-radius: 12px; overflow: hidden; font-size: 14px; border: 1px solid #c9d0de; }
 .swatch i { display: block; height: 56px; }
@@ -131,8 +160,10 @@ footer { padding: 32px 24px; }
     <button type="button" data-lang="en" aria-pressed="false">English</button>
   </div>
   <button type="button" id="narrow" aria-pressed="false">Dar telefon (320)</button>
+  <button type="button" id="mid" aria-pressed="false">Orta yazı (1,24 kat)</button>
+  <button type="button" id="big" aria-pressed="false">Büyük yazı (2 kat)</button>
 </div>
-<p class="intro">Her durum solda açık, sağda koyu temada. Bu sayfa yalnızca görünümü gösterir; telefonlardaki düğmeler çalışmaz. Adlar, e-posta ve kod örnektir.</p>
+<p class="intro">Her durum solda açık, sağda koyu temada. Bu sayfa yalnızca görünümü gösterir; telefonlardaki düğmeler çalışmaz. Adlar, e-posta, kod ve tutarlar örnektir. "Büyük yazı" yaklaşık bir görünümdür; uygulamada başlık ve tutarlar satıra sığacak kadar büyür.</p>
 <main id="main"></main>
 <footer>Ayrıntılı tarifler aynı klasördeki dosyalarda.</footer>
 <script>
@@ -329,16 +360,17 @@ const TEXTS = {
   "home.invite.full": ["Eviniz tamam, ikiniz de buradasınız. Yeni koda gerek yok.", "Your home is complete, you're both here. No new code needed."],
   "home.manage": ["Evi yönet", "Manage home"],
   "homeLeave.action": ["Evden ayrıl", "Leave home"],
-  "homeLeave.hint": ["Diğer kişi ve görevler evde kalır.", "The other person and the tasks stay."],
+  "homeLeave.hint": ["Diğer kişi, görevler ve giderler evde kalır.", "The other person, the tasks and the expenses stay."],
   "homeLeave.closed": ["Şu an evde tek kişisin. Çıkmak istersen evi silebilirsin.", "You're the only one here right now. To leave, you can delete the home."],
   "homeLeave.confirmTitle": ["Evden ayrılmak istiyor musun?", "Leave this home?"],
-  "homeLeave.confirmBody": ["%{name} ve görevler evde kalır. Sen bu evi artık göremezsin; dönmek istersen yeni bir davet kodu gerekir. Hesabın açık kalır.", "%{name} and the tasks stay. You won't be able to see this home anymore; to come back, you'll need a new invite code. You keep your account."],
+  "homeLeave.confirmBody": ["%{name}, görevler ve giderler evde kalır. Sen bu evi artık göremezsin; dönmek istersen yeni bir davet kodu gerekir. Hesabın açık kalır.", "%{name}, the tasks and the expenses stay. You won't be able to see this home anymore; to come back, you'll need a new invite code. You keep your account."],
   "homeLeave.leaving": ["Evden ayrılıyorsun", "Leaving the home"],
   "homeLeave.done": ["Evden ayrıldın.", "You left the home."],
-  "homeDelete.hint": ["Ev ve bütün görevler kalıcı olarak silinir.", "The home and all its tasks are deleted for good."],
+  "homeDelete.hint": ["Ev, bütün görevler ve giderler kalıcı olarak silinir.", "The home, all its tasks and all its expenses are deleted for good."],
   "homeDelete.closed": ["Evde iki kişi varken ev silinemez. İstersen evden ayrılabilirsin.", "A home with two people can't be deleted. You can leave it instead."],
   "settings.title": ["Fifti ayarları", "Fifti settings"],
   "settings.name.save": ["Kaydet", "Save"],
+  "settings.name.saving": ["Kaydediliyor", "Saving"],
   "settings.name.saved": ["Adın kaydedildi.", "Your name was saved."],
   "settings.phone": ["Bu telefon", "This phone"],
   "settings.subtitle": ["Yalnızca bu telefondaki Fifti'yi değiştirir.", "These only change Fifti on this phone."],
@@ -353,6 +385,87 @@ const TEXTS = {
   "error.undoExpired": ["Bu iş tamamlanalı 24 saatten uzun oldu, artık geri alınamaz.", "This was completed more than 24 hours ago, so it can't be undone."],
   "error.memberLeft": ["Diğer kişi evden ayrılmış. Seçimini kontrol et.", "The other person has left the home. Check your choice."],
   "error.lastMember": ["Evde artık yalnızca sen varsın. Çıkmak istersen evi silebilirsin.", "You're the only one left in this home. To leave, you can delete it."],
+  "tab.expenses": ["Giderler", "Expenses"],
+  "error.expenseDeleted": ["Bu gider silinmiş.", "This expense has been deleted."],
+  "expenses.previousMonth": ["Önceki ay", "Previous month"],
+  "expenses.nextMonth": ["Sonraki ay", "Next month"],
+  "expenses.backToThisMonth": ["Bu aya dön", "Back to this month"],
+  "expenses.total": ["Evin toplamı", "Home total"],
+  "expenses.notSplit": ["Giderler kişiler arasında bölüşülmez; yalnızca evin toplamı görünür.", "Expenses aren't split between people; only the home total is shown."],
+  "expenses.empty.title": ["Henüz gider yok", "No expenses yet"],
+  "expenses.empty.body": ["Ev için harcadıklarınızı yazın, ayın toplamını birlikte görün. Fifti yalnızca kaydeder, para taşımaz.", "Write down what you spend on your home and see the month's total together. Fifti only keeps a record; it never moves money."],
+  "expenses.empty.add": ["İlk gideri ekle", "Add your first expense"],
+  "expenses.emptyMonth.title": ["Bu ayda gider yok", "No expenses in this month"],
+  "expense.add": ["Gider ekle", "Add expense"],
+  "expense.edit": ["Gideri düzenle", "Edit expense"],
+  "expense.paidBy.me": ["Sen ödedin", "Paid by you"],
+  "expense.paidBy.other": ["%{name} ödedi", "Paid by %{name}"],
+  "expense.paidBy.shared": ["Ortak hesaptan ödendi", "Paid from the joint account"],
+  "expense.paidBy.former": ["Evden ayrılan kişi ödedi", "Paid by someone who left the home"],
+  "expense.added": ["Eklendi: %{date}.", "Added: %{date}."],
+  "expense.saved": ["Kaydedildi.", "Saved."],
+  "expense.savedMoved": ["Kaydedildi. Bu gider artık şu ayda: %{month}.", "Saved. This expense is now in %{month}."],
+  "expenseForm.addTitle": ["Yeni gider", "New expense"],
+  "expenseForm.editTitle": ["Gideri düzenle", "Edit expense"],
+  "expenseForm.add": ["Gideri ekle", "Add expense"],
+  "expenseForm.adding": ["Gider ekleniyor", "Adding the expense"],
+  "expenseForm.save": ["Kaydet", "Save"],
+  "expenseForm.saving": ["Kaydediliyor", "Saving"],
+  "field.amount.label": ["Tutar", "Amount"],
+  "field.amount.hint": ["Örnek: 1250,50", "Example: 1250.50"],
+  "field.amount.understood": ["Kaydedilecek tutar: %{amount}", "Will be saved as: %{amount}"],
+  "field.amount.required": ["Tutarı yaz.", "Enter the amount."],
+  "field.amount.invalid": ["Bu tutarı anlayamadık. Örnek: 1250,50", "We couldn't read this amount. Example: 1250.50"],
+  "field.amount.tooSmall": ["Tutar en az %{min} olmalı.", "The amount needs to be at least %{min}."],
+  "field.amount.tooLarge": ["Tutar en çok %{max} olabilir.", "The amount can be up to %{max}."],
+  "field.category.label": ["Ne için?", "What was it for?"],
+  "field.category.required": ["Bir kategori seç.", "Choose a category."],
+  "expense.category.groceries": ["Market", "Groceries"],
+  "expense.category.rent": ["Kira ve aidat", "Rent and fees"],
+  "expense.category.bills": ["Faturalar", "Bills"],
+  "expense.category.diningOut": ["Yeme içme", "Eating out"],
+  "expense.category.household": ["Ev ihtiyaçları", "Household items"],
+  "expense.category.transport": ["Ulaşım", "Transport"],
+  "expense.category.children": ["Çocuk", "Children"],
+  "expense.category.fun": ["Eğlence", "Fun"],
+  "expense.category.other": ["Diğer", "Other"],
+  "field.payer.label": ["Kim ödedi?", "Who paid?"],
+  "expense.payer.me": ["Ben", "Me"],
+  "expense.payer.shared": ["Ortak hesap", "Joint account"],
+  "expense.payer.sharedHint": ["Evin ortak parasından ödendiyse.", "If it came from money you share."],
+  "expense.payer.former": ["Evden ayrılan kişi", "Someone who left the home"],
+  "field.expenseDate.label": ["Ne zaman?", "When?"],
+  "date.todayOption": ["Bugün", "Today"],
+  "date.yesterdayOption": ["Dün", "Yesterday"],
+  "date.otherOption": ["Başka gün", "Another day"],
+  "field.expenseDate.hint": ["Bugüne kadarki günleri seçebilirsin.", "You can choose any day up to today."],
+  "field.expenseDate.outOfRange": ["%{date} ile bugün arasında bir gün seç.", "Choose a day between %{date} and today."],
+  "field.note.label": ["Not", "Note"],
+  "field.note.hint": ["İstersen ekle, en fazla 50 karakter. Evdeki herkes görür, sonradan katılan da.", "Optional, up to 50 characters. Everyone in the home can see it, including anyone who joins later."],
+  "field.note.tooLong": ["Not en fazla 50 karakter olabilir.", "A note can be up to 50 characters."],
+  "expenseDelete.action": ["Gideri sil", "Delete expense"],
+  "expenseDelete.confirmTitle": ["Gider silinsin mi?", "Delete this expense?"],
+  "expenseDelete.confirmBody": ["%{category}, %{amount}. Listeden ve toplamdan çıkar. Bu işlem geri alınamaz.", "%{category}, %{amount}. It will be removed from the list and the total. This can't be undone."],
+  "expenseDelete.deleting": ["Gider siliniyor", "Deleting the expense"],
+  "expenseDelete.done": ["Gider silindi.", "Expense deleted."],
+  "budget.set": ["Aylık bütçe belirle", "Set a monthly budget"],
+  "budget.change": ["Bütçeyi değiştir", "Change budget"],
+  "budget.amount": ["Bütçe", "Budget"],
+  "budget.left": ["Kalan", "Left"],
+  "budget.usedUp": ["Bütçenin tamamı kullanıldı.", "The whole budget has been used."],
+  "budget.over": ["Bu ay bütçenin %{amount} üzerinde.", "This month is %{amount} over the budget."],
+  "budget.title": ["Aylık bütçe", "Monthly budget"],
+  "budget.subtitle": ["Evin ortak bütçesi. Değiştirene kadar her ay aynı kalır.", "Your home's shared budget. It stays the same every month until you change it."],
+  "field.budget.label": ["Bir ay için ne kadar?", "How much for a month?"],
+  "field.budget.required": ["Bütçeyi yaz.", "Enter the budget."],
+  "field.budget.tooSmall": ["Bütçe en az %{min} olmalı. İstemiyorsan bütçeyi kaldırabilirsin.", "The budget needs to be at least %{min}. If you don't want one, you can remove it."],
+  "budget.save": ["Kaydet", "Save"],
+  "budget.saving": ["Bütçe kaydediliyor", "Saving the budget"],
+  "budget.remove": ["Bütçeyi kaldır", "Remove budget"],
+  "budget.removeHint": ["Giderler ve toplam kalır.", "Your expenses and total stay."],
+  "budget.removing": ["Bütçe kaldırılıyor", "Removing the budget"],
+  "budget.saved": ["Bütçe kaydedildi.", "Budget saved."],
+  "budget.removed": ["Bütçe kaldırıldı.", "Budget removed."],
   "home.type.couple": ["Çift","Couple"],
   "home.type.family": ["Aile","Family"],
   "home.type.housemates": ["Ev arkadaşı","Housemates"],
@@ -360,7 +473,6 @@ const TEXTS = {
   "home.you": ["sen","you"],
   "home.youLabel": ["%{name}, sen","%{name}, you"],
   "home.waiting": ["İkinci kişi bekleniyor","Waiting for the second person"],
-  "home.complete": ["İkiniz de buradasınız.","You are both here."],
   "home.invite.title": ["Davet kodu","Invite code"],
   "home.invite.help": ["Kodu evi paylaştığın kişiye gönder. Katılınca burada görünür.", "Send this code to the person you live with. They will show up here once they join."],
   "home.invite.codeLabel": ["Davet kodu: %{code}","Invite code: %{code}"],
@@ -375,7 +487,7 @@ const TEXTS = {
   "home.invite.expiredHelp": ["Yenilersen 7 gün geçerli yeni bir kod alırsın.","Get a new code and it will work for 7 days."],
   "homeDelete.action": ["Evi sil","Delete home"],
   "homeDelete.confirmTitle": ["Ev silinsin mi?","Delete this home?"],
-  "homeDelete.confirmBody": ["%{home}, davet kodu ve bütün görevler silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin.", "%{home}, its invite code and all its tasks will be deleted. This can't be undone. You keep your account and can set up or join another home."],
+  "homeDelete.confirmBody": ["%{home}, davet kodu, bütün görevler, giderler ve bütçe silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin.", "%{home}, its invite code, all its tasks, expenses and budget will be deleted. This can't be undone. You keep your account and can set up or join another home."],
   "homeDelete.cancel": ["Vazgeç","Cancel"],
   "homeDelete.confirm": ["Evi sil","Delete home"],
   "homeDelete.deleting": ["Ev siliniyor","Deleting your home"],
@@ -459,7 +571,7 @@ const home = ({ two, expired, renewed, top, topKind, topAction, dialog, deleteEr
 };
 const homeTab = (options) => home(options) + tabs('home');
 
-const tabs = (active) => `<div class="tabs">${['today', 'tasks', 'home'].map((k) => `<div class="${k === active ? 'on' : ''}"><span class="pill"><span class="i-${k}">${k === 'tasks' ? '<i></i><i></i><i></i>' : ''}</span></span><span class="t-strong">${t(`tab.${k}`)}</span></div>`).join('')}</div>`;
+const tabs = (active) => `<div class="tabs">${['today', 'tasks', 'expenses', 'home'].map((k) => `<div class="${k === active ? 'on' : ''}"><span class="pill"><span class="i-${k}">${k === 'tasks' ? '<i></i><i></i><i></i>' : k === 'expenses' ? '<i></i><i></i>' : ''}</span></span><span class="t-strong">${t(`tab.${k}`)}</span></div>`).join('')}</div>`;
 const taskText = () => lang === 'tr'
   ? { wash: 'Çamaşırları yıka', dish: 'Bulaşıkları yıka', floor: 'Yerleri sil', bin: 'Çöpü çıkar', bulb: 'Balkondaki çiçekleri sula, kuru yaprakları topla', rent: 'Faturaları kontrol et', today: '26 Aralık Cumartesi', thu: '24 Aralık Perşembe', next: '31 Aralık Perşembe', at: '25 Aralık Cuma 19:40', old: '19 Aralık Cumartesi 11:05' }
   : { wash: 'Do the laundry', dish: 'Wash the dishes', floor: 'Mop the floors', bin: 'Take out the bins', bulb: 'Water the balcony plants and pick off dry leaves', rent: 'Check the bills', today: 'Saturday, December 26', thu: 'Thursday, December 24', next: 'Thursday, December 31', at: 'Friday, December 25 at 7:40 PM', old: 'Saturday, December 19 at 11:05 AM' };
@@ -504,8 +616,44 @@ const inviteLink = () => `<div class="card tap"><div style="flex:1"><h5 class="t
 const todayEmpty = (two) => `<div class="stack">${title('tab.today')}${two ? '' : inviteLink()}${emptyCard('today.empty.body')}</div>${tabs('today')}`;
 const tasksEmpty = () => `<div class="stack">${title('tab.tasks')}${emptyCard('tasks.empty.body')}</div>${tabs('tasks')}`;
 
+const money = (kurus) => { const [a, b] = lang === 'tr' ? ['.', ','] : [',', '.']; return `${String(Math.floor(kurus / 100)).replace(/\B(?=(\d{3})+$)/g, a)}${b}${String(kurus % 100).padStart(2, '0')}\u00a0TL`; };
+const money0 = (kurus) => `${Math.floor(kurus / 100)}${lang === 'tr' ? ',' : '.'}${String(kurus % 100).padStart(2, '0')}`;
+const spend = () => lang === 'tr'
+  ? { now: 'Aralık 2026', past: 'Kasım 2026', d26: '26 Aralık Cumartesi', d25: '25 Aralık Cuma', d20: '20 Aralık Pazar', d3: '3 Kasım Salı', min: '1 Aralık 2025 Pazartesi', gas: 'Doğal gaz', cake: 'Kahve ve pasta', long: 'Çamaşır makinesi için servis ve yedek parça' }
+  : { now: 'December 2026', past: 'November 2026', d26: 'Saturday, December 26', d25: 'Friday, December 25', d20: 'Sunday, December 20', d3: 'Tuesday, November 3', min: 'Monday, December 1, 2025', gas: 'Natural gas', cake: 'Coffee and cake', long: 'Washing machine service visit and spare parts' };
+const months = (name, { first, last } = {}) => `<div class="months"><span class="arrow${first ? ' off' : ''}">‹</span><h5 class="t-heading">${name}</h5><span class="arrow${last ? ' off' : ''}">›</span></div>`;
+const kv = (key, value) => `<div class="kv"><span class="t-body muted">${t(key)}</span><span class="t-label">${money(value)}</span></div>`;
+const summary = (total, { budget, past, flat } = {}) => { const left = budget - total;
+  return `<div class="card"><p class="t-cap muted">${t('expenses.total')}</p><p class="t-title">${money(total)}</p>${past ? '' : budget
+    ? `<div class="meter"><i style="width:${Math.min(100, total / budget * 100)}%"></i></div>${left > 0 ? kv('budget.left', left) : `<p class="t-body">${left ? t('budget.over', { amount: money(-left) }) : t('budget.usedUp')}</p>`}${kv('budget.amount', budget)}${link('budget.change')}` : link('budget.set')}
+    ${flat ? `<p class="t-cap muted" style="margin-top:8px">${t('expenses.notSplit')}</p>` : ''}</div>`; };
+const spent = (category, amount, by, note) => `<div class="exp"><div class="xrow"><div><p class="t-label">${t(`expense.category.${category}`)}</p>${note ? `<p class="t-cap">${note}</p>` : ''}<p class="t-cap muted">${t(`expense.paidBy.${by}`, { name: sample().b })}</p></div><p class="t-label">${money(amount)}</p></div><span class="t-heading muted">›</span></div>`;
+const dayName = (name) => `<h5 class="t-strong muted day">${name}</h5>`;
+const decList = () => { const x = spend(); return `<div class="card">${dayName(x.d26)}${spent('groceries', 124550, 'me')}${spent('diningOut', 48000, 'other', x.cake)}${dayName(x.d25)}${spent('bills', 87625, 'shared', x.gas)}${dayName(x.d20)}${spent('household', 219825, 'other', x.long)}</div>`; };
+const expenses = ({ month, first, last = true, back, sum, list, top, topKind, topVars, action, noAdd, empty, loading } = {}) => `<div class="stack"><div class="head">${title('tab.expenses')}${noAdd ? '' : link('expense.add')}</div>
+  <div>${months(month ?? spend().now, { first, last })}${back ? `<div class="center">${link('expenses.backToThisMonth')}</div>` : ''}</div>${top ? boxWith(top, topVars, topKind, action) : ''}
+  ${loading ? `<div style="display:flex;justify-content:center;padding:32px">${spin}</div>` : ''}${sum || list || empty ? `<div class="stack16">${sum ?? ''}${empty ?? ''}${list ?? ''}</div>` : ''}</div>${tabs('expenses')}`;
+const words = (html) => html.replace('class="chips"', 'class="chips words"');
+const amountField = (label, { value = '', error, understood, vars } = {}) => `<div class="stack8"><p class="t-label">${t(label)}</p><div class="input money${error ? ' bad' : value ? '' : ' focus'}">${value ? `<span>${value}</span>` : error ? '<span></span>' : '<span class="caret"></span>'}<span class="muted" style="font-weight:400">TL</span></div>
+  ${error ? `<p class="t-cap err">${t(error, vars)}</p>` : `<p class="t-cap muted">${understood ? t('field.amount.understood', { amount: money(understood) }) : t('field.amount.hint')}</p>`}</div>`;
+const dateField = ({ on = 0, name, day, month, first, last, count, error } = {}) => { const x = spend();
+  return `<div class="stack8">${words(chips('field.expenseDate.label', ['date.todayOption', 'date.yesterdayOption', 'date.otherOption'].map((k) => t(k)), on, 3))}<p class="t-cap">${name ?? x.d26}</p>
+  ${on === 2 ? `${months(month ?? x.now, { first, last })}<div class="chips days" style="grid-template-columns:repeat(auto-fill,minmax(44px,1fr))">${Array.from({ length: count ?? 26 }, (_, i) => `<div class="chip${i + 1 === day ? ' on' : ''}">${i + 1}</div>`).join('')}</div><p class="t-cap muted">${t('field.expenseDate.hint')}</p>` : ''}${error ? `<p class="t-cap err">${t('field.expenseDate.outOfRange', { date: x.min })}</p>` : ''}</div>`; };
+const CATEGORIES = ['groceries', 'rent', 'bills', 'diningOut', 'household', 'transport', 'children', 'fun', 'other'];
+const expenseForm = ({ amount = {}, category = -1, categoryError, payer = 'me', former, single, payerError, date, note = '', edit, busy, bottom, dialog } = {}) => { const s = sample();
+  const opt = (label, on, help) => `<div class="opt${on ? ' on' : ''}" ${help ? 'style="padding-top:8px;padding-bottom:8px"' : ''}><i style="flex:none"></i><div><p>${label}</p>${help ? `<p class="t-cap muted">${help}</p>` : ''}</div></div>`;
+  const grid = words(chips('field.category.label', CATEGORIES.map((k) => t(`expense.category.${k}`)), category, 2, categoryError ? `<p class="t-cap err">${t('field.category.required')}</p>` : ''));
+  return `<div class="bar">${link('common.cancel')}</div><div class="stack" style="margin-bottom:24px">${title(edit ? 'expenseForm.editTitle' : 'expenseForm.addTitle')}${amountField('field.amount.label', amount)}
+  ${grid}
+  <div class="stack8"><p class="t-label">${t('field.payer.label')}</p>${former ? opt(t('expense.payer.former'), payer === 'former') : ''}${opt(t('expense.payer.me'), payer === 'me')}${single || former || payerError ? '' : opt(s.b, payer === 'other')}${opt(t('expense.payer.shared'), payer === 'shared', t('expense.payer.sharedHint'))}${payerError ? `<p class="t-cap err">${t('error.memberLeft')}</p>` : ''}</div>
+  ${dateField(date)}${field('note', { value: note, hint: 'field.note.hint' })}${edit ? `<div class="btn del" style="margin-top:32px">${t('expenseDelete.action')}</div>` : ''}</div>
+  <div class="footer stack16">${bottom ? box(bottom) : ''}${main(edit ? 'expenseForm.save' : 'expenseForm.add', busy)}</div>
+  ${dialog ? `<div class="veil"><div class="dialog stack8"><h5 class="t-heading">${t('expenseDelete.confirmTitle')}</h5><p class="t-body">${t('expenseDelete.confirmBody', { category: t('expense.category.bills'), amount: money(87625) })}</p><div>${link('common.cancel')}<span class="txt err">${t('expenseDelete.action')}</span></div></div></div>` : ''}`; };
+const budgetForm = ({ amount = {}, has, bottom, busy } = {}) => `<div class="bar">${link('common.cancel')}</div><div class="stack" style="margin-bottom:24px"><div class="stack8">${title('budget.title')}<p class="t-body muted">${t('budget.subtitle')}</p></div>${amountField('field.budget.label', amount)}
+  ${has ? `<div class="stack8" style="margin-top:32px">${second('budget.remove')}<p class="t-cap muted center">${t('budget.removeHint')}</p></div>` : ''}</div><div class="footer stack16">${bottom ? box(bottom) : ''}${main('budget.save', busy)}</div>`;
+
 const screens = () => {
-  const s = sample(), x = taskText();
+  const s = sample(), x = taskText(), e = spend(), total = 480000;
   return [
     ['acilis', 'Açılış', [['Yükleniyor', splash()], ['Bağlantı yok (E8)', splash('error.offline')]]],
     ['giris', 'Giriş', [
@@ -571,6 +719,39 @@ const screens = () => {
       ['Sorumlu evden ayrılmış (E14)', form({ name: x.bin, repeat: 0, edit: true, last: 'none', assigneeError: 'error.memberLeft' })],
       ['Silme onayı', form({ name: x.bin, repeat: 0, edit: true, last: 'none', dialog: true })],
     ]],
+    ['giderler', 'Giderler', [
+      ['Bütçe var, para kaldı', expenses({ sum: summary(total, { budget: 2000000 }), list: decList() })],
+      ['Bütçe yok', expenses({ sum: summary(total), list: decList() })],
+      ['Bütçe tam bitti', expenses({ sum: summary(total, { budget: total }), list: decList() })],
+      ['Bütçe aşıldı', expenses({ sum: summary(total, { budget: 448000 }), list: decList() })],
+      ['Boş: hiç gider yok', expenses({ noAdd: true, sum: summary(0), empty: `<div class="card empty">${logo(56)}<div class="stack8"><h5 class="t-heading">${t('expenses.empty.title')}</h5><p class="t-body muted">${t('expenses.empty.body')}</p></div>${main('expenses.empty.add')}</div>` })],
+      ['Boş: bu ayda yok', expenses({ sum: summary(0, { budget: 2000000 }), empty: `<div class="card empty">${logo(56)}<h5 class="t-heading">${t('expenses.emptyMonth.title')}</h5></div>` })],
+      ['Geçmiş ay, ödeyen evden ayrılmış', expenses({ month: e.past, last: false, back: true, sum: summary(2675000, { past: true }), list: `<div class="card">${dayName(e.d3)}${spent('rent', 2500000, 'shared')}${spent('children', 175000, 'former')}</div>` })],
+      ['Ev arkadaşı evi', expenses({ sum: summary(total, { flat: true }), list: decList() })],
+      ['Gider eklendi', expenses({ top: 'expense.added', topKind: 'info', topVars: { date: e.d26 }, sum: summary(total, { budget: 2000000 }), list: decList() })],
+      ['Gider başka aya geçti', expenses({ top: 'expense.savedMoved', topKind: 'info', topVars: { month: e.past }, sum: summary(total, { budget: 2000000 }), list: decList() })],
+      ['Bu sırada silinmiş (E16)', expenses({ top: 'error.expenseDeleted', sum: summary(total), list: decList() })],
+      ['Bağlantı yok, ay ekranda', expenses({ top: 'error.offline', action: 'common.retry', sum: summary(total, { budget: 2000000 }), list: decList() })],
+      ['Yükleniyor', expenses({ noAdd: true, loading: true })],
+      ['Bağlantı yok, ay alınmadı', expenses({ noAdd: true, top: 'error.offline', action: 'common.retry' })],
+    ]],
+    ['gider-formu', 'Gider formu', [
+      ['Yeni gider', expenseForm()],
+      ['Tutar anlaşıldı', expenseForm({ amount: { value: money0(125000).slice(0, 4), understood: 125000 }, category: 0 })],
+      ['Eksik alanlar', expenseForm({ amount: { error: 'field.amount.required' }, categoryError: true })],
+      ['Başka gün, bu ay', expenseForm({ amount: { value: money0(219825), understood: 219825 }, category: 4, payer: 'other', date: { on: 2, name: e.d20, day: 20, last: true }, note: e.long })],
+      ['Tek üye, eklenemedi (E8)', expenseForm({ single: true, amount: { value: money0(48000), understood: 48000 }, category: 3, bottom: 'error.offline' })],
+      ['Düzenleme', expenseForm({ edit: true, amount: { value: money0(87625), understood: 87625 }, category: 2, payer: 'shared', date: { on: 1, name: e.d25 }, note: e.gas })],
+      ['Düzenleme, ödeyen evden ayrılmış', expenseForm({ edit: true, former: true, payer: 'former', amount: { value: money0(175000), understood: 175000 }, category: 6, date: { on: 2, name: e.d3, day: 3, month: e.past, count: 30 } })],
+      ['Seçilen kişi bu sırada ayrıldı (E14), tarih sınır dışı', expenseForm({ payer: '', payerError: true, amount: { value: money0(48000), understood: 48000 }, category: 3, date: { on: 2, name: lang === 'tr' ? '30 Kasım 2025 Pazar' : 'Sunday, November 30, 2025', month: lang === 'tr' ? 'Aralık 2025' : 'December 2025', first: true, count: 31, error: true } })],
+      ['Silme onayı', expenseForm({ edit: true, amount: { value: money0(87625), understood: 87625 }, category: 2, payer: 'shared', date: { on: 1, name: e.d25 }, note: e.gas, dialog: true })],
+    ]],
+    ['butce', 'Aylık bütçe', [
+      ['İlk kez', budgetForm()],
+      ['Değiştirme', budgetForm({ has: true, amount: { value: money0(2000000), understood: 2000000 } })],
+      ['0 yazılmış', budgetForm({ has: true, amount: { value: '0', error: 'field.budget.tooSmall', vars: { min: money(1) } } })],
+      ['Kaydedilemedi (E8)', budgetForm({ has: true, amount: { value: money0(2500000), understood: 2500000 }, bottom: 'error.offline' })],
+    ]],
     ['ayarlar', 'Fifti ayarları', [['Varsayılan', settings()], ['Koyu ve English seçili', settings(2, 2)], ['Ad kaydedildi', settings(0, 0, { message: box('settings.name.saved', 'info') })], ['Ad kaydedilemedi', settings(0, 0, { message: box('error.offline', 'bad', 'common.retry') })]]],
     ['ev-ekrani', 'Ev ekranı', [
       ['Tek üye', homeTab()],
@@ -582,7 +763,7 @@ const screens = () => {
       ['İki üye', homeTab({ two: true })],
       ['Evden ayrılma onayı', homeTab({ two: true, dialog: 'leave' })],
       ['Evden ayrılamadı (E8)', homeTab({ two: true, leaveError: 'error.offline' })],
-      ['Bu sırada tek kalmış (E15)', homeTab({ top: 'error.lastMember', topKind: 'bad' })],
+      ['Bu sırada tek kalmış (E15)', homeTab({ expired: true, leaveError: 'error.lastMember' })],
       ['Yenileme başarısız (E8)', homeTab({ two: true, top: 'error.offline', topKind: 'bad', topAction: 'common.retry' })],
       ['Kod yenilenirken ikinci kişi katıldı (E11)', homeTab({ two: true, top: 'error.renewHomeFull', topKind: 'info' })],
       ['Ev silinirken ikinci kişi katıldı (E10)', homeTab({ two: true, top: 'error.deleteHomeFull', topKind: 'bad' })],
@@ -590,6 +771,22 @@ const screens = () => {
   ];
 };
 
+// Kelime ya da tutar yan yana sığmıyorsa alta iner (giderler.md, gider-formu.md).
+function fit() {
+  // Kelimeler bölünmeden ölçülür; yazının gerçek yeri kutunun iç genişliğiyle karşılaştırılır.
+  const spills = (e) => {
+    const css = getComputedStyle(e);
+    const text = document.createRange();
+    text.selectNodeContents(e);
+    return text.getBoundingClientRect().width > e.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) + 1;
+  };
+  const groups = [...document.querySelectorAll('.xrow, .kv, .words')];
+  groups.forEach((e) => e.classList.remove('down'));
+  document.body.classList.add('measure');
+  const down = groups.filter((e) => spills(e) || [...e.children].some((c) => getComputedStyle(c).display !== 'inline' && spills(c)));
+  document.body.classList.remove('measure');
+  down.forEach((e) => e.classList.add('down'));
+}
 function draw() {
   const list = screens();
   document.getElementById('nav').innerHTML = [...list.map(([id, name]) => [id, name]), ['renkler', 'Renkler']]
@@ -600,9 +797,16 @@ function draw() {
     + `<section id="renkler"><h2>Renkler</h2>${Object.entries(COLORS).map(([group, items]) => `<h3>${group}</h3><div class="swatches">${Object.entries(items)
       .map(([name, hex]) => `<div class="swatch"><i style="background:${hex}"></i><span>${name}<br>${hex}</span></div>`).join('')}</div>`).join('')}</section>`;
   document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  fit();
 }
 document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang; draw(); }));
 document.getElementById('narrow').addEventListener('click', (e) => e.currentTarget.setAttribute('aria-pressed', String(document.body.classList.toggle('narrow'))));
+document.getElementById('narrow').addEventListener('click', () => fit());
+['mid', 'big'].forEach((size) => document.getElementById(size).addEventListener('click', () => {
+  const on = !document.body.classList.contains(size);
+  ['mid', 'big'].forEach((k) => { document.body.classList.toggle(k, on && k === size); document.getElementById(k).setAttribute('aria-pressed', String(on && k === size)); });
+  fit();
+}));
 if (location.hash === '#en') lang = 'en';
 draw();
 </script>

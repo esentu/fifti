@@ -133,6 +133,8 @@ export function useHomeState() {
     setMessage((current) => {
       // Bağlantı geldi: yenilemenin kendi hatası kalkar, öbür mesajlar okunana kadar durur.
       if (current?.retry) return null;
+      // E15 tek kişilik evi anlatır; düğmesi kapansa da okunana kadar durur.
+      if (current?.key === 'error.lastMember') return fresh.invite ? current : null;
       // Kişi sayısı değişti: kapanan işlemin mesajı da gider.
       const places: HomeMessage['place'][] = fresh.invite
         ? ['top', 'invite', 'delete']
@@ -202,7 +204,7 @@ export function useHomeState() {
       }
       setMessage(
         result.failure === 'lastMember'
-          ? { place: 'top', key: 'error.lastMember', tone: 'error' }
+          ? { place: 'leave', key: 'error.lastMember', tone: 'error' }
           : { place: 'leave', key: `error.${result.failure}`, tone: 'error' },
       );
       return result.failure === 'lastMember'
