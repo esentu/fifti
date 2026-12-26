@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
@@ -7,8 +7,8 @@ import { Card } from '@/components/card';
 import { HomeRefreshControl, HomeTopMessage } from '@/components/home-refresh';
 import { InviteCard } from '@/components/invite-card';
 import { Logo } from '@/components/logo';
+import { ManageHomeCard } from '@/components/manage-home-card';
 import { MemberList } from '@/components/member-list';
-import { MessageBox } from '@/components/message-box';
 import { Screen } from '@/components/screen';
 import { ScreenTitle } from '@/components/screen-title';
 import { TopBar } from '@/components/top-bar';
@@ -37,21 +37,6 @@ export default function HomeScreen() {
 
   const { invite } = household;
   const messageAt = (place: HomeMessage['place']) => (message?.place === place ? message : null);
-  const deleteMessage = messageAt('delete');
-
-  const confirmDelete = () =>
-    Alert.alert(
-      t('homeDelete.confirmTitle'),
-      t('homeDelete.confirmBody', { home: household.name }),
-      [
-        { text: t('homeDelete.cancel'), style: 'cancel' },
-        {
-          text: t('homeDelete.confirm'),
-          style: 'destructive',
-          onPress: () => void home.remove(household),
-        },
-      ],
-    );
 
   return (
     <Screen refreshControl={<HomeRefreshControl home={home} />}>
@@ -74,33 +59,30 @@ export default function HomeScreen() {
       <View style={styles.cards}>
         <Card title={t('home.members')}>
           <MemberList members={household.members} />
-          {!invite && <MessageBox tone="info" message={t('home.complete')} />}
         </Card>
-        {invite && (
+        {invite ? (
           <InviteCard
             invite={invite}
             message={messageAt('invite')}
             uncertain={home.uncertain}
             renewing={busy === 'renew'}
-            locked={busy === 'delete'}
+            locked={busy !== null && busy !== 'renew'}
             onRenew={() => void home.renew(household)}
           />
+        ) : (
+          <Card title={t('home.invite.title')}>
+            <AppText color="textMuted">{t('home.invite.full')}</AppText>
+          </Card>
         )}
+        <ManageHomeCard
+          household={household}
+          busy={busy}
+          leaveMessage={messageAt('leave')}
+          deleteMessage={messageAt('delete')}
+          onLeave={() => void home.leave(household)}
+          onDelete={() => void home.remove(household)}
+        />
       </View>
-      {invite && (
-        <View style={styles.delete}>
-          {deleteMessage && (
-            <MessageBox tone={deleteMessage.tone} message={t(deleteMessage.key)} />
-          )}
-          <Button
-            kind="danger"
-            label={t('homeDelete.action')}
-            busyLabel={busy === 'delete' ? t('homeDelete.deleting') : undefined}
-            disabled={busy === 'renew'}
-            onPress={confirmDelete}
-          />
-        </View>
-      )}
     </Screen>
   );
 }
@@ -108,6 +90,4 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   identity: { alignItems: 'center', gap: spacing.sm },
   cards: { gap: spacing.md },
-  // Ekranın kendi boşluğuyla birlikte davet kartından xl uzakta
-  delete: { marginTop: spacing.xl - spacing.lg, gap: spacing.md },
 });

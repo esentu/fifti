@@ -243,7 +243,6 @@
     "you": "you",
     "youLabel": "%{name}, you",
     "waiting": "Waiting for the second person",
-    "complete": "You are both here.",
     "invite": {
       "title": "Invite code",
       "help": "Send this code to the person you live with. They will show up here once they join.",
@@ -256,8 +255,10 @@
       "renewHint": "If you get a new code, the old one stops working.",
       "renewed": "Your new code is ready.",
       "expired": "Expired",
-      "expiredHelp": "Get a new code and it will work for 7 days."
-    }
+      "expiredHelp": "Get a new code and it will work for 7 days.",
+      "full": "Your home is complete, you're both here. No new code needed."
+    },
+    "manage": "Manage home"
   },
   "homeDelete": {
     "action": "Delete home",
@@ -266,7 +267,9 @@
     "cancel": "Cancel",
     "confirm": "Delete home",
     "deleting": "Deleting your home",
-    "done": "Your home was deleted."
+    "done": "Your home was deleted.",
+    "hint": "The home and all its tasks are deleted for good.",
+    "closed": "A home with two people can't be deleted. You can leave it instead."
   },
   "settings": {
     "title": "Fifti settings",
@@ -297,6 +300,16 @@
     "deleteHomeFull": "The second person has joined, so the home wasn't deleted.",
     "taskDeleted": "This task has been deleted.",
     "memberLeft": "The other person has left the home. Check your choice.",
-    "undoExpired": "This was completed more than 24 hours ago, so it can't be undone."
+    "undoExpired": "This was completed more than 24 hours ago, so it can't be undone.",
+    "lastMember": "You're the only one left in this home. To leave, you can delete it."
+  },
+  "homeLeave": {
+    "action": "Leave home",
+    "hint": "The other person and the tasks stay.",
+    "closed": "You're the only one here right now. To leave, you can delete the home.",
+    "confirmTitle": "Leave this home?",
+    "confirmBody": "%{name} and the tasks stay. You won't be able to see this home anymore; to come back, you'll need a new invite code. You keep your account.",
+    "leaving": "Leaving the home",
+    "done": "You left the home."
   }
 }

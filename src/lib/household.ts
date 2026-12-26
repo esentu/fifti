@@ -94,6 +94,18 @@ export async function renewInviteCode(currentCode: string) {
   return { ok: false as const, failure };
 }
 
+/** `memberId` kişinin ekrandaki üyeliğidir; geç gelen bir yineleme sonraki evini etkilemez (H14.8). */
+export async function leaveHousehold(memberId: string) {
+  const result = await callFunction<{ ok: true } | Failed<'last_member' | 'not_member'>>(
+    'leave_household',
+    { p_member_id: memberId },
+  );
+  if (result.ok) return result;
+  const failure =
+    result.error === 'last_member' ? ('lastMember' as const) : toRequestFailure(result.error);
+  return { ok: false as const, failure };
+}
+
 export async function deleteHousehold(householdId: string) {
   const result = await callFunction<{ ok: true } | Failed<'household_not_empty' | 'not_member'>>(
     'delete_household',

@@ -3,19 +3,35 @@ import { createContext, use, useCallback, useEffect, useRef, useState } from 're
 import { AppState } from 'react-native';
 
 import type { TranslationKey } from '@/i18n';
-import { deleteHousehold, getMyHousehold, renewInviteCode, type Household } from '@/lib/household';
+import {
+  deleteHousehold,
+  getMyHousehold,
+  leaveHousehold,
+  renewInviteCode,
+  type Household,
+} from '@/lib/household';
 import { useHousehold } from '@/session/use-household';
 
 /** Aynı anda tek mesaj görünür; `place` hangi bölümde durduğunu söyler. */
 export type HomeMessage = {
-  place: 'top' | 'invite' | 'delete';
+  place: 'top' | 'invite' | 'leave' | 'delete';
   key: TranslationKey;
   tone: 'error' | 'info';
   retry?: boolean;
 };
 
 /** Yanıtı kaybolan istek; sunucuda tamamlanmış olabilir. `homeId` isteğin hedeflediği evdir. */
-type Uncertain = { homeId: string } & ({ action: 'renew'; code: string } | { action: 'delete' });
+type Uncertain = { homeId: string } & (
+  | { action: 'renew'; code: string }
+  | { action: 'leave'; memberId: string }
+  | { action: 'delete' }
+  /** Sunucu isteği reddetti: sonucu bellidir, yalnızca ekrandaki bilgi eskidir. */
+  | { action: 'rejected' }
+);
+type Action = Exclude<Uncertain['action'], 'rejected'>;
+
+/** İstek sunucuda tamamlanmışsa kişinin evden nasıl çıktığı */
+const exits = { renew: undefined, leave: 'left', delete: 'deleted', rejected: undefined } as const;
 
 /**
  * pull: kişi aşağı çekti ya da "Yeniden dene"ye bastı.
@@ -25,6 +41,8 @@ type Uncertain = { homeId: string } & ({ action: 'renew'; code: string } | { act
 type RefreshReason = 'pull' | 'quiet' | 'recover';
 
 const renewedMessage: HomeMessage = { place: 'invite', key: 'home.invite.renewed', tone: 'info' };
+
+const myMemberId = ({ members }: Household) => members.find(({ is_me }) => is_me)?.member_id;
 
 type Home = ReturnType<typeof useHomeState>;
 
@@ -52,7 +70,7 @@ export function useHomeTab(): Home {
 export function useHomeState() {
   const { household, show } = useHousehold();
   const [message, setMessage] = useState<HomeMessage | null>(null);
-  const [busy, setBusy] = useState<'renew' | 'delete' | null>(null);
+  const [busy, setBusy] = useState<Action | null>(null);
   const [pulling, setPulling] = useState(false);
   const [uncertain, setUncertain] = useState<Uncertain | null>(null);
   // Durum bir sonraki çizimde değişir; hızlı ikinci dokunuşu bu engeller.
@@ -86,12 +104,15 @@ export function useHomeState() {
     setUncertain(null);
     const fresh = result.household;
     if (!fresh) {
-      show(null, pending?.action === 'delete');
+      show(null, pending ? exits[pending.action] : undefined);
       return;
     }
     show(fresh);
-    // Kişi başka bir eve geçmiş: eski evin mesajı yeni evde gösterilmez (H7.7).
-    if (fresh.id !== (pending?.homeId ?? household?.id)) {
+    // Kişi başka bir eve geçmiş ya da eve yeniden katılmış: eski üyeliğin mesajı gösterilmez (H7.7, H14.8).
+    if (
+      fresh.id !== (pending?.homeId ?? household?.id) ||
+      (pending?.action === 'leave' && pending.memberId !== myMemberId(fresh))
+    ) {
       setMessage(null);
       return;
     }
@@ -102,18 +123,20 @@ export function useHomeState() {
     setMessage((current) => {
       // Bağlantı geldi: yenilemenin kendi hatası kalkar, öbür mesajlar okunana kadar durur.
       if (current?.retry) return null;
-      // İkinci kişi katıldı: davet kartı ve silme düğmesiyle birlikte mesajları da gider.
-      if (!fresh.invite && current?.place !== 'top') return null;
-      return current;
+      // Kişi sayısı değişti: kapanan işlemin mesajı da gider.
+      const open: HomeMessage['place'][] = fresh.invite
+        ? ['top', 'invite', 'delete']
+        : ['top', 'leave'];
+      return current && open.includes(current.place) ? current : null;
     });
   };
 
   /**
-   * Kod yenileme ve silmenin ortak çerçevesi: aynı anda tek istek. İstek belirsiz kaldıysa
+   * Kod yenileme, ayrılma ve silmenin ortak çerçevesi: aynı anda tek istek. İstek belirsiz kaldıysa
    * düğmeler açıldıktan sonra ev bir kez okunur; yeni bir işlem bu okumayı geçersiz kılar.
    */
   const perform = async (
-    action: 'renew' | 'delete',
+    action: Action,
     request: () => Promise<Uncertain | undefined>,
   ) => {
     if (running.current) return;
@@ -146,11 +169,51 @@ export function useHomeState() {
           ? { place: 'top', key: 'error.renewHomeFull', tone: 'info' }
           : { place: 'invite', key: `error.${result.failure}`, tone: 'error' },
       );
-      return { homeId: home.id, action: 'renew', code };
+      return result.failure === 'full'
+        ? { homeId: home.id, action: 'rejected' }
+        : { homeId: home.id, action: 'renew', code };
+    });
+
+  const leave = (home: Household) =>
+    perform('leave', async () => {
+      const memberId = myMemberId(home);
+      if (!memberId) return;
+      const result = await leaveHousehold(memberId);
+
+      if (result.ok) {
+        setUncertain(null);
+        // Geç gelen bir yinelemede kişinin yeni bir evi olabilir (H14.8).
+        const current = await getMyHousehold();
+        if (current.ok && current.household) show(current.household);
+        else show(null, 'left');
+        return;
+      }
+      setMessage(
+        result.failure === 'lastMember'
+          ? { place: 'top', key: 'error.lastMember', tone: 'error' }
+          : { place: 'leave', key: `error.${result.failure}`, tone: 'error' },
+      );
+      return result.failure === 'lastMember'
+        ? { homeId: home.id, action: 'rejected' }
+        : { homeId: home.id, action: 'leave', memberId };
     });
 
   const remove = (home: Household) =>
     perform('delete', async () => {
+      // Sunucu, üyesi olmadığı evi silmek isteyene de `ok` der. Kişi başka telefonundan ayrılmışsa ev
+      // durur; "Ev silindi" yazmamak için önce hâlâ bu evde olduğuna bakılır.
+      const before = await getMyHousehold();
+      if (!before.ok) {
+        setMessage({ place: 'delete', key: `error.${before.error}`, tone: 'error' });
+        return;
+      }
+      if (before.household?.id !== home.id) {
+        // Önceki silmenin yanıtı kaybolduysa ev o zaman silinmiştir.
+        const deleted = uncertain?.action === 'delete' && uncertain.homeId === home.id;
+        setUncertain(null);
+        show(before.household, !before.household && deleted ? 'deleted' : undefined);
+        return;
+      }
       const result = await deleteHousehold(home.id);
 
       if (result.ok) {
@@ -158,7 +221,7 @@ export function useHomeState() {
         // Geç gelen bir yinelemede kişinin yeni bir evi olabilir (H7.7).
         const current = await getMyHousehold();
         if (current.ok && current.household) show(current.household);
-        else show(null, true);
+        else show(null, 'deleted');
         return;
       }
       setMessage(
@@ -166,7 +229,7 @@ export function useHomeState() {
           ? { place: 'top', key: 'error.deleteHomeFull', tone: 'error' }
           : { place: 'delete', key: `error.${result.failure}`, tone: 'error' },
       );
-      return { homeId: home.id, action: 'delete' };
+      return { homeId: home.id, action: result.failure === 'full' ? 'rejected' : 'delete' };
     });
 
   // Dinleyici bir kez kurulur ama hep son çizimdeki işlevi çağırır.
@@ -200,6 +263,7 @@ export function useHomeState() {
     },
     refreshQuietly,
     renew,
+    leave,
     remove,
   };
 }

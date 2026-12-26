@@ -243,7 +243,6 @@
     "you": "sen",
     "youLabel": "%{name}, sen",
     "waiting": "İkinci kişi bekleniyor",
-    "complete": "İkiniz de buradasınız.",
     "invite": {
       "title": "Davet kodu",
       "help": "Kodu evi paylaştığın kişiye gönder. Katılınca burada görünür.",
@@ -256,8 +255,10 @@
       "renewHint": "Yenilersen eski kod artık çalışmaz.",
       "renewed": "Yeni kodun hazır.",
       "expired": "Süresi doldu",
-      "expiredHelp": "Yenilersen 7 gün geçerli yeni bir kod alırsın."
-    }
+      "expiredHelp": "Yenilersen 7 gün geçerli yeni bir kod alırsın.",
+      "full": "Eviniz tamam, ikiniz de buradasınız. Yeni koda gerek yok."
+    },
+    "manage": "Evi yönet"
   },
   "homeDelete": {
     "action": "Evi sil",
@@ -266,7 +267,9 @@
     "cancel": "Vazgeç",
     "confirm": "Evi sil",
     "deleting": "Ev siliniyor",
-    "done": "Ev silindi."
+    "done": "Ev silindi.",
+    "hint": "Ev ve bütün görevler kalıcı olarak silinir.",
+    "closed": "Evde iki kişi varken ev silinemez. İstersen evden ayrılabilirsin."
   },
   "settings": {
     "title": "Fifti ayarları",
@@ -297,6 +300,16 @@
     "deleteHomeFull": "İkinci kişi eve katıldığı için ev silinmedi.",
     "taskDeleted": "Bu görev silinmiş.",
     "memberLeft": "Diğer kişi evden ayrılmış. Seçimini kontrol et.",
-    "undoExpired": "Bu iş tamamlanalı 24 saatten uzun oldu, artık geri alınamaz."
+    "undoExpired": "Bu iş tamamlanalı 24 saatten uzun oldu, artık geri alınamaz.",
+    "lastMember": "Evde artık yalnızca sen varsın. Çıkmak istersen evi silebilirsin."
+  },
+  "homeLeave": {
+    "action": "Evden ayrıl",
+    "hint": "Diğer kişi ve görevler evde kalır.",
+    "closed": "Şu an evde tek kişisin. Çıkmak istersen evi silebilirsin.",
+    "confirmTitle": "Evden ayrılmak istiyor musun?",
+    "confirmBody": "%{name} ve görevler evde kalır. Sen bu evi artık göremezsin; dönmek istersen yeni bir davet kodu gerekir. Hesabın açık kalır.",
+    "leaving": "Evden ayrılıyorsun",
+    "done": "Evden ayrıldın."
   }
 }

@@ -35,7 +35,6 @@ Yenileme ya da silme E8 veya E9 ile biterse istek sunucuda tamamlanmış, ekrand
 ## İki üye
 - Rozet tamamlanır.
 - Davet kartında kod ve düğme yoktur; başlığın altında `home.invite.full` (`textMuted`).
-- `home.complete` artık kullanılmaz; aynı bilgiyi davet kartı verir (#26 ile kaldırılır).
 
 ## Evi yönet
 Her işlem: sola yaslı silme düğmesi (en az 44px), altında bir satır açıklama (`caption`, `textMuted`). Kapalıyken yazı `textMuted` olur ve açıklamanın yerini neden alır.
@@ -59,7 +58,7 @@ Her işlem: sola yaslı silme düğmesi (en az 44px), altında bir satır açık
 ## Ev silme
 1. `homeDelete.action` telefonun kendi uyarı penceresini açar: başlık `confirmTitle`, metin `confirmBody`, düğmeler `cancel` (iptal türü) ve `confirm` (silme türü). Metin görevlerin de silineceğini söyler (H13.4).
 2. Onaylanınca `homeDelete.action` yükleniyor hâline geçer (`homeDelete.deleting`); paylaşma ve yenileme kapanır.
-3. Başarılıysa ev seçimi açılır, bilgi kutusunda `homeDelete.done`.
+3. Başarılıysa ev seçimi açılır, bilgi kutusunda `homeDelete.done`. Silmeden hemen önce kişinin hâlâ bu evde olduğuna bakılır: başka telefonundan ayrılmışsa ev durur, istek gitmez ve ev seçimi bilgi kutusu olmadan açılır.
 4. E8, E9 düğmenin üstünde hata kutusunda; ekrandaki bilgiler kalır, ama ev sunucuda silinmiş olabilir. "Kodun belirsiz kaldığı an" geçerlidir.
 5. **Yinelenen istek (H7.7):** İstek hep ekranda görünen evi hedefler.
    - O ev zaten silinmişse hata gösterilmez; ev seçimi, 3. adımdaki gibi açılır.

@@ -19,6 +19,9 @@ import { normalizeName } from '@/lib/validation';
 import { loadSession } from './load-session';
 import { useLiveConnection } from './use-live-connection';
 
+/** Kişinin evden az önce nasıl çıktığı; ev seçimi bunu bir kez söyler. */
+export type HomeExit = 'deleted' | 'left';
+
 /** Süresi dolan oturumu yenileme denemeleri bağlantı yokken yarım dakika sürebilir. */
 const SLOW_OPENING_MS = 8_000;
 
@@ -28,8 +31,7 @@ export type SessionState =
   | {
       status: 'signedIn';
       household: Household | null;
-      /** Ev az önce silindi; ev seçimi bunu bir kez söyler. */
-      homeDeleted: boolean;
+      homeExit: HomeExit | null;
       /** Bu oturumun numarası; bkz. `showHousehold`. */
       run: number;
     };
@@ -47,7 +49,7 @@ type Session = {
    * Ev isteğinin sonucunu gösterir; doğru ekran kendiliğinden açılır. `run`, istek gönderilirkenki
    * oturumun numarasıdır: bu arada çıkış yapıldıysa sonuç yok sayılır (H3.3).
    */
-  showHousehold: (run: number, household: Household | null, homeDeleted?: boolean) => void;
+  showHousehold: (run: number, household: Household | null, homeExit?: HomeExit) => void;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -82,7 +84,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const result = await loadSession();
       if (result.status === 'opening') failed(result.error);
       else if (result.status === 'signedOut') show(result);
-      else show({ ...result, homeDeleted: false, run });
+      else show({ ...result, homeExit: null, run });
     } catch {
       failed('unexpected');
     } finally {
@@ -155,9 +157,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         }
       },
 
-      showHousehold(run, household, homeDeleted = false) {
+      showHousehold(run, household, homeExit) {
         if (run !== latestRun.current) return;
-        setState({ status: 'signedIn', household, homeDeleted, run });
+        setState({ status: 'signedIn', household, homeExit: homeExit ?? null, run });
       },
 
       retry() {

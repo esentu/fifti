@@ -228,7 +228,6 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `home.you` | sen | you | Kendi adının yanındaki etiket |
 | `home.youLabel` | %{name}, sen | %{name}, you | Yalnızca ekran okuyucu |
 | `home.waiting` | İkinci kişi bekleniyor | Waiting for the second person |  |
-| `home.complete` | İkiniz de buradasınız. | You are both here. |  |
 | `home.invite.title` | Davet kodu | Invite code |  |
 | `home.invite.help` | Kodu evi paylaştığın kişiye gönder. Katılınca burada görünür. | Send this code to the person you live with. They will show up here once they join. | Canlı eşitlemeyle (#32) değişir; öncesinde "Katılınca ekranı aşağı çekip yenile." kalır |
 | `home.invite.codeLabel` | Davet kodu: %{code} | Invite code: %{code} | Yalnızca ekran okuyucu; kod harf harf, aralarında boşlukla verilir |
@@ -248,7 +247,7 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | --- | --- | --- | --- |
 | `homeDelete.action` | Evi sil | Delete home |  |
 | `homeDelete.confirmTitle` | Ev silinsin mi? | Delete this home? |  |
-| `homeDelete.confirmBody` | %{home}, davet kodu ve bütün görevler silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin. | %{home}, its invite code and all its tasks will be deleted. This can't be undone. You keep your account and can set up or join another home. | H13.4; #26 ile değişir |
+| `homeDelete.confirmBody` | %{home}, davet kodu ve bütün görevler silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin. | %{home}, its invite code and all its tasks will be deleted. This can't be undone. You keep your account and can set up or join another home. | H13.4 |
 | `homeDelete.cancel` | Vazgeç | Cancel |  |
 | `homeDelete.confirm` | Evi sil | Delete home |  |
 | `homeDelete.deleting` | Ev siliniyor | Deleting your home | Yalnızca ekran okuyucu |
@@ -258,7 +257,7 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 
 | Anahtar | TR | EN | Not |
 | --- | --- | --- | --- |
-| `home.invite.full` | Eviniz tamam, ikiniz de buradasınız. Yeni koda gerek yok. | Your home is complete, you're both here. No new code needed. | H13.2; `home.complete` yerine geçer (#26) |
+| `home.invite.full` | Eviniz tamam, ikiniz de buradasınız. Yeni koda gerek yok. | Your home is complete, you're both here. No new code needed. | H13.2 |
 | `home.manage` | Evi yönet | Manage home |  |
 | `homeLeave.action` | Evden ayrıl | Leave home |  |
 | `homeLeave.hint` | Diğer kişi ve görevler evde kalır. | The other person and the tasks stay. |  |
