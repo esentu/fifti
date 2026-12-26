@@ -4,6 +4,8 @@ Kaynak: `docs/plan.md`, `docs/decisions.md`. İş: #1, #12. Bu spec'i kullanan i
 
 **Hedef:** İki kişi kendi telefonunda hesap açar, biri ev kurar, diğeri davet koduyla katılır ve ikisi de aynı evi görür.
 
+**Sprint 2'de değişenler:** H5.6 ve H7.1'in "görünmez" kuralı ile H7.3'ün silme kapsamı `evden-ayrilma.md` (H13), H6.4'ün açık ekran kuralı `gorevler-ve-bugun.md` (H12.5) ile değişti. Aşağıdaki metin Sprint 1'deki hâlidir.
+
 Kriter numaraları (ör. `H4.2`) issue, PR ve testlerde kullanılır. Kurucu kararlarının tamamı `docs/decisions.md` dosyasındadır (ör. kodun 6 karakter ve 7 gün olması); bu spec'le ilgili 2026-12-26 kararları "Verilen kararlar" tablosunda özetlenir. İkisinde de olmayan ayrıntıları product türetmiştir.
 
 ## Akış
@@ -164,10 +166,10 @@ Kurucular 2026-12-26'da onayladı; gerekçeler `docs/decisions.md` içinde. Eski
 | --- | --- | --- |
 | Şifre sıfırlama; o zamana kadar "Şifremi unuttum" konmaz | Yayından önce, e-posta servisiyle | AS-4 |
 | E-posta doğrulaması. Açılınca Supabase kayıtlı e-posta için hata döndürmez, E1 bu hâliyle gösterilemez; H1.1, H1.4, H2.2, E1 ve E2 yeniden ele alınır | Yayından önce, e-posta servisiyle | V-1, V-5 |
-| Evden ayrılma ve kalan verinin ne olacağı. O zamana kadar iki üyeli evden çıkılamaz; yanlış eve katılan kişi için de çözüm yoktur | Ayrı hikâyeyle, giderlerden önce | AS-5 |
-| Uygulama içinden hesap silme; son üye hesabını silince ev de silinir | Evden ayrılmayla birlikte | AS-7 |
-| Ev silmenin geri alınamamasına yeniden bakma | Görevler ve giderler gelince | S-3 |
-| Gerçek zamanlı eşitleme | Görevlerle | AS-6 |
-| Uygulama içinde dil seçimi | Ayarlar ekranıyla | AS-8 |
-| Ev adı ve ev tipini değiştirme | Ayarlar ekranıyla | AS-9 |
+| Evden ayrılma ve kalan verinin ne olacağı. O zamana kadar iki üyeli evden çıkılamaz; yanlış eve katılan kişi için de çözüm yoktur | Sprint 2, `evden-ayrilma.md` | AS-5 |
+| Uygulama içinden hesap silme; son üye hesabını silince ev de silinir | Yayından önce, ayrı hikâyeyle; Sprint 2'den ertelendi (`evden-ayrilma.md`) | AS-7 |
+| Ev silmenin geri alınamamasına yeniden bakma | Görevler için bakıldı: geri alınamaz kalır (H13.4); giderler gelince yeniden | S-3 |
+| Gerçek zamanlı eşitleme | Sprint 2, `gorevler-ve-bugun.md` (H12.5) | AS-6 |
+| Uygulama içinde dil seçimi | Sprint 2'den sonra | AS-8 |
+| Ev adı ve ev tipini değiştirme | Giderlerle; ev tipi para modunu etkiler | AS-9 |
 | Apple ve Google ile giriş; zorunlu ada yeniden bakılır | Sonraki bir sprint | |
