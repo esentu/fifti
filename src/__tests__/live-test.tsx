@@ -5,7 +5,7 @@ import { AppState } from 'react-native';
 import tr from '@/i18n/tr.json';
 import { getSupabase } from '@/lib/supabase';
 import { live } from '@/testing/fake-socket';
-import { fakeFetch, server, storeSession } from '@/testing/fake-supabase';
+import { fakeFetch, makeSession, server, storeSession } from '@/testing/fake-supabase';
 
 jest.mock('expo-localization', () => ({
   useLocales: () => [{ languageCode: 'tr' }],
@@ -163,6 +163,42 @@ test('çıkışta kapanır; sonraki hesap yalnızca kendi kanalını dinler', as
   expect(live.tokens).toHaveLength(2);
   expect(live.tokens[1]).not.toBe(live.tokens[0]);
   expect(screen.queryByText('Bulaşık')).toBeNull();
+});
+
+/** Öbür kişinin ya da kişinin öbür telefonunun isteği */
+const leaveFromElsewhere = (userId: string) =>
+  act(async () => {
+    await fakeFetch('http://sunucu/rest/v1/rpc/leave_household', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${makeSession(userId).access_token}` },
+      body: JSON.stringify({ p_member_id: server.memberId(userId) }),
+    });
+  });
+
+test('H14.3: eş ayrılınca açık ekran kendiliğinden tek üyeli olur, yeni kod alınır', async () => {
+  const home = await openHome();
+  server.tasks[0].assignee = CAN;
+  const old = home.invite.code;
+  await pressTab(tr.tab.home);
+  await see(tr.home.invite.full);
+  await wait(1_000);
+  await leaveFromElsewhere(CAN);
+  await see(tr.home.invite.expired);
+  expect(screen.getByLabelText(tr.home.waiting)).toBeTruthy();
+  expect(screen.queryByText(tr.home.invite.full)).toBeNull();
+  await press(tr.home.invite.renew);
+  await see(tr.home.invite.renewed);
+  expect(home.invite.code).not.toBe(old);
+  await pressTab(tr.tab.tasks);
+  await see(tr.task.assignee.together);
+});
+
+test('kişi başka telefonundan ayrılınca bu telefon da ev seçimine geçer, mesaj göstermez', async () => {
+  await openHome();
+  await leaveFromElsewhere(ADA);
+  await seeTitle(tr.homeChoice.title);
+  expect(screen.queryByText('Bulaşık')).toBeNull();
+  expect(screen.queryByText(tr.homeDelete.done)).toBeNull();
 });
 
 test('evden çıkan kişi haberle ev seçimine geçer', async () => {

@@ -1,6 +1,6 @@
 import type { Household } from '@/lib/household';
 
-import { useSession } from './session-provider';
+import { useSession, type HomeExit } from './session-provider';
 
 /** Oturumu açık ekranlar için: kişinin evi ve ev isteklerinin sonucunu gösterme. */
 export function useHousehold() {
@@ -9,10 +9,10 @@ export function useHousehold() {
 
   return {
     household: signedIn?.household ?? null,
-    homeDeleted: signedIn?.homeDeleted ?? false,
+    homeExit: signedIn?.homeExit ?? null,
     /** İsteği gönderen çizimdeki oturuma bağlıdır; çıkıştan sonra gelen sonuç yok sayılır. */
-    show: (household: Household | null, homeDeleted?: boolean) => {
-      if (signedIn) showHousehold(signedIn.run, household, homeDeleted);
+    show: (household: Household | null, homeExit?: HomeExit) => {
+      if (signedIn) showHousehold(signedIn.run, household, homeExit);
     },
     reload,
     signOut,

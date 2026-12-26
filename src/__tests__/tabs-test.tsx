@@ -147,34 +147,28 @@ describe('"Bugün"', () => {
     await waitFor(() => expect(labels('button')).toEqual([tr.today.empty.add]));
   });
 
-  test('kapalı sekmedeki mesaj okunmaz, "Ev" açılınca bir kez okunur', async () => {
-    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockClear();
-    const { home } = await openToday({ full: true });
+  test('kapalı sekmede beliren mesaj okunmaz, "Ev" açılınca bir kez okunur', async () => {
+    const { home } = await openToday();
+    await pressTab(tr.tab.home);
     await wait(100);
+    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockClear();
+    let release = () => {};
+    server.gate = new Promise((resolve) => (release = resolve));
+    await press(tr.home.invite.renew);
+    await pressTab(tr.tab.tasks);
+    await act(async () => release());
+    await wait(100);
+    // "Ev" arka planda yeni kodu aldı ama okunmadı.
+    expect(
+      screen.getByText(tr.home.invite.renewed, { includeHiddenElements: true }),
+    ).toBeTruthy();
     expect(say).not.toHaveBeenCalled();
     for (const name of [tr.tab.home, tr.tab.today, tr.tab.home]) {
       await pressTab(name);
       await wait(100);
     }
     await seeTitle(home.name);
-    expect(say.mock.calls.map(([message]) => message)).toEqual([tr.home.complete]);
-  });
-
-  test('"Ev" kurulmuşken başka sekmede beliren mesaj, "Ev" açılınca okunur', async () => {
-    const { can, home } = await openToday();
-    await pressTab(tr.tab.home);
-    await wait(100);
-    await pressTab(tr.tab.tasks);
-    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockClear();
-    home.members.push(can);
-    await returnToApp();
-    await wait(100);
-    // "Ev" arka planda iki üyeli hâle geçti ama okunmadı.
-    expect(screen.getByText(tr.home.complete, { includeHiddenElements: true })).toBeTruthy();
-    expect(say).not.toHaveBeenCalled();
-    await pressTab(tr.tab.home);
-    await wait(100);
-    expect(say.mock.calls.map(([message]) => message)).toEqual([tr.home.complete]);
+    expect(say.mock.calls.map(([message]) => message)).toEqual([tr.home.invite.renewed]);
   });
 
   test.each([

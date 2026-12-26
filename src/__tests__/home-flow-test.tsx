@@ -122,14 +122,15 @@ async function join(code: string) {
   await press(tr.homeJoin.submit);
 }
 
-/** Sıradaki ev okumasının yanıtını, dönen işlev çağrılana kadar bekletir. */
-function holdNextRead() {
+/** Sıradaki (ya da `skip` kadar sonraki) ev okumasını, dönen işlev çağrılana kadar bekletir. */
+function holdNextRead(skip = 0) {
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
+  let left = skip;
   let waiting = true;
   globalThis.fetch = (async (input: string, init: RequestInit) => {
     const reply = await fakeFetch(input, init);
-    if (waiting && String(input).includes('get_my_household')) {
+    if (waiting && String(input).includes('get_my_household') && left-- === 0) {
       waiting = false;
       await held;
     }
@@ -141,6 +142,11 @@ function holdNextRead() {
 const removeHome = async () => {
   await press(tr.homeDelete.action);
   await answerAlert(tr.homeDelete.confirm);
+};
+
+const leaveHome = async () => {
+  await press(tr.homeLeave.action);
+  await answerAlert(tr.homeLeave.action);
 };
 
 const codeLabel = (code: string) =>
@@ -214,6 +220,198 @@ describe.each([
   });
 });
 
+describe.each([
+  ['tr', tr],
+  ['en', en],
+])('evi yönet (%s)', (language, texts) => {
+  beforeEach(() => setLanguage(language));
+
+  /** Düğmenin hemen ardından okunan metin */
+  const noteAfter = (label: string) => {
+    const texts = screen.getAllByText(/./).map((item) => item.props.children);
+    return texts[texts.indexOf(label) + 1];
+  };
+
+  test('H13.1, H13.2: tek üyede ayrılma, iki üyede silme kapalı; nedeni ardından gelir', async () => {
+    const { home, can } = await openHome({}, texts);
+    expect(screen.getByRole('header', { name: texts.home.manage })).toBeTruthy();
+    expect(button(texts.homeLeave.action)).toBeDisabled();
+    expect(noteAfter(texts.homeLeave.action)).toBe(texts.homeLeave.closed);
+    expect(button(texts.homeDelete.action)).toBeEnabled();
+    expect(noteAfter(texts.homeDelete.action)).toBe(texts.homeDelete.hint);
+
+    home.members.push(can);
+    await pull();
+    await see(texts.home.invite.full);
+    expect(screen.getByRole('header', { name: texts.home.invite.title })).toBeTruthy();
+    expect(button(texts.homeLeave.action)).toBeEnabled();
+    expect(noteAfter(texts.homeLeave.action)).toBe(texts.homeLeave.hint);
+    expect(button(texts.homeDelete.action)).toBeDisabled();
+    expect(noteAfter(texts.homeDelete.action)).toBe(texts.homeDelete.closed);
+    for (const label of [texts.home.invite.share, texts.home.invite.renew]) gone(label);
+    await press(texts.homeDelete.action);
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  test('H14.1, H14.2: onay diğer kişinin adını söyler; ayrılınca bir kez bilgi verilir', async () => {
+    const { app, home, ada, can } = await openHome({}, texts);
+    home.members.push(can);
+    await pull();
+    await see(texts.home.invite.full);
+    await press(texts.homeLeave.action);
+    expect(alert).toHaveBeenCalledWith(
+      texts.homeLeave.confirmTitle,
+      texts.homeLeave.confirmBody.replace('%{name}', 'Can'),
+      [
+        expect.objectContaining({ text: texts.common.cancel, style: 'cancel' }),
+        expect.objectContaining({ text: texts.homeLeave.action, style: 'destructive' }),
+      ],
+    );
+    await answerAlert(texts.common.cancel);
+    expect(server.count('leave_household')).toBe(0);
+
+    await press(texts.homeLeave.action);
+    await answerAlert(texts.homeLeave.action);
+    await seeTitle(texts.homeChoice.title);
+    expect(screen.getByText(texts.homeLeave.done)).toBeTruthy();
+    gone(texts.homeDelete.done);
+    expect(app.getPathname()).toBe('/home-choice');
+    expect(router.canGoBack()).toBe(false);
+    expect(server.requests.find(({ path }) => path.includes('leave'))!.body).toEqual({
+      p_member_id: `uye-${ada}`,
+    });
+    expect(home.members).toEqual([can]);
+
+    await press(texts.homeChoice.createTitle);
+    await seeTitle(texts.homeCreate.title);
+    await press(texts.common.back);
+    await seeTitle(texts.homeChoice.title);
+    gone(texts.homeLeave.done);
+  });
+});
+
+describe('evden ayrılma', () => {
+  async function openFull() {
+    const { ada, can } = people();
+    const home = server.addHousehold([ada, can]);
+    const app = await renderRouter('./app');
+    await openHomeTab(home.name);
+    // Canlı bağlantı kurulunca yapılan okuma biter.
+    await wait(1_000);
+    return { app, home, ada, can };
+  }
+
+  test('H14.3: sürerken düğme meşgul, yenileme ve ikinci basış istek göndermez', async () => {
+    await openFull();
+    const before = server.count('get_my_household');
+    let release = () => {};
+    server.gate = new Promise((resolve) => (release = resolve));
+    await leaveHome();
+    expect(button(tr.homeLeave.leaving)).toBeBusy();
+    expect(button(tr.homeDelete.action)).toBeDisabled();
+    await press(tr.homeLeave.leaving);
+    await appState('background', 'active');
+    await pull();
+    expect(server.count('get_my_household')).toBe(before);
+    await act(async () => release());
+    await seeTitle(tr.homeChoice.title);
+    expect(server.count('leave_household')).toBe(1);
+  });
+
+  test('H14.7, E15: eş önce ayrılmışsa üstte bilgi, ekran tek üyeli', async () => {
+    const { home, ada, can } = await openFull();
+    server.leave(can);
+    await leaveHome();
+    await see(tr.error.lastMember);
+    await see(tr.home.invite.expired);
+    expect(screen.getByLabelText(tr.home.waiting)).toBeTruthy();
+    expect(button(tr.homeLeave.action)).toBeDisabled();
+    expect(button(tr.homeDelete.action)).toBeEnabled();
+    expect(home.members).toEqual([ada]);
+    await press(tr.home.invite.renew);
+    await see(tr.home.invite.renewed);
+    gone(tr.error.lastMember);
+  });
+
+  test('H14.8: yanıt kaybolmuşsa hata görmeden ev seçimine gider', async () => {
+    await openFull();
+    server.lostReplies.add('leave_household');
+    await leaveHome();
+    await seeTitle(tr.homeChoice.title);
+    expect(screen.getByText(tr.homeLeave.done)).toBeTruthy();
+    gone(tr.error.offline);
+  });
+
+  test('H14.8, H14.9: bağlantı kopunca hata düğmenin üstünde, yineleme aynı üyeliği hedefler', async () => {
+    const { home, can } = await openFull();
+    server.lostReplies.add('household');
+    await leaveHome();
+    await see(tr.error.offline);
+    expect(screen.getAllByText(tr.error.offline)).toHaveLength(1);
+    expect(screen.getByText(home.name)).toBeTruthy();
+    expect(button(tr.homeLeave.action)).toBeEnabled();
+    expect(home.members).toEqual([can]);
+    server.lostReplies.clear();
+    await leaveHome();
+    await seeTitle(tr.homeChoice.title);
+    expect(screen.getByText(tr.homeLeave.done)).toBeTruthy();
+    const ids = server.requests
+      .filter(({ path }) => path.includes('leave_household'))
+      .map(({ body }) => body.p_member_id);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(ids[1]);
+  });
+
+  test('H14.9: istek ulaşmadıysa kişi evde kalır, hata okunana kadar durur', async () => {
+    const { home } = await openFull();
+    server.failures.set('/leave_household', { status: 500, body: { message: 'ham' } });
+    await leaveHome();
+    await see(tr.error.unexpected);
+    await appState('background', 'active');
+    await wait(100);
+    expect(screen.getByText(tr.error.unexpected)).toBeTruthy();
+    expect(home.members).toHaveLength(2);
+    await pull();
+    await waitFor(() => gone(tr.error.unexpected));
+  });
+
+  test('ayrılma hatası, eş de ayrılınca kapanan düğmenin üstünde kalmaz', async () => {
+    const { can } = await openFull();
+    server.failures.set('/leave_household', { status: 500, body: {} });
+    await leaveHome();
+    await see(tr.error.unexpected);
+    server.leave(can);
+    await appState('background', 'active');
+    await see(tr.home.invite.expired);
+    gone(tr.error.unexpected);
+  });
+
+  test('H14.8: geç gelen yineleme yeni evden ayırmaz, mesaj göstermez', async () => {
+    const { ada, can } = await openFull();
+    server.leave(ada);
+    const next = server.addHousehold([ada, can], { name: 'Yeni ev' });
+    server.households.shift();
+    await leaveHome();
+    await seeTitle('Yeni ev');
+    expect(next.members).toEqual([ada, can]);
+    gone(tr.error.unexpected);
+    gone(tr.homeLeave.done);
+  });
+
+  test('H14.8: aynı eve yeniden katılmışsa eski üyeliğin hatası görünmez', async () => {
+    const { home, ada, can } = await openFull();
+    server.leave(ada);
+    home.members.push(ada);
+    server.lostReplies.add('leave_household');
+    await leaveHome();
+    await waitFor(() => expect(button(tr.homeLeave.action)).toBeEnabled());
+    await wait(100);
+    expect(home.members).toEqual([can, ada]);
+    gone(tr.error.offline);
+    expect(screen.getByText(home.name)).toBeTruthy();
+  });
+});
+
 describe('ev kurma', () => {
   test('H4.3: ev kurulur, geri hareketi forma dönmez', async () => {
     people();
@@ -282,10 +480,11 @@ describe('kodla katılma', () => {
     await openHomeTab('Can evi');
     expect(screen.getByLabelText('Can')).toBeTruthy();
     expect(screen.getByLabelText('Ada, sen')).toBeTruthy();
-    expect(screen.getByText(tr.home.complete)).toBeTruthy();
-    // H5.6, H7.1
-    gone(tr.home.invite.title);
-    gone(tr.homeDelete.action);
+    // H5.6, H13.2: kod yok, ev silinemez, nedenleri yazar.
+    expect(screen.getByText(tr.home.invite.full)).toBeTruthy();
+    gone(tr.home.invite.renew);
+    expect(button(tr.homeDelete.action)).toBeDisabled();
+    expect(screen.getByText(tr.homeDelete.closed)).toBeTruthy();
   });
 
   test('E3: yanlış kod alanın altında, kod silinmez', async () => {
@@ -379,7 +578,7 @@ describe('ev ekranı', () => {
     await fireEvent.press(tab(tr.tab.today));
     home.members.push(can);
     await openHomeTab(home.name);
-    await see(tr.home.complete);
+    await see(tr.home.invite.full);
     expect(screen.getByLabelText('Can')).toBeTruthy();
   });
 
@@ -451,9 +650,9 @@ describe('ev ekranı', () => {
     const { home, can } = await openHome();
     home.members.push(can);
     await pull();
-    await see(tr.home.complete);
+    await see(tr.home.invite.full);
     expect(screen.getByLabelText('Can')).toBeTruthy();
-    gone(tr.home.invite.title);
+    gone(tr.home.invite.renew);
   });
 
   test('H6.4: uygulama öne gelince yenilenir, paylaşım menüsü kapanınca yenilenmez', async () => {
@@ -463,7 +662,7 @@ describe('ev ekranı', () => {
     expect(server.count('get_my_household')).toBe(before);
     home.members.push(can);
     await appState('inactive', 'background', 'inactive', 'active');
-    await see(tr.home.complete);
+    await see(tr.home.invite.full);
     expect(server.count('get_my_household')).toBe(before + 1);
   });
 
@@ -616,7 +815,8 @@ describe('kodun belirsiz kaldığı an', () => {
 
   test('otomatik okuma sürerken silme açık, geç gelen okuma silinen evi geri getirmez', async () => {
     const { app } = await openHome();
-    const release = holdNextRead();
+    // İlk okuma silmeden önceki denetimdir.
+    const release = holdNextRead(1);
     server.failures.set('/delete_household', { status: 500, body: {} });
     await removeHome();
     await see(tr.error.unexpected);
@@ -650,8 +850,8 @@ describe('kodun belirsiz kaldığı an', () => {
     home.members.push(can);
     await press(tr.home.invite.renew);
     await see(tr.error.renewHomeFull);
-    await see(tr.home.complete);
-    gone(tr.home.invite.title);
+    await see(tr.home.invite.full);
+    gone(tr.home.invite.renew);
   });
 });
 
@@ -683,8 +883,8 @@ describe('ev silme', () => {
     home.members.push(can);
     await removeHome();
     await see(tr.error.deleteHomeFull);
-    await see(tr.home.complete);
-    gone(tr.homeDelete.action);
+    await see(tr.home.invite.full);
+    expect(button(tr.homeDelete.action)).toBeDisabled();
     expect(server.households).toHaveLength(1);
   });
 
@@ -699,14 +899,58 @@ describe('ev silme', () => {
 
   test('H7.7: bağlantı kopunca hata düğmenin üstünde, yineleme hatasız biter', async () => {
     await openHome();
-    server.lostReplies.add('household');
+    // Silme sunucuda tamamlanır; ne yanıtı ne sonraki okuma telefona ulaşır.
+    globalThis.fetch = (async (input: string, init: RequestInit) => {
+      if (String(input).includes('delete_household')) server.lostReplies.add('household');
+      return fakeFetch(input, init);
+    }) as typeof fetch;
     await removeHome();
     await see(tr.error.offline);
     expect(button(tr.home.invite.share)).toBeDisabled();
+    expect(server.households).toHaveLength(0);
+    globalThis.fetch = fakeFetch as typeof fetch;
     server.lostReplies.clear();
     await removeHome();
     await seeTitle(tr.homeChoice.title);
-    expect(server.households).toHaveLength(0);
+    expect(screen.getByText(tr.homeDelete.done)).toBeTruthy();
+    expect(server.count('delete_household')).toBe(1);
+  });
+
+  test('silmeden önceki denetim başarısızsa istek gitmez, kod paylaşılabilir kalır', async () => {
+    await openHome();
+    server.online = false;
+    await removeHome();
+    await see(tr.error.offline);
+    expect(server.count('delete_household')).toBe(0);
+    expect(button(tr.home.invite.share)).toBeEnabled();
+  });
+
+  test('kişi başka telefonundan ayrılmışsa ev durur ve "Ev silindi" yazmaz', async () => {
+    const { home, ada, can } = await openHome();
+    home.members.push(can);
+    server.leave(ada);
+    await removeHome();
+    await seeTitle(tr.homeChoice.title);
+    gone(tr.homeDelete.done);
+    expect(server.households).toEqual([home]);
+  });
+
+  test('E10 görülmüş, sonra başka telefondan ayrılınmışsa "Ev silindi" yazmaz', async () => {
+    const { home, ada, can } = await openHome();
+    home.members.push(can);
+    globalThis.fetch = (async (input: string, init: RequestInit) => {
+      const reply = await fakeFetch(input, init);
+      if (String(input).includes('delete_household')) server.online = false;
+      return reply;
+    }) as typeof fetch;
+    await removeHome();
+    await see(tr.error.deleteHomeFull);
+    globalThis.fetch = fakeFetch as typeof fetch;
+    server.online = true;
+    server.leave(ada);
+    await pull();
+    await seeTitle(tr.homeChoice.title);
+    gone(tr.homeDelete.done);
   });
 
   test('H7.7: geç gelen yineleme kişinin yeni evini silmez', async () => {
