@@ -17,7 +17,7 @@ export default function TabsLayout() {
     <HomeContext value={home}>
       <Tabs
         // Android geri tuşu "Görevler" ve "Ev"den "Bugün"e döner.
-        backBehavior="firstRoute"
+        backBehavior="initialRoute"
         tabBar={(props) => <TabBar {...props} />}
         screenOptions={{
           headerShown: false,

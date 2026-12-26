@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: STROKE,
     transform: [{ rotate: '45deg' }],
   },
-  list: { gap: 5 },
+  list: { gap: 3 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   dot: { width: 4, height: 4, borderRadius: 2 },
   line: { width: 14, height: STROKE },
