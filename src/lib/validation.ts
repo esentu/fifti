@@ -1,9 +1,11 @@
 import type { TranslationKey } from '@/i18n';
 
 const MEMBER_NAME_MAX = 20;
+const HOME_NAME_MAX = 30;
+const CODE_LENGTH = 6;
 const PASSWORD_MIN = 8;
 
-// Sunucudaki profiles kısıtlarıyla aynı kurallar (supabase/migrations, "Ad kuralları").
+// Sunucudaki profiles ve households kısıtlarıyla aynı kurallar (supabase/migrations, "Ad kuralları").
 // Sunucu geçersiz adı ayırt edilemeyen genel bir hatayla reddettiği için burada da denetlenir.
 const EDGE_SPACE = /^[\s\u0085\u200b\u2060]+|[\s\u0085\u200b\u2060]+$/g;
 const INVISIBLE =
@@ -14,11 +16,31 @@ export function normalizeName(name: string): string {
   return name.normalize('NFC').replace(EDGE_SPACE, '');
 }
 
-export function validateMemberName(name: string): TranslationKey | undefined {
+// Sunucu gibi kod noktası sayılır; .length emojiyi iki sayardı.
+const countCharacters = (text: string) => [...text].length;
+
+function validateName(field: 'memberName' | 'homeName', max: number, name: string) {
   const normalized = normalizeName(name);
-  if (!normalized.replace(INVISIBLE, '')) return 'field.memberName.required';
-  // Sunucu gibi kod noktası sayılır; .length emojiyi iki sayardı.
-  if ([...normalized].length > MEMBER_NAME_MAX) return 'field.memberName.tooLong';
+  if (!normalized.replace(INVISIBLE, '')) return `field.${field}.required` as const;
+  if (countCharacters(normalized) > max) return `field.${field}.tooLong` as const;
+}
+
+export const validateMemberName = (name: string): TranslationKey | undefined =>
+  validateName('memberName', MEMBER_NAME_MAX, name);
+
+export const validateHomeName = (name: string): TranslationKey | undefined =>
+  validateName('homeName', HOME_NAME_MAX, name);
+
+/**
+ * Kenar boşluğu atılmış, büyük harfli kod. Yalnızca a-z çevrilir; sonuç telefonun diline bağlı
+ * değildir (H6.2).
+ */
+export function normalizeCode(code: string): string {
+  return code.replace(EDGE_SPACE, '').replace(/[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+export function validateCode(code: string): TranslationKey | undefined {
+  if (countCharacters(normalizeCode(code)) !== CODE_LENGTH) return 'field.code.length';
 }
 
 export function validateEmail(email: string): TranslationKey | undefined {
@@ -29,7 +51,7 @@ export function validateEmail(email: string): TranslationKey | undefined {
 
 export function validateNewPassword(password: string): TranslationKey | undefined {
   if (!password) return 'field.password.required';
-  if ([...password].length < PASSWORD_MIN) return 'field.password.tooShort';
+  if (countCharacters(password) < PASSWORD_MIN) return 'field.password.tooShort';
 }
 
 /** Girişte uzunluk denetlenmez; kural sonradan değişirse eski şifreler çalışmaya devam eder. */

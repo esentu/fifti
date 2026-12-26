@@ -4,7 +4,10 @@ import { renderRouter } from 'expo-router/testing-library';
 import tr from '@/i18n/tr.json';
 import { fakeFetch, server, storage, storeSession } from '@/testing/fake-supabase';
 
-jest.mock('expo-localization', () => ({ useLocales: () => [{ languageCode: 'tr' }] }));
+jest.mock('expo-localization', () => ({
+  useLocales: () => [{ languageCode: 'tr' }],
+  useCalendars: () => [],
+}));
 jest.mock('expo-secure-store', () => {
   const { storage: store } = jest.requireActual('@/testing/fake-supabase');
   return {

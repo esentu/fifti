@@ -7,7 +7,8 @@
     "loading": "Loading",
     "back": "Back",
     "retry": "Try again",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "goHome": "Go to my home"
   },
   "field": {
     "email": {
@@ -30,6 +31,21 @@
       "hint": "The person you live with will see this name. Up to 20 characters.",
       "required": "Enter your name.",
       "tooLong": "Your name can be up to 20 characters."
+    },
+    "homeName": {
+      "label": "Home name",
+      "hint": "Up to 30 characters.",
+      "required": "Give your home a name.",
+      "tooLong": "A home name can be up to 30 characters."
+    },
+    "homeType": {
+      "label": "Who lives here?",
+      "required": "Choose the option that fits you."
+    },
+    "code": {
+      "label": "Invite code",
+      "hint": "6 characters. Upper or lower case both work.",
+      "length": "The code needs to be 6 characters."
     }
   },
   "signIn": {
@@ -48,13 +64,70 @@
   },
   "homeChoice": {
     "title": "How would you like to start?",
-    "subtitle": "One of you sets up the home, the other joins with a code."
+    "subtitle": "One of you sets up the home, the other joins with a code.",
+    "createTitle": "Set up a home",
+    "createBody": "If you are the first one here. You will get an invite code to share.",
+    "joinTitle": "Join with a code",
+    "joinBody": "If the person you live with sent you a code."
+  },
+  "homeCreate": {
+    "title": "Set up your home",
+    "submit": "Set up home",
+    "submitting": "Setting up your home"
+  },
+  "homeJoin": {
+    "title": "Join a home",
+    "subtitle": "Enter the code from the person you live with.",
+    "submit": "Join home",
+    "submitting": "Joining the home",
+    "createInstead": "Set up a new home"
+  },
+  "home": {
+    "type": {
+      "couple": "Couple",
+      "family": "Family",
+      "housemates": "Housemates"
+    },
+    "members": "At home",
+    "you": "you",
+    "youLabel": "%{name}, you",
+    "waiting": "Waiting for the second person",
+    "complete": "You are both here.",
+    "invite": {
+      "title": "Invite code",
+      "help": "Send this code to the person you live with. Once they join, pull down to refresh.",
+      "codeLabel": "Invite code: %{code}",
+      "validUntil": "Valid until: %{date}",
+      "share": "Share code",
+      "shareMessage": "Join our home on Fifti. Invite code: %{code}\nValid until: %{date}",
+      "renew": "Get a new code",
+      "renewing": "Getting a new code",
+      "renewHint": "If you get a new code, the old one stops working.",
+      "renewed": "Your new code is ready.",
+      "expired": "Expired",
+      "expiredHelp": "Get a new code and it will work for 7 days."
+    }
+  },
+  "homeDelete": {
+    "action": "Delete home",
+    "confirmTitle": "Delete this home?",
+    "confirmBody": "%{home} and its invite code will be deleted. This can't be undone. You keep your account and can set up or join another home.",
+    "cancel": "Cancel",
+    "confirm": "Delete home",
+    "deleting": "Deleting your home",
+    "done": "Your home was deleted."
   },
   "error": {
     "emailTaken": "An account with this email already exists. You can sign in.",
     "wrongCredentials": "Incorrect email or password.",
+    "codeInvalid": "This code isn't valid. Check it and try again.",
+    "codeExpired": "This code has expired. Ask the person who sent it for a new one.",
+    "homeFull": "This home already has two people.",
+    "alreadyInHome": "You're already in a home.",
     "tooManyAttempts": "Too many attempts. Try again later.",
     "offline": "No internet connection. Connect and try again.",
-    "unexpected": "Something went wrong. Try again."
+    "unexpected": "Something went wrong. Try again.",
+    "renewHomeFull": "The second person has joined. You don't need a new code.",
+    "deleteHomeFull": "The second person has joined, so the home wasn't deleted."
   }
 }

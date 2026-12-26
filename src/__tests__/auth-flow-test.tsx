@@ -9,7 +9,7 @@ import tr from '@/i18n/tr.json';
 import { getSupabase } from '@/lib/supabase';
 import { fakeFetch, server, storage, storeSession } from '@/testing/fake-supabase';
 
-jest.mock('expo-localization', () => ({ useLocales: jest.fn() }));
+jest.mock('expo-localization', () => ({ useLocales: jest.fn(), useCalendars: () => [] }));
 jest.mock('expo-secure-store', () => {
   const { storage: store } = jest.requireActual('@/testing/fake-supabase');
   return {
@@ -195,7 +195,7 @@ describe('kayıt', () => {
 
 describe('giriş', () => {
   test('H2.1, H3.3: evi olmayan ev seçimine, evi olan ev ekranına gider', async () => {
-    server.addAccount(EMAIL, PASSWORD, 'ev-1');
+    server.addHousehold([server.addAccount(EMAIL, PASSWORD)]);
     server.addAccount('can@example.com', PASSWORD);
     const app = await openApp();
     await seeTitle(tr.signIn.title);
@@ -287,7 +287,9 @@ describe('açılış', () => {
   });
 
   test('H2.4: kayıtlı oturumla ev ekranı açılır', async () => {
-    storeSession(server.addAccount(EMAIL, PASSWORD, 'ev-1'));
+    const id = server.addAccount(EMAIL, PASSWORD);
+    server.addHousehold([id]);
+    storeSession(id);
     const app = await openApp();
     await waitFor(() => expect(app.getPathname()).toBe('/home'));
   });
@@ -320,7 +322,7 @@ describe('açılış', () => {
 
   test('sunucu hatası E9 gösterir ve oturumu kapatmaz', async () => {
     storeSession(server.addAccount(EMAIL, PASSWORD));
-    server.failures.set('/household_members', { status: 500, body: { message: 'ham' } });
+    server.failures.set('/get_my_household', { status: 500, body: { message: 'ham' } });
     await openApp();
     await see(tr.error.unexpected);
     expect(storage.has('fifti-session')).toBe(true);

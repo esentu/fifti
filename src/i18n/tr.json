@@ -7,7 +7,8 @@
     "loading": "Yükleniyor",
     "back": "Geri",
     "retry": "Yeniden dene",
-    "signOut": "Çıkış yap"
+    "signOut": "Çıkış yap",
+    "goHome": "Evime git"
   },
   "field": {
     "email": {
@@ -30,6 +31,21 @@
       "hint": "Evdeki kişi seni bu adla görür. En fazla 20 karakter.",
       "required": "Adını yaz.",
       "tooLong": "Ad en fazla 20 karakter olabilir."
+    },
+    "homeName": {
+      "label": "Evin adı",
+      "hint": "En fazla 30 karakter.",
+      "required": "Evine bir ad ver.",
+      "tooLong": "Ev adı en fazla 30 karakter olabilir."
+    },
+    "homeType": {
+      "label": "Evde kim yaşıyor?",
+      "required": "Sana uyan seçeneği seç."
+    },
+    "code": {
+      "label": "Davet kodu",
+      "hint": "6 karakter. Büyük ya da küçük harf fark etmez.",
+      "length": "Kod 6 karakter olmalı."
     }
   },
   "signIn": {
@@ -48,13 +64,70 @@
   },
   "homeChoice": {
     "title": "Nasıl başlamak istersin?",
-    "subtitle": "İkinizden biri evi kurar, diğeri kodla katılır."
+    "subtitle": "İkinizden biri evi kurar, diğeri kodla katılır.",
+    "createTitle": "Ev kur",
+    "createBody": "Evi ilk sen açıyorsan. Paylaşman için bir davet kodu hazırlarız.",
+    "joinTitle": "Kodla katıl",
+    "joinBody": "Evi paylaştığın kişi sana kod gönderdiyse."
+  },
+  "homeCreate": {
+    "title": "Evini kur",
+    "submit": "Evi kur",
+    "submitting": "Ev kuruluyor"
+  },
+  "homeJoin": {
+    "title": "Eve katıl",
+    "subtitle": "Evi paylaştığın kişinin gönderdiği kodu yaz.",
+    "submit": "Eve katıl",
+    "submitting": "Eve katılıyorsun",
+    "createInstead": "Yeni ev kur"
+  },
+  "home": {
+    "type": {
+      "couple": "Çift",
+      "family": "Aile",
+      "housemates": "Ev arkadaşı"
+    },
+    "members": "Evdekiler",
+    "you": "sen",
+    "youLabel": "%{name}, sen",
+    "waiting": "İkinci kişi bekleniyor",
+    "complete": "İkiniz de buradasınız.",
+    "invite": {
+      "title": "Davet kodu",
+      "help": "Kodu evi paylaştığın kişiye gönder. Katılınca ekranı aşağı çekip yenile.",
+      "codeLabel": "Davet kodu: %{code}",
+      "validUntil": "Son geçerlilik: %{date}",
+      "share": "Kodu paylaş",
+      "shareMessage": "Fifti'de evimize katıl. Davet kodu: %{code}\nSon geçerlilik: %{date}",
+      "renew": "Kodu yenile",
+      "renewing": "Kod yenileniyor",
+      "renewHint": "Yenilersen eski kod artık çalışmaz.",
+      "renewed": "Yeni kodun hazır.",
+      "expired": "Süresi doldu",
+      "expiredHelp": "Yenilersen 7 gün geçerli yeni bir kod alırsın."
+    }
+  },
+  "homeDelete": {
+    "action": "Evi sil",
+    "confirmTitle": "Ev silinsin mi?",
+    "confirmBody": "%{home} ve davet kodu silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin.",
+    "cancel": "Vazgeç",
+    "confirm": "Evi sil",
+    "deleting": "Ev siliniyor",
+    "done": "Ev silindi."
   },
   "error": {
     "emailTaken": "Bu e-postayla bir hesap var. Giriş yapabilirsin.",
     "wrongCredentials": "E-posta ya da şifre yanlış.",
+    "codeInvalid": "Bu kod geçerli değil. Kodu kontrol edip yeniden dene.",
+    "codeExpired": "Bu kodun süresi dolmuş. Evdeki kişiden yeni kod iste.",
+    "homeFull": "Bu evde zaten iki kişi var.",
+    "alreadyInHome": "Zaten bir evdesin.",
     "tooManyAttempts": "Çok fazla deneme oldu. Biraz sonra yeniden dene.",
     "offline": "İnternet bağlantısı yok. Bağlanıp yeniden dene.",
-    "unexpected": "Bir sorun oluştu. Yeniden dene."
+    "unexpected": "Bir sorun oluştu. Yeniden dene.",
+    "renewHomeFull": "İkinci kişi eve katılmış. Yeni koda gerek kalmadı.",
+    "deleteHomeFull": "İkinci kişi eve katıldığı için ev silinmedi."
   }
 }

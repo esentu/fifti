@@ -1,34 +1,27 @@
 import { StyleSheet, View } from 'react-native';
 
-import { brand } from '@/theme';
+import { HalfCircle } from './half-circle';
 
-/** Süstür, ekran okuyucudan gizlenir. */
-export function Logo({ size }: { size: number }) {
+type LogoProps = {
+  size: number;
+  /** Ev rozetinde ikinci üye beklenirken sağ yarım boştur. */
+  waiting?: boolean;
+};
+
+/** Logo ve ev rozeti. Süstür, ekran okuyucudan gizlenir. */
+export function Logo({ size, waiting }: LogoProps) {
   const gap = size * 0.04;
-  const half = { width: (size - gap) / 2, height: size };
-  const round = size / 2;
+  const half = { size, width: (size - gap) / 2 };
 
   return (
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={[styles.row, { gap }]}>
-      <View
-        style={[half, styles.left, { borderTopLeftRadius: round, borderBottomLeftRadius: round }]}
-      />
-      <View
-        style={[
-          half,
-          styles.right,
-          { borderTopRightRadius: round, borderBottomRightRadius: round },
-        ]}
-      />
+      <HalfCircle side="left" {...half} />
+      <HalfCircle side="right" {...half} empty={waiting} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row' },
-  left: { backgroundColor: brand.coral },
-  right: { backgroundColor: brand.blue },
-});
+const styles = StyleSheet.create({ row: { flexDirection: 'row' } });

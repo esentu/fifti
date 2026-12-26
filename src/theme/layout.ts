@@ -21,6 +21,8 @@ export const size = {
   touchTarget: 44,
   /** Düğme ve metin alanının en küçük yüksekliği; yazı büyürse öğe de büyür */
   control: 52,
+  /** Davet kodunun yazıldığı alan */
+  codeField: 60,
   /** Tablet ve yatay ekranda içeriğin en büyük genişliği */
   contentMaxWidth: 480,
   outline: 1,

@@ -1,5 +1,21 @@
-import { createContext, use, useCallback, useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useRef,
+  type ComponentRef,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  ScrollView,
+  StyleSheet,
+  View,
+  type RefreshControlProps,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { size, spacing, useColors } from '@/theme';
@@ -15,9 +31,10 @@ type ScreenProps = {
   children: ReactNode;
   /** İçerik ekrandan kısaysa dikeyde ortalanır. */
   centered?: boolean;
+  refreshControl?: ReactElement<RefreshControlProps>;
 };
 
-export function Screen({ children, centered }: ScreenProps) {
+export function Screen({ children, centered, refreshControl }: ScreenProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -53,6 +70,7 @@ export function Screen({ children, centered }: ScreenProps) {
       style={[styles.fill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <ScrollView
         ref={scroll}
+        refreshControl={refreshControl}
         onScroll={(event) => {
           scrollY.current = event.nativeEvent.contentOffset.y;
         }}

@@ -1,8 +1,9 @@
-import { useLocales, type Locale } from 'expo-localization';
+import { useCalendars, useLocales, type Locale } from 'expo-localization';
 import { I18n } from 'i18n-js';
 import { useMemo } from 'react';
 
 import en from './en.json';
+import { formatDateTime } from './format-date';
 import tr from './tr.json';
 
 export type Language = 'tr' | 'en';
@@ -33,5 +34,7 @@ export function createTranslator(language: Language) {
 export function useTranslation() {
   const language = resolveLanguage(useLocales());
   const t = useMemo(() => createTranslator(language), [language]);
-  return { t, language };
+  const uses24HourClock = useCalendars()[0]?.uses24hourClock ?? true;
+  const formatDate = (isoDate: string) => formatDateTime(isoDate, language, uses24HourClock);
+  return { t, language, formatDate };
 }
