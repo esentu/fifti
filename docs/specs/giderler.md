@@ -48,7 +48,7 @@ Evin bir üyesi olarak yaptığımız harcamayı hızlıca yazmak istiyorum ki a
 
   Yazım geçerliyse anlaşılan tutar kaydetmeden önce ekranda yazar. Sınırlar (H15.3) ondan sonra denetlenir; `0` ve `0,00` sınır hatası verir.
 - **H15.5** Kategori sabit listeden seçilir: Market, Kira ve aidat, Faturalar, Yeme içme, Ev ihtiyaçları, Ulaşım, Çocuk, Eğlence, Diğer. Her kategoride isteğe bağlı kısa not yazılabilir.
-- **H15.6** Not en çok 50 karakterdir; kenar boşlukları atılır, yalnızca boşluktan oluşan not boş sayılır.
+- **H15.6** Not en çok 50 karakterdir; kenar boşlukları atılır, yalnızca boşluktan oluşan not boş sayılır. Not alanının yanında, notu evdeki herkesin ve eve sonradan katılanların da göreceğini söyleyen kısa bir bilgi her zaman görünür; metni #65'te yazılır.
 - **H15.7** Tarih en geç bugün, en eski 12 ay önceki ayın ilk günüdür. Örnek: 26 Aralık 2026'da en eski tarih 1 Aralık 2025'tir. İleri tarih seçilemez. Sunucu iki sınırı da denetler ve ayrı bir hata adıyla reddeder; hata tarih alanının altında görünür (ör. form açıkken yıl ya da ay değişti).
 - **H15.8** Ödeyen olarak diğer üye de seçilebilir. Tek üyeli evde kişinin kendisi ve "Ortak hesap" vardır.
 - **H15.9** Kaydedince giderin hangi güne yazıldığı söylenir ve o ay açılır; geçmiş aya yazılan gider kaybolmuş görünmez.
@@ -106,6 +106,7 @@ Evin bir üyesi olarak giderlerin iki telefonda da güncel olmasını ve ev değ
 - **H19.5** Ayrılan kişi evin giderlerini ve bütçesini artık okuyamaz. Bütçe evde kalır.
 - **H19.6** Ayrılan kişi yeni seçilemez. Yeni giderde ya da ödeyeni değiştirilen giderde seçilen kişi form açıkken ayrıldıysa E14 görünür, kişi yeniden seçer, öbür alanlar kalır. Ödeyene dokunulmadıysa E14 çıkmaz (H17.3).
 - **H19.7** Ev silinince giderler ve bütçe de geri alınamaz biçimde silinir. Ayrılma onayı giderlerin evde kaldığını, ev silme onayı giderlerin de silineceğini söyler.
+- **H19.8** Eve sonradan katılan ya da geri dönen kişi, evde olmadığı zamanın giderlerini, notlarını ve aylık toplamlarını da görür; evin güncel bütçesini de görür. İki telefonda liste ve toplam aynıdır.
 
 ### H20. Ev arkadaşı evleri
 Ev arkadaşımla yaşayan biri olarak bu sürümde ne yapabileceğimi bilmek istiyorum ki yanlış bir hesap beklemeyeyim.
@@ -137,9 +138,4 @@ Son yazım #65 içinde kesinleşir.
 - Ev adı ve tipini değiştirme (AS-9): ev tipi bu sürümde giderleri etkilemediği için bölüşmeyle birlikte ele alınır
 
 ## Açık sorular
-
-| No | Soru | Öneri | Ne zaman gerekir |
-| --- | --- | --- | --- |
-| AS-12 | Eve sonradan katılan kişi, katılmadan önceki giderleri de görsün mü? Eş için doğal; ama biri ayrılıp yerine başkası gelirse yeni kişi eski giderleri, notları ve bütçeyi okur. Ayrılıp geri dönen kişi de yokluğunda yazılanları görür. Dönen kişi için yanıt aynı mı? | Evet, ikisi de hepsini görsün. Liste evindir; yeni katılan eş geçmişi görmezse iki telefonda toplamlar farklı çıkar. Yeni kişi gelirse istenmeyen giderler önceden silinebilir. | #66 merge edilmeden. Bir kez görülen bilgi geri alınamaz. |
-
-Öbür ayrıntılar "CTO kararı" olarak `docs/decisions.md` dosyasındadır.
+Açık soru yok. AS-12 (sonradan katılan ya da geri dönen kişi önceki giderleri görsün mü?) 2026-12-26'da kurucu kararıyla "evet" olarak kapandı: H19.8. Bilinen riski ve öbür ayrıntılar `docs/decisions.md` dosyasındadır.
