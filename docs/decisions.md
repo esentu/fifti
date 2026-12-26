@@ -55,3 +55,5 @@
 | 2026-12-26 | Çıkış ve kod yenileme onay sormaz, ev silme sorar | Yeniden giriş yapılabilir ve yeni kod alınabilir; ev silme geri alınamaz (#4) |
 | 2026-12-26 | Davet mesajında ev adı yok | Katılmadan önce ev adının gösterilmemesi kararıyla uyumlu (#4) |
 | 2026-12-26 | Kod yenilenirken ya da ev silinirken ikinci kişi katılmışsa işlem yapılmaz, ekran iki üyeli hâle geçer | Dolu evde kod geçersizdir ve iki üyeli ev silinemez (#4) |
+| 2026-12-26 | CTO kararı: Supabase'e `@supabase/supabase-js` ile bağlanılır, oturum `expo-secure-store` ile saklanır | Resmî istemci; oturum anahtarları iOS Keychain ve Android Keystore ile şifreli durur, Expo Go'da çalışır, ücretsiz. `expo-sqlite` ve AsyncStorage şifrelemez (#7) |
+| 2026-12-26 | CTO kararı: Çıkışta oturum önce telefondan silinir, sunucuda iptal ayrıca denenir. Bağlantı yoksa ya da oturum belgesinin süresi dolmuşsa sunucudaki oturum iptal edilmeden kalabilir | Bağlantısız çıkış onaylı bir kural (V-9). Oturum anahtarı çıkışta telefondan silindiği için o telefondan yeniden kullanılamaz; iptali sonraya bırakmak anahtarı telefonda tutmayı gerektirirdi (#7) |

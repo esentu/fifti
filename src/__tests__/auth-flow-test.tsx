@@ -1,11 +1,12 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { useLocales } from 'expo-localization';
 import { router } from 'expo-router';
+import { deleteItemAsync } from 'expo-secure-store';
 import { renderRouter } from 'expo-router/testing-library';
 
 import en from '@/i18n/en.json';
 import tr from '@/i18n/tr.json';
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 import { fakeFetch, server, storage, storeSession } from '@/testing/fake-supabase';
 
 jest.mock('expo-localization', () => ({ useLocales: jest.fn() }));
@@ -14,7 +15,7 @@ jest.mock('expo-secure-store', () => {
   return {
     getItemAsync: async (key: string) => store.get(key) ?? null,
     setItemAsync: async (key: string, value: string) => void store.set(key, value),
-    deleteItemAsync: async (key: string) => void store.delete(key),
+    deleteItemAsync: jest.fn(async (key: string) => void store.delete(key)),
   };
 });
 
@@ -48,7 +49,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await cleanup();
-  await supabase.auth.stopAutoRefresh();
+  await getSupabase().auth.stopAutoRefresh();
   jest.useRealTimers();
   globalThis.fetch = originalFetch;
 });
@@ -373,5 +374,75 @@ describe('çıkış', () => {
     await wait(30_000);
     expect(storage.size).toBe(0);
     expect(app.getPathname()).toBe('/sign-in');
+  });
+
+  /** Bağlantı gelir, telefonu ikinci kişi alır; eski çıkış onun oturumuna dokunmamalı. */
+  async function expectSecondPersonStaysSignedIn(
+    app: Awaited<ReturnType<typeof openApp>>,
+    afterSignIn = () => {},
+  ) {
+    const secondId = server.addAccount('can@example.com', PASSWORD);
+    server.online = true;
+    await seeTitle(tr.signIn.title);
+    await signIn('can@example.com');
+    await waitFor(() => expect(app.getPathname()).toBe('/home-choice'));
+    afterSignIn();
+    await wait(40_000);
+
+    expect(app.getPathname()).toBe('/home-choice');
+    expect(JSON.parse(storage.get('fifti-session')!).user.id).toBe(secondId);
+    expect(server.revoked).not.toContain(secondId);
+  }
+
+  test('uygulama açıkken süresi dolan oturumdan bağlantısız çıkış sonraki kişiyi etkilemez', async () => {
+    const id = server.addAccount(EMAIL, PASSWORD);
+    storeSession(id);
+    const app = await openApp();
+    await seeTitle(tr.homeChoice.title);
+    storeSession(id, -60);
+    server.online = false;
+    await press(tr.common.signOut);
+    await wait(1_500);
+    await expectSecondPersonStaysSignedIn(app);
+  });
+
+  test('yavaş ağda süren çıkış sonraki kişiyi etkilemez, ilk oturum yine iptal edilir', async () => {
+    const id = server.addAccount(EMAIL, PASSWORD);
+    storeSession(id);
+    const app = await openApp();
+    await seeTitle(tr.homeChoice.title);
+    let release = () => {};
+    server.gate = new Promise((resolve) => (release = resolve));
+    await press(tr.common.signOut);
+    await wait(3_000);
+    expect(app.getPathname()).toBe('/sign-in');
+    // Yalnızca çıkış isteği bekler, sonrakiler hızlıdır.
+    server.gate = null;
+    await expectSecondPersonStaysSignedIn(app, release);
+    expect(server.revoked).toEqual([id]);
+  });
+
+  test('oturum telefondan silinemezse çıkılmış gibi gösterilmez', async () => {
+    storeSession(server.addAccount(EMAIL, PASSWORD));
+    await openApp();
+    await seeTitle(tr.homeChoice.title);
+    jest.mocked(deleteItemAsync).mockRejectedValueOnce(new Error('ham'));
+    await press(tr.common.signOut);
+    await see(tr.error.unexpected);
+    expect(storage.has('fifti-session')).toBe(true);
+    await press(tr.common.signOut);
+    await seeTitle(tr.signIn.title);
+    expect(storage.size).toBe(0);
+  });
+
+  test('art arda iki çıkış dokunuşu tek çıkıştır', async () => {
+    storeSession(server.addAccount(EMAIL, PASSWORD));
+    const app = await openApp();
+    await seeTitle(tr.homeChoice.title);
+    const signOutButton = button(tr.common.signOut);
+    await fireEvent.press(signOutButton);
+    await fireEvent.press(signOutButton).catch(() => {});
+    await expectSecondPersonStaysSignedIn(app);
+    expect(server.count('/logout')).toBe(1);
   });
 });

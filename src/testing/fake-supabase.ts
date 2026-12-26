@@ -11,6 +11,8 @@ export const server = {
   accounts: new Map<string, Account>(),
   requests: [] as { path: string; body: any }[],
   online: true,
+  /** Oturumu sunucuda iptal edilen kişiler */
+  revoked: [] as string[],
   /** Yolu bu metni içeren istekler verilen hatayı alır. */
   failures: new Map<string, Failure>(),
   /** Doluysa istekler bu söz tamamlanana kadar bekler. */
@@ -21,6 +23,7 @@ export const server = {
     this.accounts.clear();
     this.requests.length = 0;
     this.failures.clear();
+    this.revoked.length = 0;
     this.online = true;
     this.gate = null;
   },
@@ -91,7 +94,11 @@ export const fakeFetch = async (input: any, init: any = {}): Promise<Response> =
     if (server.accounts.has(body.email)) return authError(422, 'user_already_exists');
     return json(200, makeSession(server.addAccount(body.email, body.password)));
   }
-  if (path.includes('/logout')) return json(204, null);
+  if (path.includes('/logout')) {
+    const token = new Headers(init.headers).get('Authorization')!.replace('Bearer ', '');
+    server.revoked.push(JSON.parse(atob(token.split('.')[1])).sub);
+    return json(204, null);
+  }
   if (path.includes('/household_members')) {
     const id = url.searchParams.get('user_id')?.replace('eq.', '');
     const householdId = [...server.accounts.values()].find((a) => a.id === id)?.householdId;

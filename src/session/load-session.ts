@@ -1,6 +1,6 @@
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
-import { supabase } from '@/lib/supabase';
+import { getSupabase } from '@/lib/supabase';
 
 export type OpeningError = 'offline' | 'unexpected';
 
@@ -11,6 +11,7 @@ export type SessionResult =
 
 /** Telefondaki oturumu ve kişinin evini okur. Hata oturumu kapatmaz (E.3). */
 export async function loadSession(): Promise<SessionResult> {
+  const supabase = getSupabase();
   const { data, error } = await supabase.auth.getSession();
 
   if (error && isAuthRetryableFetchError(error)) {

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 
 import tr from '@/i18n/tr.json';
@@ -18,7 +18,7 @@ const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
 
 // Ayrı dosyada: supabase-js ilk kurulurken oturumu yeniler ve çıkış dahil her çağrıyı bekletir.
 // Bu yol istemci başına bir kez çalışır.
-test('H3.5: ilk açılışta süresi dolmuş oturumdan bağlantısız çıkılır, oturum geri gelmez', async () => {
+test('H3.5: ilk açılışta süresi dolmuş oturumdan bağlantısız çıkılır, sonraki kişinin oturumu kalır', async () => {
   jest.spyOn(console, 'warn').mockImplementation(() => {});
   globalThis.fetch = fakeFetch as typeof fetch;
   storeSession(server.addAccount('ada@example.com', 'sifre-1234'), -60);
@@ -33,8 +33,16 @@ test('H3.5: ilk açılışta süresi dolmuş oturumdan bağlantısız çıkılı
   expect(app.getPathname()).toBe('/sign-in');
   expect(storage.size).toBe(0);
 
+  // Bağlantı gelir ve telefonda başka biri girer; eski çıkış ve yenileme ona dokunmamalı.
+  const secondId = server.addAccount('can@example.com', 'sifre-1234');
   server.online = true;
-  await wait(30_000);
-  expect(storage.size).toBe(0);
-  expect(app.getPathname()).toBe('/sign-in');
+  await fireEvent.changeText(screen.getByLabelText(tr.field.email.label), 'can@example.com');
+  await fireEvent.changeText(screen.getByLabelText(tr.field.password.label), 'sifre-1234');
+  await fireEvent.press(screen.getByRole('button', { name: tr.signIn.submit }));
+  await waitFor(() => expect(app.getPathname()).toBe('/home-choice'));
+  await wait(40_000);
+
+  expect(app.getPathname()).toBe('/home-choice');
+  expect(JSON.parse(storage.get('fifti-session')!).user.id).toBe(secondId);
+  expect(server.revoked).toEqual([]);
 });
