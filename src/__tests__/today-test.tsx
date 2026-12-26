@@ -480,8 +480,8 @@ describe('tamamlama', () => {
   });
 
   test('H11.7: kayıt listede yoksa yenileme isteğin kimliğini korur', async () => {
-    await openToday([{ title: 'Ampul', repeat: 'as_needed' }]);
-    const old = server.addCompletion(server.tasks[0], [ADA, CAN]);
+    await openToday([{ title: 'Ampul', repeat: 'as_needed', assignee: ADA }]);
+    const old = server.addCompletion(server.tasks[0], [ADA]);
     await pull();
     server.failures.set('/complete_task', { status: 500, body: {} });
     await complete('Ampul');
@@ -496,6 +496,29 @@ describe('tamamlama', () => {
     const [first, second, ...rest] = bodies('complete_task');
     expect(second.p_request_id).toBe(first.p_request_id);
     expect(rest).toEqual([]);
+  });
+
+  test('kaydedilmemiş "Gerektiğinde" hatası da ertesi güne kalmaz', async () => {
+    await openToday([{ title: 'Ampul', repeat: 'as_needed' }]);
+    server.failures.set('/complete_task', { status: 500, body: {} });
+    await complete('Ampul');
+    await see(tr.error.unexpected);
+    server.today = '2026-12-27';
+    await pull();
+    gone(tr.error.unexpected);
+  });
+
+  test('işi bu arada diğer kişi yapıp geri aldıysa eski hata geri gelmez', async () => {
+    await openToday([{ title: 'Bulaşık' }]);
+    server.failures.set('/complete_task', { status: 500, body: {} });
+    await complete('Bulaşık');
+    await see(tr.error.unexpected);
+    const completion = await canCompletes(0);
+    gone(tr.error.unexpected);
+    completion.undone = true;
+    await pull();
+    expect(circle('Bulaşık')).not.toBeChecked();
+    gone(tr.error.unexpected);
   });
 
   test('kayıt canlı haberle yanıttan önce gelmişse hata hiç görünmez', async () => {
