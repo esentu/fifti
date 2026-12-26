@@ -77,15 +77,24 @@ export function useHomeState() {
   const running = useRef(false);
   // Yeni istek başlayınca eski yenilemenin geç yanıtı yok sayılır; yoksa eski kod geri gelirdi.
   const latestRefresh = useRef(0);
+  // Ev ekranları kapandıktan sonra gelen okuma sonucu, ev seçimindeki "Evden ayrıldın." bilgisini silerdi.
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
 
   const refresh = async (reason: RefreshReason, pending = uncertain) => {
+    if (!open.current) return;
     const run = ++latestRefresh.current;
     if (reason === 'pull') {
       setMessage(null);
       setPulling(true);
     }
     const result = await getMyHousehold();
-    if (run !== latestRefresh.current) return;
+    if (!open.current || run !== latestRefresh.current) return;
     setPulling(false);
 
     if (!result.ok) {
@@ -124,10 +133,10 @@ export function useHomeState() {
       // Bağlantı geldi: yenilemenin kendi hatası kalkar, öbür mesajlar okunana kadar durur.
       if (current?.retry) return null;
       // Kişi sayısı değişti: kapanan işlemin mesajı da gider.
-      const open: HomeMessage['place'][] = fresh.invite
+      const places: HomeMessage['place'][] = fresh.invite
         ? ['top', 'invite', 'delete']
         : ['top', 'leave'];
-      return current && open.includes(current.place) ? current : null;
+      return current && places.includes(current.place) ? current : null;
     });
   };
 
