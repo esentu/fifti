@@ -7,7 +7,8 @@ import { AppText } from './app-text';
 
 type ChoiceListProps<Value extends string> = {
   label: string;
-  options: { value: Value; label: string }[];
+  /** `language` verilirse ekran okuyucu etiketi o dilde okur. */
+  options: { value: Value; label: string; language?: string }[];
   value: Value | null;
   onChange: (value: Value) => void;
   error?: string;
@@ -50,6 +51,7 @@ export function ChoiceList<Value extends string>({
             ref={index === 0 ? firstRow : undefined}
             accessibilityRole="radio"
             accessibilityLabel={option.label}
+            accessibilityLanguage={option.language}
             accessibilityState={{ checked, disabled: !!disabled }}
             disabled={disabled}
             onPress={() => onChange(option.value)}
