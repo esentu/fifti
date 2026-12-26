@@ -1,6 +1,6 @@
 # Bugün
 
-Alt menünün ilk sekmesi ve ana ekran. Hikâyeler: H8.1, H11, H12. Kullanan işler: #25 (yalnızca boş hâl), #31 (ekleme düğmesi), #32 (liste).
+Alt menünün ilk sekmesi ve ana ekran. Hikâyeler: H8.1, H11, H12. Kullanan işler: #25, #31, #32.
 
 Ekran tek soruya cevap verir: bugün ne kaldı? Daireye bir dokunuş işi tamamlar; başka hiçbir şey seçmek gerekmez.
 
@@ -40,6 +40,10 @@ Her bölüm bir karttır (`Card`, başlığı bölüm adı); satırlar arasında
 
 **Satırlar parmağın altından kaymaz:** Tamamlanan iş, hangi telefondan tamamlanırsa tamamlansın, ekran açıkken kendi yerinde dolu daireyle kalır; "Geri al" da orada durur. `today.section.done` bölümüne, liste yeniden kurulunca geçer: sekme değişip dönülünce, uygulama öne gelince, aşağı çekilince ya da gün değişince. Böylece art arda dokunan kişi yanlışlıkla sıradaki işi tamamlamaz. Diğer telefonda eklenen görev kendi bölümünün sonuna gelir.
 
+- Sekme açılınca ve uygulama öne gelince eldeki liste hemen dizilir. Ardından sunucudan gelen değişiklikler yerinde gösterilir; yanıt beklenirken dokunan kişinin satırı kaymaz. Aşağı çekince gelen yeni liste dizilir.
+- Tamamlanan satır kısalmaz: geciken işin gün satırı kalkınca da yüksekliği korunur, "Geri al"ın yeri önceden ayrılır.
+- Telefonun yazısı çok büyükse (`LARGE_TEXT`) "Geri al" satırın altına iner.
+
 **"Gerektiğinde" görevi:** Tamamlanınca bölümünde kalır. Dolu daire 1 saniye görünür, bu sırada dokunulmaz (çift dokunuş iki kayıt açmaz); sonra yeniden boşalır. Bugünkü her tamamlama, satırın altında kendi satırında kimin yaptığı ve `task.undo` ile durur. Bunlar `today.section.done` içinde yinelenmez.
 
 **Diğer kişi önce tamamladıysa (H11.5):** Hata yok; satır tamamlanmış hâle geçer ve `task.done.other` yazar.
@@ -55,7 +59,7 @@ Her bölüm bir karttır (`Card`, başlığı bölüm adı); satırlar arasında
 - **Yükleniyor (ilk açılış):** Başlık görünür, altında dönen gösterge (`common.loading`). Boş durum bir an bile görünmez.
 - **Bağlantı yok, liste hiç alınmadı:** Mesaj kutusunda E8 ya da E9, düğmesi `common.retry`. Liste ve boş durum görünmez.
 - **Bağlantı yok, liste ekranda:** Liste kalır, üstte mesaj kutusu ve `common.retry`. Daireler açıktır; istek başarısızsa hata o satırda görünür. İşlem sonraya saklanmaz.
-- **Yenileme:** Aşağı çekme; mevcut liste ekranda kalır.
+- **Yenileme:** Aşağı çekme; mevcut liste ekranda kalır. Diğer telefondaki değişiklik kendiliğinden gelir (H12.5); canlı bağlantı yokken uygulama aynı çalışır, sekme açılınca ve uygulama öne gelince yenilenir.
 - **Gün değişti (H11.9):** Liste kendiliğinden yeni güne geçer, mesaj gösterilmez.
 - **Görev eklendikten sonra:** Mesaj kutusunda `task.added` ya da `task.addedAsNeeded`; ekrandan çıkınca kalkar.
 
@@ -71,14 +75,6 @@ Hepsi boş durum kartıdır (`ortak-bilesenler.md`).
 - İkinci ve üçüncü durumda kart bölümlerin üstündedir; "Gerektiğinde" ve tamamlananlar altında görünmeyi sürdürür.
 - Üçüncü durum son iş bitince görünür ve duyurulur. Kart girince satırlar aşağı kaydığı için "Geri al" yerinden oynamasın diye, ekran açıkken kart yerine `today.remaining` satırında `today.allDone.title` yazar; kart, liste yeniden kurulunca gelir.
 - "Hepsi bitti" kartında puan, kutlama ya da kişi karşılaştırması yoktur.
-
-### #25'teki hâl
-Görev verisi bağlanana kadar yalnızca başlık, davet kartı ve ilk boş durum kartı görünür. Ekleme düğmesi ve tarih yoktur: çalışmayan düğme konmaz, günü de sunucu belirler, telefondan alınmaz.
-
-**Yenileme:** Canlı eşitleme (#32) gelene kadar ev bilgisi "Bugün"de de aşağı çekince ve uygulama öne gelince yenilenir; "Ev" sekmesi hiç açılmamış olsa da çalışır. İkinci kişi katıldıysa davet kartı kalkar. Yenilenemezse ekran olduğu gibi kalır, başlığın altındaki mesaj kutusunda E8 ya da E9 ve `common.retry` görünür.
-
-### #31'deki hâl
-Bölümler ve tamamlama #32 ile gelir. O zamana kadar tarih, `task.add` ve ilk iki boş durum çalışır. Bekleyen iş varsa bölümlerin yerinde "Görevler" sekmesini açan bir `LinkCard` durur: başlığı `tab.tasks`, açıklaması `today.remaining`. "Gerektiğinde" görev eklenince `task.addedAsNeeded` yerine `task.savedAsNeeded` yazar, çünkü sözü edilen bölüm henüz yoktur.
 
 ## Hatalar
 

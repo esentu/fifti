@@ -6,6 +6,8 @@ import { AppText } from './app-text';
 
 type ButtonProps = {
   label: string;
+  /** Aynı yazılı düğmeler yan yanaysa ekran okuyucunun okuyacağı metin */
+  spokenLabel?: string;
   onPress: () => void;
   kind?: 'primary' | 'secondary' | 'text' | 'danger';
   /** Verilirse yazının yerinde gösterge döner, basış çalışmaz ve ekran okuyucu bu metni okur. */
@@ -20,7 +22,14 @@ const labelColors = {
   danger: 'danger',
 } as const satisfies Record<string, keyof ThemeColors>;
 
-export function Button({ label, onPress, kind = 'primary', busyLabel, disabled }: ButtonProps) {
+export function Button({
+  label,
+  spokenLabel = label,
+  onPress,
+  kind = 'primary',
+  busyLabel,
+  disabled,
+}: ButtonProps) {
   const colors = useColors();
   const busy = busyLabel !== undefined;
   const filled = kind === 'primary' || kind === 'secondary';
@@ -42,7 +51,7 @@ export function Button({ label, onPress, kind = 'primary', busyLabel, disabled }
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={busyLabel ?? label}
+      accessibilityLabel={busyLabel ?? spokenLabel}
       accessibilityState={{ busy, disabled: busy || !!disabled }}
       disabled={busy || disabled}
       onPress={() => {

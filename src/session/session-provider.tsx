@@ -17,6 +17,7 @@ import { endSession, getSupabase, onSessionLost } from '@/lib/supabase';
 import { normalizeName } from '@/lib/validation';
 
 import { loadSession } from './load-session';
+import { useLiveConnection } from './use-live-connection';
 
 /** Süresi dolan oturumu yenileme denemeleri bağlantı yokken yarım dakika sürebilir. */
 const SLOW_OPENING_MS = 8_000;
@@ -63,6 +64,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     error: null,
     retrying: false,
   });
+  useLiveConnection(state.status === 'signedIn');
   // Her yükleme ve çıkış yeni bir numara alır; eski numaralı geç yanıtlar yok sayılır.
   const latestRun = useRef(0);
 

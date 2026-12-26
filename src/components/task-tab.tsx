@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { useHome } from '@/hooks/use-home';
+import { useHomeTab } from '@/hooks/use-home';
 import { useTaskTab, type TaskNotice, type TaskPlace } from '@/hooks/use-tasks';
 import { useTranslation } from '@/i18n';
 import { useFormatDay } from '@/i18n/use-format-day';
@@ -23,6 +23,8 @@ type TaskTabProps = {
   title: string;
   /** Başlığın altında sunucunun verdiği gün yazar. */
   showsDate?: boolean;
+  /** Görev varken günün altında duran kısa bilgi */
+  summary?: ReactNode;
   /** Mesajın altında, liste gelmeden de görünen kart */
   card?: ReactNode;
   /** Evde hiç görev yokken */
@@ -36,6 +38,7 @@ export function TaskTab({
   place,
   title,
   showsDate,
+  summary,
   card,
   emptyBody,
   children,
@@ -44,7 +47,7 @@ export function TaskTab({
   const colors = useColors();
   const router = useRouter();
   const formatDay = useFormatDay();
-  const home = useHome();
+  const home = useHomeTab();
   const tasks = useTaskTab(place);
   const { list } = tasks;
 
@@ -70,6 +73,7 @@ export function TaskTab({
           {hasTasks && <Button kind="text" label={t('task.add')} onPress={addTask} />}
         </View>
         {showsDate && list && <AppText color="textMuted">{formatDay(list.today)}</AppText>}
+        {hasTasks && summary}
       </View>
       {tasks.notice?.place === place && list ? (
         <NoticeBox notice={tasks.notice} today={list.today} />
@@ -97,18 +101,19 @@ export function TaskTab({
   );
 }
 
-/** Formun sonucu. "Gerektiğinde" görevin günü olmadığı için yalnızca kaydedildiği söylenir. */
+/** Formun ya da tamamlamanın sonucu */
 function NoticeBox({ notice, today }: { notice: TaskNotice; today: LocalDate }) {
   const { t } = useTranslation();
   const formatDay = useFormatDay();
   if (notice.kind === 'taskDeleted') return <MessageBox message={t('error.taskDeleted')} />;
+  if (notice.kind === 'memberLeft') return <MessageBox message={t('error.memberLeft')} />;
   if (notice.kind === 'deleted') return <MessageBox tone="info" message={t('taskDelete.done')} />;
 
+  const added = notice.kind === 'added';
   const day = upcomingDay(notice.task);
-  // #32: "Gerektiğinde" bölümü gelince eklemede `task.addedAsNeeded` yazar; şimdi o bölüm yok.
   const message = day
-    ? t(notice.kind === 'added' ? 'task.added' : 'task.saved', { date: formatDay(day, today) })
-    : t('task.savedAsNeeded');
+    ? t(added ? 'task.added' : 'task.saved', { date: formatDay(day, today) })
+    : t(added ? 'task.addedAsNeeded' : 'task.savedAsNeeded');
   return <MessageBox tone="info" message={message} />;
 }
 

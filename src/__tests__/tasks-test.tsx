@@ -2,11 +2,12 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { useLocales } from 'expo-localization';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { Alert, AppState } from 'react-native';
+import { AccessibilityInfo, Alert, AppState } from 'react-native';
 
 import en from '@/i18n/en.json';
 import tr from '@/i18n/tr.json';
 import { getSupabase } from '@/lib/supabase';
+import { live } from '@/testing/fake-socket';
 import { fakeFetch, server, storeSession } from '@/testing/fake-supabase';
 
 jest.mock('expo-localization', () => ({
@@ -91,6 +92,8 @@ beforeEach(() => {
 afterEach(async () => {
   await cleanup();
   await getSupabase().auth.stopAutoRefresh();
+  // Canlı bağlantı kapanır; sonraki testin bağlantısı onu beklemez.
+  await jest.advanceTimersByTimeAsync(1_000);
   jest.useRealTimers();
   globalThis.fetch = originalFetch;
 });
@@ -239,13 +242,13 @@ describe('ekleme', () => {
     expect(server.tasks[0].assignee).toBe(can);
   });
 
-  test('"Gerektiğinde": gün sorulmaz, olmayan bir bölüm söylenmez', async () => {
+  test('"Gerektiğinde": gün sorulmaz, nerede bulunacağı söylenir', async () => {
     await openAdd();
     await typeTitle('Ampul');
     await choose(tr.task.repeat.asNeeded);
     gone(tr.field.weekday.label);
     await press(tr.taskForm.add);
-    await see(tr.task.savedAsNeeded);
+    await see(tr.task.addedAsNeeded);
     expect(rows()).toEqual([`Ampul, ${tr.task.repeat.asNeeded}, ${tr.task.assignee.together}`]);
   });
 
@@ -332,6 +335,35 @@ describe('ekleme', () => {
     await press(tr.taskForm.add);
     await see(fill(tr.task.added, { date: tr.date.today }));
   });
+});
+
+test('ön seçim telefonun değil sunucunun gününden gelir', async () => {
+  // Perşembe; ayın biri
+  server.today = '2099-01-01';
+  await openAdd();
+  expect(radio(tr.weekday.long.thu)).toBeChecked();
+  await choose(tr.task.repeat.monthly);
+  expect(radio(fill(tr.field.monthDay.dayLabel, { day: '1' }))).toBeChecked();
+});
+
+test('E14: eşin ayrıldığı form açıkken öğrenilirse nedeni hemen yazar', async () => {
+  const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions');
+  const { home, can } = await openAdd();
+  await typeTitle('Çöp');
+  await choose('Can');
+  say.mockClear();
+  home.members.pop();
+  live.announce(['user-1'], 'household_changed');
+  await see(tr.error.memberLeft);
+  expect(say.mock.calls.map(([message]) => message)).toEqual([tr.error.memberLeft]);
+  expect(screen.queryByRole('radio', { name: 'Can' })).toBeNull();
+  await press(tr.taskForm.add);
+  expect(server.count('create_task')).toBe(0);
+  await choose(tr.task.assignee.me);
+  gone(tr.error.memberLeft);
+  await press(tr.taskForm.add);
+  await see(fill(tr.task.added, { date: tr.date.today }));
+  expect(server.tasks[0].assignee).not.toBe(can);
 });
 
 describe('çıkış', () => {
@@ -436,6 +468,39 @@ describe('liste', () => {
     gone('Eski iş');
   });
 
+  test('yeni evin listesi beklenirken eski liste görünmez', async () => {
+    const { home, ada } = await openTasks({ tasks: [{ title: 'Eski iş' }] });
+    home.members.shift();
+    server.addTask(server.addHousehold([ada], { name: 'Yeni ev' }).id, { title: 'Yeni iş' });
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    globalThis.fetch = (async (input: string, init: RequestInit) => {
+      if (String(input).includes('get_tasks')) await held;
+      return fakeFetch(input, init);
+    }) as typeof fetch;
+    await returnToApp();
+    await wait(1_000);
+    gone('Eski iş');
+    gone('Yeni iş');
+    expect(screen.getByLabelText(tr.common.loading)).toBeTruthy();
+    await act(async () => release());
+    await see('Yeni iş');
+  });
+
+  test('sekme açılınca liste yenilenir, ev bilgisi bir kez istenir', async () => {
+    const { home } = await openTasks({ tasks: [{ title: 'İlk' }] });
+    await wait(1_000);
+    live.drop();
+    server.addTask(home.id, { title: 'İkinci' });
+    for (const name of [tr.tab.today, tr.tab.tasks, tr.tab.home]) {
+      const before = server.count('get_my_household');
+      await pressTab(name);
+      await wait(50);
+      expect(server.count('get_my_household')).toBe(before + 1);
+      if (name !== tr.tab.home) expect(screen.getByText('İkinci')).toBeTruthy();
+    }
+  });
+
   test('ev değişince eski evin açık formu kapanır', async () => {
     const { app, home, ada } = await openEdit({ title: 'Eski iş' });
     home.members.shift();
@@ -489,13 +554,6 @@ describe('"Bugün" görev varken "görev yok" demez', () => {
     }
     gone(tr.today.empty.title);
   });
-
-  test('kart "Görevler"i açar', async () => {
-    const { app } = await openTasks({ tasks: [{}] });
-    await pressTab(tr.tab.today);
-    await press(tr.tab.tasks);
-    expect(app.getPathname()).toBe('/tasks');
-  });
 });
 
 describe('düzenleme', () => {
@@ -529,6 +587,16 @@ describe('düzenleme', () => {
       p_month_day: null,
       p_assignee_member_id: null,
     });
+  });
+
+  test('H10.3: ayın günü değişince de not görünür', async () => {
+    await openEdit({ repeat: 'monthly', month_day: 5 });
+    const day = (value: number) => fill(tr.field.monthDay.dayLabel, { day: String(value) });
+    gone(tr.taskForm.ruleChange);
+    await choose(day(6));
+    expect(screen.getByText(tr.taskForm.ruleChange)).toBeTruthy();
+    await choose(day(5));
+    gone(tr.taskForm.ruleChange);
   });
 
   test('H10.6, E12: görev silinmişse form kapanır, görev yeniden oluşmaz', async () => {
@@ -565,6 +633,19 @@ describe('silme', () => {
     gone('Eski iş');
   });
 
+  test('soru açıkken ev değişirse onay eski evin görevini silmez', async () => {
+    const { app, home, ada, task } = await openEdit({ title: 'Eski iş' });
+    await press(tr.taskDelete.action);
+    home.members.shift();
+    server.addHousehold([ada], { name: 'Yeni ev' });
+    await returnToApp();
+    await waitFor(() => expect(app.getPathname()).toBe('/today'));
+    await answerAlert(tr.taskDelete.action);
+    await wait(50);
+    expect(server.count('delete_task')).toBe(0);
+    expect(task.deleted).toBe(false);
+  });
+
   test('zaten silinmiş görevde sonuç aynı', async () => {
     const { task } = await openEdit();
     task.deleted = true;
@@ -584,6 +665,79 @@ describe('silme', () => {
     await press(tr.taskDelete.action);
     await answerAlert(tr.taskDelete.action);
     await see(tr.taskDelete.done);
+  });
+});
+
+describe('son tamamlama', () => {
+  const undoLabel = fill(tr.task.undoLabel, { task: 'Çamaşır' });
+  /** `completions`: eskiden yeniye */
+  async function openCompleted(
+    ...completions: [people: string[], values?: Parameters<typeof server.addCompletion>[2]][]
+  ) {
+    const opened = await openTasks({ tasks: [{ repeat: 'daily' }] });
+    const [task] = server.tasks;
+    const items = completions.map((item) => server.addCompletion(task, ...item));
+    await returnToApp();
+    await wait(50);
+    await fireEvent.press(screen.getByHintText(tr.task.edit));
+    await seeTitle(tr.taskForm.editTitle);
+    await wait(50);
+    return { ...opened, task, items };
+  }
+
+  test('hiç tamamlanmadıysa yazar; yeni görevde kart yok', async () => {
+    await openCompleted();
+    expect(screen.getByText(tr.taskForm.last.none)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: undoLabel })).toBeNull();
+    await press(tr.common.cancel);
+    await press(tr.task.add);
+    await seeTitle(tr.taskForm.addTitle);
+    gone(tr.taskForm.last.title);
+  });
+
+  test('H12.1: geri alınır, önceki kayıt görünür, yazılanlar kalır', async () => {
+    // Saat telefonun değil evin diliminde yazılır.
+    server.timezone = 'America/New_York';
+    const { items } = await openCompleted(
+      [['user-2'], { on: '2026-12-25', dueOn: '2026-12-25', completedAt: '2026-12-25T22:30:00Z' }],
+      [['user-1', 'user-2']],
+    );
+    expect(screen.getByText(tr.task.done.together)).toBeTruthy();
+    expect(screen.getByText('26 Aralık Cumartesi 05:30')).toBeTruthy();
+    await typeTitle('Yeni ad');
+    await press(undoLabel);
+    await see(tr.task.undone);
+    expect(items.map(({ undone }) => undone)).toEqual([false, true]);
+    expect(screen.getByText(fill(tr.task.done.other, { name: 'Can' }))).toBeTruthy();
+    expect(screen.getByText('25 Aralık Cuma 17:30')).toBeTruthy();
+    expect(screen.getByLabelText(tr.field.taskTitle.label).props.value).toBe('Yeni ad');
+  });
+
+  test('24 saat geçtiyse düğme kapalıdır, nedeni yazar', async () => {
+    await openCompleted([['user-1'], { expired: true }]);
+    expect(button(undoLabel)).toBeDisabled();
+    expect(screen.getByText(tr.taskForm.last.expired)).toBeTruthy();
+  });
+
+  test('E13: süre bu arada dolduysa hata yazar, düğme kapanır', async () => {
+    const { items } = await openCompleted([['user-1']]);
+    items[0].expired = true;
+    await press(undoLabel);
+    await see(tr.error.undoExpired);
+    expect(button(undoLabel)).toBeDisabled();
+    gone(tr.taskForm.last.expired);
+  });
+
+  test('E8: hata kartta, yeniden basınca geri alınır', async () => {
+    const { items } = await openCompleted([['user-1']]);
+    server.online = false;
+    await press(undoLabel);
+    await see(tr.error.offline);
+    server.online = true;
+    await press(undoLabel);
+    await see(tr.task.undone);
+    expect(items[0].undone).toBe(true);
+    expect(screen.getByText(tr.taskForm.last.none)).toBeTruthy();
   });
 });
 

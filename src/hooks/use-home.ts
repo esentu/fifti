@@ -31,13 +31,18 @@ type Home = ReturnType<typeof useHomeState>;
 export const HomeContext = createContext<Home | null>(null);
 
 /**
- * "Bugün", "Görevler", "Ev" ve görev formu aynı istekleri ve mesajları paylaşır; ayrı ayrı okusalardı geç gelen bir yanıt
- * yenilenen kodun yerine eskisini getirebilirdi. Ekran açılınca ev bilgisi yenilenir;
- * açılıştan hemen sonra yenilenmez, çünkü bilgi yeni okunmuştur.
+ * "Bugün", "Görevler", "Ev" ve görev formu aynı istekleri ve mesajları paylaşır; ayrı ayrı okusalardı
+ * geç gelen bir yanıt yenilenen kodun yerine eskisini getirebilirdi.
  */
 export function useHome(): Home {
   const home = use(HomeContext);
   if (!home) throw new Error('useHome, evi olan kişinin ekranlarında kullanılmalı.');
+  return home;
+}
+
+/** Sekmenin kendisi kullanır, ekranda bir kez: sekme açılınca ev bilgisi yenilenir. */
+export function useHomeTab(): Home {
+  const home = useHome();
   const { refreshQuietly } = home;
   useFocusEffect(useCallback(() => refreshQuietly.current(), [refreshQuietly]));
   return home;

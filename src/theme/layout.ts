@@ -7,6 +7,9 @@ export const spacing = {
   xxl: 48,
 } as const;
 
+/** Telefonun yazısı bundan büyükse yan yana duran parçalar alt alta iner. */
+export const LARGE_TEXT = 1.3;
+
 export const radius = {
   /** Metin alanı ve bilgi kutusu */
   md: 12,

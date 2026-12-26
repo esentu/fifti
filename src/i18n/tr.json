@@ -150,6 +150,17 @@
     "nothing": {
       "title": "Bugün yapılacak iş yok",
       "next": "Sıradaki: %{task}, %{date}"
+    },
+    "section": {
+      "overdue": "Gecikenler",
+      "due": "Bugünün işleri",
+      "asNeeded": "Gerektiğinde",
+      "done": "Bugün tamamlananlar"
+    },
+    "dueOn": "Günü: %{date}",
+    "allDone": {
+      "title": "Bugünlük hepsi bitti",
+      "body": "Elinize sağlık."
     }
   },
   "tasks": {
@@ -183,7 +194,23 @@
     },
     "added": "Eklendi. İlk gün: %{date}.",
     "saved": "Kaydedildi. Sıradaki gün: %{date}.",
-    "savedAsNeeded": "Kaydedildi."
+    "savedAsNeeded": "Kaydedildi.",
+    "choose": {
+      "me": "Ben yaptım",
+      "together": "Birlikte yaptık",
+      "togetherLater": "İkinci kişi katılınca kullanabilirsin."
+    },
+    "done": {
+      "me": "Sen yaptın",
+      "other": "%{name} yaptı",
+      "together": "Birlikte yapıldı"
+    },
+    "formerMember": "Evden ayrılan kişi",
+    "undo": "Geri al",
+    "undone": "Geri alındı.",
+    "completeLabel": "Tamamla: %{task}",
+    "undoLabel": "Geri al: %{task}",
+    "addedAsNeeded": "Eklendi. Bugün ekranında, \"Gerektiğinde\" bölümünde."
   },
   "taskForm": {
     "addTitle": "Yeni görev",
@@ -192,7 +219,12 @@
     "adding": "Görev ekleniyor",
     "save": "Kaydet",
     "saving": "Kaydediliyor",
-    "ruleChange": "Yeni gün düzeni bugünden başlar."
+    "ruleChange": "Yeni gün düzeni bugünden başlar.",
+    "last": {
+      "title": "Son tamamlama",
+      "none": "Henüz tamamlanmadı.",
+      "expired": "24 saatten uzun oldu, artık geri alınamaz."
+    }
   },
   "taskDelete": {
     "action": "Görevi sil",
@@ -214,7 +246,7 @@
     "complete": "İkiniz de buradasınız.",
     "invite": {
       "title": "Davet kodu",
-      "help": "Kodu evi paylaştığın kişiye gönder. Katılınca ekranı aşağı çekip yenile.",
+      "help": "Kodu evi paylaştığın kişiye gönder. Katılınca burada görünür.",
       "codeLabel": "Davet kodu: %{code}",
       "validUntil": "Son geçerlilik: %{date}",
       "share": "Kodu paylaş",
@@ -230,7 +262,7 @@
   "homeDelete": {
     "action": "Evi sil",
     "confirmTitle": "Ev silinsin mi?",
-    "confirmBody": "%{home} ve davet kodu silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin.",
+    "confirmBody": "%{home}, davet kodu ve bütün görevler silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin.",
     "cancel": "Vazgeç",
     "confirm": "Evi sil",
     "deleting": "Ev siliniyor",
@@ -264,6 +296,7 @@
     "renewHomeFull": "İkinci kişi eve katılmış. Yeni koda gerek kalmadı.",
     "deleteHomeFull": "İkinci kişi eve katıldığı için ev silinmedi.",
     "taskDeleted": "Bu görev silinmiş.",
-    "memberLeft": "Diğer kişi evden ayrılmış. Seçimini kontrol et."
+    "memberLeft": "Diğer kişi evden ayrılmış. Seçimini kontrol et.",
+    "undoExpired": "Bu iş tamamlanalı 24 saatten uzun oldu, artık geri alınamaz."
   }
 }
