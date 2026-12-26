@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { AppState } from 'react-native';
 
 import { getMyHousehold } from '@/lib/household';
 import { onLiveChange } from '@/lib/live-updates';
@@ -34,16 +35,26 @@ export function useJoinedHome() {
 
   useEffect(() => {
     let open = true;
+    let inBackground = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const start = async (retryAfter = RETRY_MS) => {
       clearTimeout(timer);
-      if ((await checkHome.current()) || !open) return;
+      if ((await checkHome.current()) || !open || inBackground) return;
       timer = setTimeout(() => void start(Math.min(retryAfter * 2, MAX_RETRY_MS)), retryAfter);
     };
     const unsubscribe = onLiveChange((change) => {
       if (change === 'all') void start();
     });
+    // Arka planda denenmez; öne gelince canlı bağlantı yeniden kurulur ve ev yine okunur.
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'background') {
+        inBackground = true;
+        clearTimeout(timer);
+      }
+      if (state === 'active') inBackground = false;
+    });
     return () => {
+      appState.remove();
       open = false;
       clearTimeout(timer);
       unsubscribe();

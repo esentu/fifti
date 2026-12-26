@@ -396,6 +396,69 @@ test.each(['beklerken', 'okuma sürerken'])(
   },
 );
 
+test('yeniden deneme aralığı 60 saniyeyi geçmez', async () => {
+  await renderRouter('./app');
+  await seeTitle(tr.homeChoice.title);
+  await wait(1_000);
+  server.failures.set('/get_my_household', { status: 503, body: { message: 'ham' } });
+  const before = server.count('get_my_household');
+  live.announce([ADA], 'household_changed');
+  // 5 + 10 + 20 + 40 saniye: ilk okuma ve dört deneme
+  await wait(76_000);
+  expect(server.count('get_my_household')).toBe(before + 5);
+  for (let tries = 6; tries <= 8; tries++) {
+    await wait(60_000);
+    expect(server.count('get_my_household')).toBe(before + tries);
+  }
+});
+
+test.each(['beklerken', 'okuma sürerken'])(
+  'arka planda yeniden denenmez, öne gelince ev okunur (%s)',
+  async (moment) => {
+    await renderRouter('./app');
+    await seeTitle(tr.homeChoice.title);
+    await wait(1_000);
+    server.addHousehold([CAN, ADA]);
+    server.failures.set('/get_my_household', { status: 503, body: { message: 'ham' } });
+    const release = moment === 'okuma sürerken' ? holdReply('get_my_household') : null;
+    live.announce([ADA], 'household_changed');
+    await wait(1_000);
+    await appState('background');
+    await release?.();
+    const before = server.count('get_my_household');
+    await wait(120_000);
+    expect(server.count('get_my_household')).toBe(before);
+    // Öne gelince yapılan okuma da başarısız olursa deneme sürer.
+    await appState('active');
+    await wait(1_000);
+    expect(server.count('get_my_household')).toBeGreaterThan(before);
+    server.failures.clear();
+    await wait(6_000);
+    await seeTitle(tr.tab.today);
+  },
+);
+
+test.each([
+  ['kart', tr.homeChoice.createTitle, tr.homeCreate.title],
+  ['ayarlar', tr.settings.title, tr.settings.title],
+])('"Evden ayrıldın." kapanırken süren okumanın getirdiği ev açılır (%s)', async (_n, button, title) => {
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const home = await openHome();
+  await pressTab(tr.tab.home);
+  await press(tr.homeLeave.action);
+  await answerAlert();
+  await see(tr.homeLeave.done);
+  await wait(1_000);
+  home.members.push(ADA);
+  const release = holdReply('get_my_household');
+  live.announce([ADA], 'household_changed');
+  await wait(1_000);
+  await press(button);
+  await seeTitle(title);
+  await release();
+  await seeTitle(tr.tab.today);
+});
+
 test('bağlantı kopukken katılınan ev, bağlantı gelince açılır', async () => {
   await renderRouter('./app');
   await seeTitle(tr.homeChoice.title);

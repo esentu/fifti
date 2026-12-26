@@ -55,6 +55,8 @@ type Session = {
    * - İstek sürerken ad kaydedildiyse yalnızca yeni ad korunur, üyelik gibi değişiklikler kalır.
    */
   startHomeRequest: (run: number) => ShowHome;
+  /** Ev seçimindeki bilgiyi kapatır. Ev isteği değildir; süren okumanın sonucunu geçersiz kılmaz. */
+  clearHomeExit: () => void;
 };
 
 export type ShowHome = (household: Household | null, homeExit?: HomeExit) => void;
@@ -189,6 +191,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             run,
           });
         };
+      },
+
+      clearHomeExit() {
+        setState((current) =>
+          current.status === 'signedIn' ? { ...current, homeExit: null } : current,
+        );
       },
 
       renameMe(run, name) {
