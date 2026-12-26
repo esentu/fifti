@@ -1,39 +1,51 @@
 import { useEffect, useRef } from 'react';
 
+import { getMyHousehold } from '@/lib/household';
 import { onLiveChange } from '@/lib/live-updates';
 import { useHousehold } from '@/session/use-household';
+
+/** Okunamayan ev bu kadar sonra yeniden istenir; başarısız oldukça bekleme katlanır. */
+const RETRY_MS = 5_000;
+const MAX_RETRY_MS = 60_000;
 
 /**
  * Kişi başka telefonundan bir eve katıldıysa o evi açar. Evi olmayan kişinin düzeninde bir kez
  * kurulur; evi olanın bilgisini use-home.ts yeniler.
  */
 export function useJoinedHome() {
-  const { show, readHousehold } = useHousehold();
+  const { startHomeRequest } = useHousehold();
   const latestCheck = useRef(0);
-  // Ekranlar kapandıktan sonra gelen okuma, bu arada ayrılınan evi geri getirirdi.
-  const open = useRef(false);
 
   const check = async () => {
     const run = ++latestCheck.current;
-    const result = await readHousehold();
-    if (!open.current || run !== latestCheck.current) return;
+    const show = startHomeRequest();
+    const result = await getMyHousehold();
+    if (run !== latestCheck.current) return true;
     // Ev yoksa bir şey değişmez; "Evden ayrıldın." bilgisi de durur.
     if (result.ok && result.household) show(result.household);
+    return result.ok;
   };
 
   // Dinleyici bir kez kurulur ama hep son çizimdeki işlevi çağırır.
-  const checkHome = useRef(() => {});
+  const checkHome = useRef(async () => true);
   useEffect(() => {
-    checkHome.current = () => void check();
+    checkHome.current = check;
   });
 
   useEffect(() => {
-    open.current = true;
+    let open = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const start = async (retryAfter = RETRY_MS) => {
+      clearTimeout(timer);
+      if ((await checkHome.current()) || !open) return;
+      timer = setTimeout(() => void start(Math.min(retryAfter * 2, MAX_RETRY_MS)), retryAfter);
+    };
     const unsubscribe = onLiveChange((change) => {
-      if (change === 'all') checkHome.current();
+      if (change === 'all') void start();
     });
     return () => {
-      open.current = false;
+      open = false;
+      clearTimeout(timer);
       unsubscribe();
     };
   }, []);

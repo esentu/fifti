@@ -17,11 +17,11 @@ import { spacing } from '@/theme';
 export default function HomeChoiceScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { homeExit, show, signOut } = useHousehold();
+  const { homeExit, startHomeRequest, signOut } = useHousehold();
 
   const open = (path: '/home-create' | '/home-join' | '/no-home-settings') => {
     // Geri dönünce "Ev silindi" ya da "Evden ayrıldın" yeniden görünmez.
-    if (homeExit) show(null);
+    if (homeExit) startHomeRequest()(null);
     router.navigate(path);
   };
 
