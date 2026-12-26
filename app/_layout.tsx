@@ -34,7 +34,7 @@ function RootStack() {
         <Stack.Screen name="(no-home)" />
       </Stack.Protected>
       <Stack.Protected guard={state.status === 'signedIn' && state.household !== null}>
-        <Stack.Screen name="home" />
+        <Stack.Screen name="(tabs)" />
       </Stack.Protected>
     </Stack>
   );

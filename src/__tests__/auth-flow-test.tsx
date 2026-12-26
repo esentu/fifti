@@ -199,15 +199,16 @@ describe('kayıt', () => {
 });
 
 describe('giriş', () => {
-  test('H2.1, H3.3: evi olmayan ev seçimine, evi olan ev ekranına gider', async () => {
+  test('H2.1, H3.3: evi olmayan ev seçimine, evi olan "Bugün"e gider', async () => {
     server.addHousehold([server.addAccount(EMAIL, PASSWORD)]);
     server.addAccount('can@example.com', PASSWORD);
     const app = await openApp();
     await seeTitle(tr.signIn.title);
     await signIn();
-    await waitFor(() => expect(app.getPathname()).toBe('/home'));
+    await waitFor(() => expect(app.getPathname()).toBe('/today'));
     expect(router.canGoBack()).toBe(false);
 
+    await fireEvent.press(screen.getByRole('tab', { name: tr.tab.home }));
     await press(tr.common.signOut);
     await seeTitle(tr.signIn.title);
     // Önceki hesabın e-postası da görünmez.
@@ -291,12 +292,12 @@ describe('açılış', () => {
     expect(screen.queryByText(tr.homeChoice.title)).toBeNull();
   });
 
-  test('H2.4: kayıtlı oturumla ev ekranı açılır', async () => {
+  test('H2.4, H8.1: kayıtlı oturumla "Bugün" açılır', async () => {
     const id = server.addAccount(EMAIL, PASSWORD);
     server.addHousehold([id]);
     storeSession(id);
     const app = await openApp();
-    await waitFor(() => expect(app.getPathname()).toBe('/home'));
+    await waitFor(() => expect(app.getPathname()).toBe('/today'));
   });
 
   test('E.3: bağlantı yokken oturum kapanmaz, yeniden deneyince devam eder', async () => {

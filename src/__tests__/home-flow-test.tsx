@@ -33,6 +33,7 @@ const type = (label: string, text: string) =>
   fireEvent.changeText(screen.getByLabelText(label), text);
 const see = (text: string) => waitFor(() => expect(screen.getByText(text)).toBeTruthy());
 const gone = (text: string) => expect(screen.queryByText(text)).toBeNull();
+const tab = (name: string) => screen.getByRole('tab', { name });
 const seeTitle = (name: string) =>
   waitFor(() => expect(screen.getByRole('header', { name })).toBeTruthy());
 const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
@@ -77,6 +78,14 @@ afterEach(async () => {
   globalThis.fetch = originalFetch;
 });
 
+/** "Bugün" açılmışken "Ev" sekmesine geçer ve sekme açılınca yapılan yenilemenin bitmesini bekler. */
+async function openHomeTab(name: string, texts = tr) {
+  await seeTitle(texts.tab.today);
+  await fireEvent.press(tab(texts.tab.home));
+  await seeTitle(name);
+  await wait(50);
+}
+
 /** Ada oturumu açık başlar; Can ikinci kişidir. */
 function people() {
   const ada = server.addAccount('ada@example.com', 'sifre-1234', 'Ada');
@@ -85,11 +94,11 @@ function people() {
   return { ada, can };
 }
 
-async function openHome(values = {}) {
+async function openHome(values = {}, texts = tr) {
   const { ada, can } = people();
   const home = server.addHousehold([ada], values);
   const app = await renderRouter('./app');
-  await seeTitle(home.name);
+  await openHomeTab(home.name, texts);
   return { app, home, ada, can };
 }
 
@@ -178,7 +187,7 @@ describe.each([
   });
 
   test('tek üyeli ev, paylaşma ve silme onayı', async () => {
-    const { home } = await openHome({ type: 'roommates' });
+    const { home } = await openHome({ type: 'roommates' }, texts);
     expect(screen.getByText(texts.home.type.housemates)).toBeTruthy();
     expect(screen.getByLabelText(texts.home.youLabel.replace('%{name}', 'Ada'))).toBeTruthy();
     expect(screen.getByLabelText(texts.home.waiting)).toBeTruthy();
@@ -211,8 +220,8 @@ describe('ev kurma', () => {
     const app = await openCreate();
     await fillCreate(' g\u0306Ev\u200b ');
     await press(tr.homeCreate.submit);
-    await seeTitle('ğEv');
-    expect(app.getPathname()).toBe('/home');
+    await seeTitle(tr.tab.today);
+    expect(app.getPathname()).toBe('/today');
     expect(router.canGoBack()).toBe(false);
     expect(server.households).toHaveLength(1);
     expect(server.households[0]).toMatchObject({ name: 'ğEv', type: 'roommates' });
@@ -239,7 +248,7 @@ describe('ev kurma', () => {
     await see(tr.error.offline);
     server.lostReplies.clear();
     await press(tr.homeCreate.submit);
-    await seeTitle('Bizim ev');
+    await openHomeTab('Bizim ev');
     expect(server.households).toHaveLength(1);
     const ids = server.requests
       .filter(({ path }) => path.includes('create_household'))
@@ -257,7 +266,7 @@ describe('ev kurma', () => {
     await press(tr.homeCreate.submit);
     await see(tr.error.alreadyInHome);
     await press(tr.common.goHome);
-    await seeTitle('Eski ev');
+    await openHomeTab('Eski ev');
   });
 });
 
@@ -267,9 +276,10 @@ describe('kodla katılma', () => {
     const home = server.addHousehold([can], { name: 'Can evi' });
     const app = await openJoin();
     await join(` ${home.invite.code.toLowerCase()} `);
-    await seeTitle('Can evi');
-    expect(app.getPathname()).toBe('/home');
+    await seeTitle(tr.tab.today);
+    expect(app.getPathname()).toBe('/today');
     expect(router.canGoBack()).toBe(false);
+    await openHomeTab('Can evi');
     expect(screen.getByLabelText('Can')).toBeTruthy();
     expect(screen.getByLabelText('Ada, sen')).toBeTruthy();
     expect(screen.getByText(tr.home.complete)).toBeTruthy();
@@ -328,7 +338,7 @@ describe('kodla katılma', () => {
     await join('ZZZZZZ');
     await see(tr.error.alreadyInHome);
     await press(tr.common.goHome);
-    await seeTitle('Eski ev');
+    await openHomeTab('Eski ev');
   });
 
   test('E7: sınırda düğme açık kalır', async () => {
@@ -358,19 +368,28 @@ describe('kodla katılma', () => {
     await see(tr.error.offline);
     server.lostReplies.clear();
     await press(tr.homeJoin.submit);
-    await seeTitle('Can evi');
+    await openHomeTab('Can evi');
     expect(home.members).toHaveLength(2);
   });
 });
 
 describe('ev ekranı', () => {
+  test('H6.4: "Ev" sekmesi yeniden açılınca ikinci üye görünür', async () => {
+    const { home, can } = await openHome();
+    await fireEvent.press(tab(tr.tab.today));
+    home.members.push(can);
+    await openHomeTab(home.name);
+    await see(tr.home.complete);
+    expect(screen.getByLabelText('Can')).toBeTruthy();
+  });
+
   test('en uzun adlar kesilmeden görünür', async () => {
     const { ada, can } = people();
     const longest = 'W'.repeat(20);
     server.accounts.get('ada@example.com')!.name = longest;
     server.addHousehold([ada, can], { name: 'M'.repeat(30) });
     await renderRouter('./app');
-    await seeTitle('M'.repeat(30));
+    await openHomeTab('M'.repeat(30));
     expect(screen.getByText(longest).props.numberOfLines).toBeUndefined();
     expect(screen.getByText(tr.home.you)).toBeTruthy();
   });
