@@ -11,14 +11,13 @@ import {
 import { AppState } from 'react-native';
 
 import { toAuthFailure, type AuthFailure } from '@/lib/auth-errors';
-import { deleteStoredSession, supabase } from '@/lib/supabase';
+import { endSession, getSupabase, onSessionLost } from '@/lib/supabase';
 import { normalizeName } from '@/lib/validation';
 
 import { loadSession, type OpeningError } from './load-session';
 
 /** Süresi dolan oturumu yenileme denemeleri bağlantı yokken yarım dakika sürebilir. */
 const SLOW_OPENING_MS = 8_000;
-const SLOW_SIGN_OUT_MS = 1_500;
 
 export type SessionState =
   | { status: 'opening'; error: OpeningError | null; retrying: boolean }
@@ -73,21 +72,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // Çıkışta ve sunucu oturumu geçersiz saydığında gelir.
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== 'SIGNED_OUT') return;
+    const unsubscribe = onSessionLost(() => {
       latestRun.current++;
       setState({ status: 'signedOut' });
     });
     void load();
-    return () => data.subscription.unsubscribe();
+    return unsubscribe;
   }, [load]);
 
   useEffect(() => {
     // Uygulama arka plandayken oturum yenilenmez.
     const subscription = AppState.addEventListener('change', (appState) => {
-      if (appState === 'active') void supabase.auth.startAutoRefresh();
-      else void supabase.auth.stopAutoRefresh();
+      if (appState === 'active') void getSupabase().auth.startAutoRefresh();
+      else void getSupabase().auth.stopAutoRefresh();
     });
     return () => subscription.remove();
   }, []);
@@ -100,14 +97,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     return {
       async signIn(email, password) {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { error } = await getSupabase().auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
         if (error) return toAuthFailure(error);
         openHome();
         return null;
       },
 
       async signUp(name, email, password) {
-        const { data, error } = await supabase.auth.signUp({
+        const { data, error } = await getSupabase().auth.signUp({
           email: email.trim(),
           password,
           options: { data: { display_name: normalizeName(name) } },
@@ -124,24 +124,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       },
 
       async signOut() {
-        const run = ++latestRun.current;
-        // Oturum önce telefondan silinir (SIGNED_OUT ekranı değiştirir), sonra sunucuya bildirilir.
-        // Bağlantı yokken dönen hata bu yüzden önemsizdir.
-        const request = supabase.auth.signOut({ scope: 'local' }).then(
-          () => undefined,
-          () => undefined,
-        );
-        await Promise.race([
-          request,
-          new Promise((resolve) => setTimeout(resolve, SLOW_SIGN_OUT_MS)),
-        ]);
-        if (run !== latestRun.current) return;
-
-        // Süresi dolmuş oturumda Supabase önce yenilemeyi dener ve bağlantı yokken bekletir.
+        latestRun.current++;
         try {
-          await deleteStoredSession();
-          if (run === latestRun.current) setState({ status: 'signedOut' });
+          await endSession();
+          setState({ status: 'signedOut' });
         } catch {
+          // Oturum telefondan silinemedi; çıkılmış gibi gösterilmez.
           setState({ status: 'opening', error: 'unexpected', retrying: false });
         }
       },
