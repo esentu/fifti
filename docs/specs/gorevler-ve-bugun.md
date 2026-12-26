@@ -64,7 +64,7 @@ Evin bir üyesi olarak bütün görevleri görmek ve değiştirmek istiyorum ki 
 ### H11. Bugün listesi ve tamamlama
 Evin bir üyesi olarak bugünün işlerini görmek ve yaptığımı işaretlemek istiyorum ki ikimiz de neyin kaldığını bilelim.
 
-- **H11.1** Liste şu sırayla görünür: gecikenler, bugünün işleri, "Gerektiğinde", bugün tamamlananlar. Her satırda başlık ve sorumlu, gecikende ayrıca düştüğü gün yazar. İki üye aynı listeyi görür.
+- **H11.1** Liste şu sırayla görünür: gecikenler, bugünün işleri, "Gerektiğinde", bugün tamamlananlar. Her satırda başlık ve sorumlu, gecikende ayrıca düştüğü gün yazar. İki üye aynı listeyi görür. Ekran açıkken tamamlanan görev yerinde kalır; "bugün tamamlananlar"a liste yeniden kurulunca (sekme değişince, uygulama öne gelince, aşağı çekilince ya da gün değişince) geçer.
 - **H11.2** Görev listeden, düzenleme ekranı açılmadan tamamlanır. Tamamlanan görev o günün sonuna kadar kimin yaptığıyla görünür.
 - **H11.3** Tamamlarken "Ben yaptım" ya da "Birlikte yaptık" seçilebilir. Sorumlusu "Birlikte" olan görevde ön seçim "Birlikte yaptık", öbürlerinde "Ben yaptım"dır. Diğer kişi adına tek başına tamamlanamaz.
 - **H11.4** Tek üyeli evde her tamamlama "Ben yaptım" olarak kaydedilir. "Birlikte yaptık" kapalı görünür, yanında ikinci kişi katılınca kullanılacağı yazar.
@@ -91,7 +91,7 @@ Son yazım #28 içinde kesinleşir.
 | No | Durum | TR | EN | Kullanıcı ne yapabilir |
 | --- | --- | --- | --- | --- |
 | E12 | Görev bu sırada silinmiş | Bu görev silinmiş. | This task has been deleted. | Güncel listeyi görür |
-| E13 | 24 saatten eski tamamlama | Bu iş 24 saatten önce tamamlandığı için geri alınamaz. | This was completed more than 24 hours ago, so it can't be undone. | Listeye döner |
+| E13 | 24 saatten eski tamamlama | Bu iş tamamlanalı 24 saatten uzun oldu, artık geri alınamaz. | This was completed more than 24 hours ago, so it can't be undone. | Listeye döner |
 | E14 | Sorumlu seçilen ya da "Birlikte yaptık" denen kişi bu sırada ayrılmış | Diğer kişi evden ayrılmış. Seçimini kontrol et. | The other person has left the home. Check your choice. | Yeniden seçer |
 
 ## Bütün hikâyeler için

@@ -30,7 +30,7 @@ Yalnızca başlık yazıp düğmeye basmak yeterlidir.
 - **Yükleniyor:** Ana düğme, etiketi `taskForm.adding` ya da `taskForm.saving`; alanlar kapanır, `common.cancel` açık kalır.
 - **Ekleme başarılı:** Form kapanır, açıldığı ekranda (`Bugün` ya da `Görevler`) `task.added` görünür: "Eklendi. İlk gün: 31 Aralık Perşembe."
 - **Düzenleme başarılı:** Form kapanır; "Bugün" ya da "Görevler"de `task.saved`.
-- **Tekrar ya da gün değişti:** Gün seçiminin altında `taskForm.ruleChange` (`caption`), kaydetmeden önce (H10.3).
+- **Tekrar ya da gün değişti (yalnızca düzenlemede):** `taskForm.ruleChange` (`caption`), kaydetmeden önce (H10.3). Haftada bir ve ayda birde gün seçiminin, her günde tekrar kutularının altındadır. "Gerektiğinde"de görünmez, çünkü günü yoktur. İlk değerlere dönülünce kalkar.
 - **E8, E9:** Alt çubuktaki mesaj kutusunda; seçimler kalır. Aynı düğme aynı istek kimliğiyle yineler, ikinci görev oluşmaz (H9.8).
 - **E12:** Form kapanır, açıldığı ekranda hata görünür, liste yenilenir.
 - **E14:** Sorumlu listesinin altında hata; ayrılan kişi listeden kalkar, seçim boşalır ve kişi yeniden seçer. Diğer alanlar kalır. Seçmeden basarsa E14 metni yine görünür.
@@ -49,6 +49,8 @@ Kart, ne olduğunu her zaman söyler:
 
 - Geri alma hemen yapılır, formdaki kaydedilmemiş değişiklikleri etkilemez. Kart bir önceki tamamlamaya ya da `none` metnine geçer, içinde bilgi kutusu `task.undone` görünür.
 - E8, E9 ve E13 kartın içinde hata kutusundadır. E13'ten sonra düğme kapanır.
+- Diğer kişi bu arada geri aldıysa hata gösterilmez (H12.4).
+- Tarih ve saat **evin saat dilimindedir**, telefonunkinde değil; yolculukta "Bugün" ile farklı gün görünmez. Bugünkü `formatDateTime` telefonun dilimini kullanır, evinki verilmelidir.
 - Sürenin dolduğuna sunucu karar verir.
 
 ## Silme (H10.4)

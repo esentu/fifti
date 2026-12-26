@@ -47,9 +47,11 @@ Her bölüm bir karttır (`Card`, başlığı bölüm adı); satırlar arasında
 ## Geri alma
 - Onay sormaz. Yanıt gelene kadar düğme yükleniyor hâlindedir.
 - Yerinde duran satır yeniden yapılacak olur. `today.section.done` içindeki satır kendi bölümüne döner; geciktiyse gecikenlere.
+- Diğer kişi aynı tamamlamayı bu arada geri aldıysa hata gösterilmez, sonuç aynıdır (H12.4).
 - Sonuç ekran okuyucuya `task.undone` ile duyurulur.
 
 ## Durumlar
+- **`task.add`:** Liste ilk kez gelene kadar (yüklenirken ve liste hiç alınamamışken) görünmez: form bugünün gününü sunucudan alır, düğme çalışmazdı. "Görevler"de de böyledir.
 - **Yükleniyor (ilk açılış):** Başlık görünür, altında dönen gösterge (`common.loading`). Boş durum bir an bile görünmez.
 - **Bağlantı yok, liste hiç alınmadı:** Mesaj kutusunda E8 ya da E9, düğmesi `common.retry`. Liste ve boş durum görünmez.
 - **Bağlantı yok, liste ekranda:** Liste kalır, üstte mesaj kutusu ve `common.retry`. Daireler açıktır; istek başarısızsa hata o satırda görünür. İşlem sonraya saklanmaz.
@@ -72,6 +74,8 @@ Hepsi boş durum kartıdır (`ortak-bilesenler.md`).
 
 ### #25'teki hâl
 Görev verisi bağlanana kadar yalnızca başlık, davet kartı ve ilk boş durum kartı görünür. Ekleme düğmesi ve tarih yoktur: çalışmayan düğme konmaz, günü de sunucu belirler, telefondan alınmaz.
+
+**Yenileme:** Canlı eşitleme (#32) gelene kadar ev bilgisi "Bugün"de de aşağı çekince ve uygulama öne gelince yenilenir; "Ev" sekmesi hiç açılmamış olsa da çalışır. İkinci kişi katıldıysa davet kartı kalkar. Yenilenemezse ekran olduğu gibi kalır, başlığın altındaki mesaj kutusunda E8 ya da E9 ve `common.retry` görünür.
 
 ## Hatalar
 

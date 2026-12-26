@@ -51,7 +51,7 @@ Her işlem: sola yaslı silme düğmesi (en az 44px), altında bir satır açık
 ## Evden ayrılma
 1. `homeLeave.action` telefonun uyarı penceresini açar: `homeLeave.confirmTitle`, `homeLeave.confirmBody`, düğmeler `common.cancel` (iptal türü) ve `homeLeave.action` (silme türü).
 2. Onaylanınca düğme yükleniyor hâline geçer (`homeLeave.leaving`).
-3. Başarılıysa ev seçimi açılır, bilgi kutusunda `homeLeave.done`. Yinelenen istekte de sonuç aynıdır (H14.8).
+3. Başarılıysa ev seçimi açılır, bilgi kutusunda `homeLeave.done`. Yinelenen istekte de sonuç aynıdır; kişi bu arada başka bir eve geçtiyse o evden ayrılmaz, hata gösterilmeden o evin ekranı görünür (H14.8).
 4. **E8, E9:** Düğmenin üstünde; ekrandaki bilgiler kalır. İstek sunucuda tamamlanmış olabilir: ev bilgisi bir kez kendiliğinden istenir, kişinin evi kalmamışsa 3. adım uygulanır.
 5. **E15:** Üstteki mesaj kutusunda; ekran tek üyeli hâle geçer.
 6. **Kalan kişi:** Ekranı tek üyeli hâle geçer, `home.waiting` ve yeni davet kodu görünür (H14.3). Ayrıca mesaj gösterilmez.
