@@ -1,0 +1,110 @@
+# Hesap aç, ev kur, kodu yenile, çık, gir, evi sil. Metinler Türkçe ve bilerek elle
+# yazılı: ekrandaki metin beklenmedik biçimde değişirse akış kırmızı verir.
+# ADRES, EPOSTA ve SIFRE değerlerini e2e/calistir.sh verir.
+appId: host.exp.Exponent
+name: Ev akışı
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    arguments:
+      AppleLanguages: '(tr)'
+      # Expo Go'nun tanıtım penceresi ve "Çıkış yap"ın üstüne gelen düğmesi kapalı
+      EXDevMenuIsOnboardingFinished: 'YES'
+      EXDevMenuShowFloatingActionButton: 'NO'
+- openLink: ${ADRES}
+# "Expo Go ile açılsın mı?" penceresi simülatörün dilinde gelir, her zaman çıkmaz.
+- tapOn:
+    text: 'Open|Aç'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Hesabın yok mu\?'
+    timeout: 120000
+
+# Hesap aç
+- takeScreenshot: 01-giris
+- tapOn: 'Hesap aç'
+- assertVisible: 'Hesabın var mı\?'
+- takeScreenshot: 02-kayit
+# Şifre gizliyken iOS güçlü şifre önerir ve yazılanı yutar.
+- tapOn: 'Şifreyi göster'
+- tapOn: 'Adın'
+- inputText: 'Deneme'
+- pressKey: Enter
+- inputText: ${EPOSTA}
+- pressKey: Enter
+- inputText: ${SIFRE}
+- pressKey: Enter
+# iOS'un "şifreyi kaydet" penceresi simülatörün dilinde gelir, her zaman çıkmaz.
+- tapOn:
+    text: 'Not Now|Şimdi Değil'
+    optional: true
+
+# Ev kur
+- extendedWaitUntil:
+    visible: 'Nasıl başlamak istersin\?'
+    timeout: 20000
+- takeScreenshot: 03-secim
+- tapOn: 'Ev kur'
+- tapOn: 'Evin adı'
+- inputText: 'Deneme Evi'
+- pressKey: Enter
+- tapOn: 'Çift'
+- takeScreenshot: 04-ev-kur
+- tapOn: 'Evi kur'
+
+# Kodu yenile: yeni kod eskisinden farklı olmalı
+- extendedWaitUntil:
+    visible: 'İkinci kişi bekleniyor'
+    timeout: 20000
+- assertVisible: 'Deneme Evi'
+- takeScreenshot: 05-ev
+- copyTextFrom: 'Davet kodu: .*'
+- evalScript: ${output.eskiKod = maestro.copiedText}
+- scrollUntilVisible:
+    element: 'Kodu yenile'
+- tapOn: 'Kodu yenile'
+- extendedWaitUntil:
+    visible: 'Yeni kodun hazır\.'
+    timeout: 20000
+- copyTextFrom: 'Davet kodu: .*'
+- assertTrue: ${maestro.copiedText != output.eskiKod}
+- takeScreenshot: 06-yeni-kod
+
+# Çık ve aynı hesapla gir: ev yerinde durmalı
+- scrollUntilVisible:
+    element: 'Çıkış yap'
+    direction: UP
+- tapOn: 'Çıkış yap'
+- assertVisible: 'Hesabın yok mu\?'
+- tapOn: 'E-posta'
+- inputText: ${EPOSTA}
+- pressKey: Enter
+- inputText: ${SIFRE}
+- pressKey: Enter
+- tapOn:
+    text: 'Not Now|Şimdi Değil'
+    optional: true
+- extendedWaitUntil:
+    visible: 'Deneme Evi'
+    timeout: 20000
+
+# Evi sil: önce vazgeç, sonra sil
+- scrollUntilVisible:
+    element: 'Evi sil'
+- tapOn: 'Evi sil'
+- assertVisible: 'Ev silinsin mi\?'
+- takeScreenshot: 07-silme-onayi
+- tapOn: 'Vazgeç'
+- assertNotVisible: 'Ev silinsin mi\?'
+- tapOn: 'Evi sil'
+- assertVisible: 'Ev silinsin mi\?'
+# Arkadaki düğmenin adı da "Evi sil"; penceredeki "Vazgeç"in sağında.
+- tapOn:
+    text: 'Evi sil'
+    rightOf: 'Vazgeç'
+- extendedWaitUntil:
+    visible: 'Ev silindi\.'
+    timeout: 20000
+- assertVisible: 'Nasıl başlamak istersin\?'
+- takeScreenshot: 08-silindi
