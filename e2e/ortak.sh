@@ -14,6 +14,8 @@ export PATH="/Applications/Docker.app/Contents/Resources/bin:$PATH"
 # Kullanım verisi gönderilmez; Supabase CLI'ın ayarları ~/.supabase yerine buraya yazılır.
 export SUPABASE_TELEMETRY_DISABLED=1 DO_NOT_TRACK=1
 export SUPABASE_HOME="$ARACLAR/supabase-ayar"
+# Kabuktaki değer config.toml'daki adı ezer; başka bir yerel örnek hedeflenmesin.
+export SUPABASE_PROJECT_ID=fifti-qa
 
 dur() {
   echo "HATA: $1" >&2
