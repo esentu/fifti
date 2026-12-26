@@ -1,6 +1,6 @@
 # Ev fonksiyonları
 
-Kaynak: #6 ve #29, `supabase/migrations/`. Görevler ve canlı bağlantı: `docs/api/gorev-fonksiyonlari.md`. Kriterler: `docs/specs/hesap-ve-ev.md`. Metin anahtarları: `docs/design/metinler.md`.
+Kaynak: #6, #29 ve #30, `supabase/migrations/`. Görevler ve canlı bağlantı: `docs/api/gorev-fonksiyonlari.md`. Kriterler: `docs/specs/hesap-ve-ev.md`. Metin anahtarları: `docs/design/metinler.md`.
 
 Hepsi `supabase.rpc()` ile ve oturum açıkken çağrılır.
 
@@ -11,6 +11,7 @@ Hepsi `supabase.rpc()` ile ve oturum açıkken çağrılır.
 | `renew_invite_code` | `p_current_code` | `invite` | `household_full`, `no_household` |
 | `join_household` | `p_code` | `household` | `already_in_household`, `too_many_attempts`, `invalid_code`, `household_full`, `code_expired` |
 | `delete_household` | `p_household_id` | yalnızca `ok` | `household_not_empty`, `not_member` |
+| `leave_household` | `p_member_id` | yalnızca `ok` | `last_member`, `not_member` |
 
 ## Yanıt
 Beklenen hatalar da HTTP 200 ile gelir: önce `error` nesnesine, sonra `data.ok` değerine bakılır.
@@ -51,6 +52,7 @@ type JoinHouseholdResult =
       | 'code_expired'
     >;
 type DeleteHouseholdResult = { ok: true } | Failure<'household_not_empty' | 'not_member'>;
+type LeaveHouseholdResult = { ok: true } | Failure<'last_member' | 'not_member'>;
 ```
 
 ```ts
@@ -78,6 +80,7 @@ if (error) {
 | `join_household` | `too_many_attempts` | E7 | `error.tooManyAttempts` |
 | `delete_household` | `household_not_empty` | E10 | `error.deleteHomeFull` |
 | `renew_invite_code` | `household_full` | E11 | `error.renewHomeFull` |
+| `leave_household` | `last_member` | E15 | `error.lastMember` |
 | hepsi | `invalid_input`, `no_household`, `not_member` | E9 | `error.unexpected` |
 | hepsi | istek sunucuya ulaşmadı | E8 | `error.offline` |
 | hepsi | diğer HTTP hataları | E9 | `error.unexpected` |
@@ -90,10 +93,26 @@ HTTP 401: oturum yok ya da süresi dolmuş. HTTP 403 (`42501`): hesap silinmiş,
 - **Ev adı:** Sunucu kenar boşluklarını atar, 1-30 karakter kabul eder. Uygulama önce `normalize('NFC')` uygular ve uzunluğu `[...name].length` ile sayar.
 - **Kod:** Kenar boşluğu ve küçük harf sunucuda düzeltilir. Uygulama 6 karakter olmayan kodu göndermez (H6.3); gönderilirse E3 olur ve deneme sayılır.
 - **Yenileme:** Ekrandaki kod gönderilir. Kod bu arada yenilenmişse yenisi üretilmez, güncel kod döner.
-- **`used` durumu:** İkinci üyenin hesabı silinip evde tek kişi kalınca görülür. `expired` gibi gösterilir: paylaşılamaz, yenilenebilir.
+- **`used` durumu:** İkinci üye ayrılıp ya da hesabını silip evde tek kişi kalınca görülür. `expired` gibi gösterilir: paylaşılamaz, yenilenebilir.
 - **Silme:** `p_household_id` ekrandaki evin `id` değeridir. Başarıdan sonra `get_my_household` çağrılır; geç gelen bir yinelemede kişinin yeni evi olabilir (H7.7).
-- **E6, E10 ve E11'den sonra** `get_my_household` ile ekran yenilenir.
+- **E6, E10, E11 ve E15'ten sonra** `get_my_household` ile ekran yenilenir.
 - **Deneme sınırı:** 15 dakikada 5; hesap ve IP başına. E3, E4 ve E5 sayılır.
+
+## Ayrılma
+```ts
+const me = household.members.find((member) => member.is_me)!;
+const { data, error } = await supabase.rpc('leave_household', { p_member_id: me.member_id });
+```
+```json
+{ "ok": true }
+{ "ok": false, "error": "last_member" }
+```
+- `p_member_id`, onay penceresi açılırken ekranda olan kendi `member_id` değeridir ve yeniden denemede aynı kalır. Her katılmada yenisi verilir; bu yüzden geç gelen bir yineleme kişinin yeni evini, eski eve dönmüşse oradaki yeni üyeliğini de etkilemez (H14.8).
+- Zaten ayrılmış kişinin yinelemesi `ok` döner. Başarıdan sonra `get_my_household` çağrılır: `household` `null` ise "Ev kur / Kodla katıl" açılır, değilse kişinin yeni evi.
+- `not_member`: kimlik başka bir üyenindir ya da boştur; uygulamadan beklenmez.
+- **Kalan kişi** `household_changed` ve ayrılana verilmiş görev varsa `tasks_changed` haberi alır. Kodu `used` görünür, yenileyebilir.
+- **Ayrılan kişi** de `household_changed` alır; açık olan başka telefonu da evden çıkar. Sonra o evden haber gelmez.
+- Ayrılanın görevleri "Birlikte" olur, kayıtları adsız kalır: `docs/api/gorev-fonksiyonlari.md`, `Person`.
 
 ## `join_household` neden süzgeç kabul etmiyor?
 API, istemcinin yazdığı süzgeci ve sütun seçimini fonksiyonla aynı işlemde çalıştırır. Yanlış kodda bu kısmı hataya düşüren bir istek, deneme kaydını da geri aldırabilir ve sınırı boşa çıkarırdı. Fonksiyon bu yüzden sorgunun biçimini kontrol eder ve tanımadığını reddeder. Kontrol PostgREST'in ürettiği SQL'e bağlıdır: Supabase sürümü yükseltildikten sonra katılma 400 vermeye başlarsa `private.require_plain_join_request` güncellenmelidir. O gün hızlı bir düzeltme yetmezse geri dönüş yolu şudur: `join_household` sonuç vermez, uygulama sonucu ikinci bir istekle okur; bu yol sözleşmeyi değiştirir.

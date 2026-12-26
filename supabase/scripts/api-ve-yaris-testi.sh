@@ -353,8 +353,8 @@ yap() { kisi "$1" "complete_task('$GOREV', $GUN, $2, '$3')"; } # kişi, birlikte
 ata() { kisi "$1" "update_task('$GOREV', 'Çöp', 'easy', 'daily', null, null, '$M2')"; }
 gorevsil() { kisi "$1" "delete_task('$GOREV')"; }
 gerial() { kisi "$1" "undo_completion((select id from private.task_completions))"; }
-# #30'un kullanacağı sırayla ayrılma: önce private.lock_home, sonra üyelik.
-ayril() { echo "select set_config('request.jwt.claim.sub', '$1', true); select private.lock_home(); delete from public.household_members where user_id = '$1'"; }
+uyelik() { sql "select id from public.household_members where user_id = '$1'"; }
+ayril() { kisi "$1" "leave_household('$(uyelik "$1")')"; }
 yanit() { tail -n 1 "$gecici/$1" | jq -r "$2" 2>/dev/null || tail -n 3 "$gecici/$1"; }
 kayitlar() { sql "select count(*) from private.task_completions where undone_at is null"; }
 sorumlu() { sql "select coalesce(assignee_member_id::text, 'birlikte') from private.tasks"; }
@@ -422,6 +422,71 @@ gorev daily
 cakisti "önce birlikte tamamlama, sonra hesap silme" "$(ata "$P1"); $(yap "$P1" true $R1)" "$(hesapsil "$P2")"
 esit "kayıt kalır, silinenin bağı kalkar" "1 birlikte t" "$(kayitlar) $(sorumlu) $(sql 'select done_with is null and together from private.task_completions')"
 
+echo "# Ayrılma: aynı anda işlemler"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
+gorev daily
+cakisti "iki üye aynı anda ayrılır" "$(ayril "$P1")" "$(ayril "$P2")"
+esit "yalnızca ilki ayrılır, diğeri E15 alır (H14.7)" "ok last_member ilker" "$(sonuc ilk) $(sonuc ikinci) $(uyeler)"
+
+gorev daily
+ayrilma=$(ayril "$P2")
+cakisti "aynı ayrılma iki kez" "$ayrilma" "$ayrilma"
+esit "yineleme hata vermez (H14.8)" "ok ok hale" "$(sonuc ilk) $(sonuc ikinci) $(uyeler)"
+
+gorev daily
+cakisti "önce ayrılma, sonra kod yenileme" "$(ayril "$P2")" "$(yenile "$P1")"
+esit "kalan yeni kod alır" "ok ok active" "$(sonuc ilk) $(sonuc ikinci) $(yanit ikinci .invite.status)"
+esit "eski kod değişti" t "$(sql "select code <> '$KOD' from private.household_invites")"
+
+gorev daily
+cakisti "önce kod yenileme, sonra ayrılma" "$(yenile "$P1")" "$(ayril "$P2")"
+esit "yenileme E11 alır, ayrılma tamamlanır" "household_full ok hale" "$(sonuc ilk) $(sonuc ikinci) $(uyeler)"
+
+gorev daily
+cakisti "önce ayrılma, sonra eski kodla katılma" "$(ayril "$P2")" "$(katil "$P3")"
+esit "eski kod E3 alır, eve girilmez (H14.3)" "ok invalid_code hale" "$(sonuc ilk) $(sonuc ikinci) $(uyeler)"
+sql 'truncate private.join_attempts'
+
+gorev daily
+cakisti "önce eski kodla katılma, sonra ayrılma" "$(katil "$P3")" "$(ayril "$P2")"
+esit "katılan E5 alır, ayrılma tamamlanır" "household_full ok hale" "$(sonuc ilk) $(sonuc ikinci) $(uyeler)"
+sql 'truncate private.join_attempts'
+
+gorev daily
+sql "$(ayril "$P2")" >/dev/null
+sql "$(yenile "$P1")" >/dev/null
+KOD=$(sql 'select code from private.household_invites')
+cakisti "önce yeni kodla katılma, sonra son üyenin ayrılması" "$(katil "$P3")" "$(ayril "$P1")"
+esit "ikinci kişi geldiği için ayrılır" "ok ok cem" "$(sonuc ilk) $(sonuc ikinci) $(uyeler)"
+
+gorev daily
+cakisti "önce ayrılma, sonra ev silme" "$(ayril "$P2")" "$(evsil "$P1")"
+esit "kalan evi siler" "ok ok 0" "$(sonuc ilk) $(sonuc ikinci) $(sql 'select count(*) from public.households')"
+
+gorev daily
+cakisti "önce ev silme, sonra ayrılma" "$(evsil "$P1")" "$(ayril "$P2")"
+esit "ev silinmez (E10), ayrılma tamamlanır (H13.3)" "household_not_empty ok hale" "$(sonuc ilk) $(sonuc ikinci) $(uyeler)"
+
+gorev daily
+tamamlama=$(yap "$P2" false $R1)
+cakisti "önce ayrılma, sonra ayrılanın tamamlaması" "$(ayril "$P2")" "$tamamlama"
+esit "ayrılan kayıt açamaz" "ok not_found 0" "$(sonuc ilk) $(sonuc ikinci) $(kayitlar)"
+
+gorev daily
+cakisti "önce tamamlama, sonra ayrılma" "$(yap "$P2" false $R1)" "$(ayril "$P2")"
+esit "kayıt kalır" "ok ok 1 hale" "$(sonuc ilk) $(sonuc ikinci) $(kayitlar) $(uyeler)"
+
+gorev daily
+cakisti "önce diğerinin hesabı silinir, sonra ayrılma" "$(hesapsil "$P2")" "$(ayril "$P1")"
+esit "kalan E15 alır" "last_member hale" "$(sonuc ikinci) $(uyeler)"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
+gorev daily
+cakisti "önce ayrılma, sonra diğerinin hesap silmesi" "$(ayril "$P1")" "$(hesapsil "$P2")"
+esit "üyesiz ev kalmaz (H14.6)" "ok 0" "$(sonuc ilk) $(sql 'select count(*) from public.households')"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
 echo "# Karışık yük"
 # Üç kişi aynı evde rastgele sırayla işlem yapar. Beklenen hatalar serbest;
 # deadlock ve bozuk durum değil.
@@ -446,7 +511,7 @@ for ((tur = 0; tur < 25; tur++)); do
   gorev daily
   surecler=()
   for is in "$(yap "$P1" true $R1)" "$(yap "$P2" true $R2)" "$(ata "$P1")" "$(ata "$P2")" "$(evsil "$P1")" \
-    "$(gerial "$P1")" "$(ayril "$P2")" "$(gorevsil "$P1")" "begin; $(hesapsil "$P2"); rollback" "$(yenile "$P2")"; do
+    "$(gerial "$P1")" "$(ayril "$P1")" "$(ayril "$P2")" "$(katil "$P3")" "$(gorevsil "$P1")" "begin; $(hesapsil "$P2"); rollback" "$(yenile "$P2")"; do
     psql "$DB_URL" -qAtX -c "$is" >>"$gecici/yuk" 2>&1 &
     surecler+=($!)
   done
@@ -454,6 +519,9 @@ for ((tur = 0; tur < 25; tur++)); do
   bozuk=$(sql "select count(*) from (select 1 from private.task_completions where undone_at is null
     group by task_id, period_start having count(*) > 1) x")
   [ "$bozuk" = 0 ] || { esit "tur $tur: dönem başına en çok bir kayıt" 0 "$bozuk"; break; }
+  bozuk=$(sql "select count(*) from public.households h
+    where (select count(*) from public.household_members m where m.household_id = h.id) not in (1, 2)")
+  [ "$bozuk" = 0 ] || { esit "tur $tur: üyesiz ev kalmaz" 0 "$bozuk"; break; }
 done
 esit "karışık yükte beklenmeyen hata yok" 0 "$(grep -c ERROR "$gecici/yuk" || true)"
 if grep -q ERROR "$gecici/yuk"; then grep -A3 ERROR "$gecici/yuk" | sort | uniq -c | head -20; fi
