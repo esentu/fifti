@@ -50,7 +50,4 @@ Evin bir üyesi olarak evle ilgili işlemleri her zaman aynı yerde bulmak istiy
 - Uygulama içinde dil seçimi (AS-8): sonraki bir sprint
 
 ## Açık sorular
-1. **Ayrılanın kayıtlarıyla bağı (gizlilik, H14.5).** Kişi evden ayrılınca tamamlama kayıtlarının kime ait olduğu sunucuda tutulsun mu?
-   - Tutulursa kişi eve dönünce kayıtları yine onun olur. Kalan kişi adını görmez; bağ ancak hesap silinince kalkar.
-   - Tutulmazsa daha az kişisel veri kalır, ama yanlışlıkla ayrılıp dönen kişinin kayıtları kalıcı olarak adsız olur.
-   - **Öneri:** Tutulsun. H14.5 bu öneriye göre yazıldı; yanıt farklı olursa yalnızca H14.5 ve #30 değişir.
+Yok. Ayrılanın kayıtlarıyla bağı (H14.5) için kurucu kararı 2026-12-26'da verildi: kaydın kime ait olduğu sunucuda tutulur, kalan kişi adını görmez, bağ hesap silinince kalkar (`docs/decisions.md`).

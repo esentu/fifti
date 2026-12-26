@@ -27,6 +27,16 @@ jobs:
         with:
           persist-credentials: false
 
+      # Canlı bağlantı testi uygulamanın Supabase kütüphanesini kullanır.
+      - name: Node kur
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
       - name: Supabase CLI kur
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
@@ -44,3 +54,7 @@ jobs:
       - name: API ve eşzamanlılık testleri
         if: ${{ !cancelled() && steps.baslat.outcome == 'success' }}
         run: supabase/scripts/api-ve-yaris-testi.sh
+
+      - name: Canlı bağlantı testleri
+        if: ${{ !cancelled() && steps.baslat.outcome == 'success' }}
+        run: node supabase/scripts/canli-baglanti-testi.mjs
