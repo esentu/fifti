@@ -70,6 +70,8 @@ export const server = {
   /** Günün bitişi; verilmezse altı saat sonrası */
   dayEndsAt: null as string | null,
   codesIssued: 0,
+  /** Kişinin kaç evden ayrıldığı; her katılmada yeni üyelik kimliği verilir. */
+  departures: new Map<string, number>(),
   tooManyAttempts: false,
   requests: [] as { path: string; body: any }[],
   online: true,
@@ -93,6 +95,7 @@ export const server = {
     this.dayEndsAt = null;
     this.timezone = 'Europe/Istanbul';
     this.codesIssued = 0;
+    this.departures.clear();
     this.tooManyAttempts = false;
     this.lostReplies.clear();
     this.requests.length = 0;
@@ -123,6 +126,18 @@ export const server = {
     };
     this.households.push(household);
     return household;
+  },
+  memberId(userId: string) {
+    const count = this.departures.get(userId);
+    return `uye-${userId}${count ? `-${count}` : ''}`;
+  },
+  /** Kişi evinden ayrılır (ör. başka telefonundan); kalan kişinin eski kodu kullanılmış görünür. */
+  leave(userId: string) {
+    const home = this.households.find(({ members }) => members.includes(userId))!;
+    home.members.splice(home.members.indexOf(userId), 1);
+    home.invite.status = 'used';
+    for (const task of this.tasks) if (task.assignee === userId) task.assignee = null;
+    this.departures.set(userId, (this.departures.get(userId) ?? 0) + 1);
   },
   addTask(homeId: string, values: Partial<FakeTask> = {}) {
     const task: FakeTask = {
@@ -195,7 +210,7 @@ function callFunction(name: string, args: any, userId: string): object {
           name: home.name,
           type: home.type,
           members: home.members.map((id) => ({
-            member_id: `uye-${id}`,
+            member_id: server.memberId(id),
             display_name: nameOf(id),
             is_me: id === userId,
           })),
@@ -211,7 +226,7 @@ function callFunction(name: string, args: any, userId: string): object {
     together: item.together,
     people: item.people.map((id) =>
       mine!.members.includes(id)
-        ? { member_id: `uye-${id}`, display_name: nameOf(id), is_me: id === userId }
+        ? { member_id: server.memberId(id), display_name: nameOf(id), is_me: id === userId }
         : { member_id: null, display_name: null, is_me: false },
     ),
     can_undo: !item.expired,
@@ -234,7 +249,7 @@ function callFunction(name: string, args: any, userId: string): object {
     assignee:
       task.assignee && mine!.members.includes(task.assignee)
         ? {
-            member_id: `uye-${task.assignee}`,
+            member_id: server.memberId(task.assignee),
             display_name: nameOf(task.assignee),
             is_me: task.assignee === userId,
           }
@@ -248,16 +263,16 @@ function callFunction(name: string, args: any, userId: string): object {
     last_completion: completionsOf(task).map(completionView).at(-1) ?? null,
   });
   const ownTask = server.tasks.find(({ id, homeId }) => id === args?.p_task_id && homeId === mine?.id);
-  const memberLeft =
-    args?.p_assignee_member_id &&
-    !mine?.members.some((id) => `uye-${id}` === args.p_assignee_member_id);
+  const memberOf = (memberId: string) =>
+    mine?.members.find((id) => server.memberId(id) === memberId) ?? null;
+  const memberLeft = args?.p_assignee_member_id && !memberOf(args.p_assignee_member_id);
   const fields = () => ({
     title: args.p_title,
     difficulty: args.p_difficulty,
     repeat: args.p_repeat,
     weekday: args.p_repeat === 'weekly' ? args.p_weekday : null,
     month_day: args.p_repeat === 'monthly' ? args.p_month_day : null,
-    assignee: args.p_assignee_member_id?.replace('uye-', '') ?? null,
+    assignee: memberOf(args.p_assignee_member_id),
   });
 
   switch (name) {
@@ -347,10 +362,18 @@ function callFunction(name: string, args: any, userId: string): object {
     }
     case 'delete_household': {
       const target = server.households.find(({ id }) => id === args.p_household_id);
-      if (!target) return { ok: true };
-      if (target !== mine) return fail('not_member');
+      // Üyesi olmadığı ev dursa da silinmiş olsa da aynı yanıt gelir.
+      if (!target || target !== mine) return { ok: true };
       if (mine.members.length > 1) return fail('household_not_empty');
       server.households.splice(server.households.indexOf(target), 1);
+      return { ok: true };
+    }
+    case 'leave_household': {
+      const target = memberOf(args.p_member_id);
+      if (!args.p_member_id || (target && target !== userId)) return fail('not_member');
+      if (!target) return { ok: true };
+      if (mine!.members.length < 2) return fail('last_member');
+      server.leave(userId);
       return { ok: true };
     }
     default:
@@ -438,7 +461,7 @@ const handle = async (input: any, init: any): Promise<Response> => {
     const userId = userOf(init);
     const membersOf = () =>
       server.households.find(({ members }) => members.includes(userId))?.members ?? [];
-    const before = membersOf();
+    const before = [...membersOf()];
     const reply = callFunction(name, body, userId);
     // Haber değişikliği yapana da gider.
     if ('ok' in reply && reply.ok) {
@@ -446,7 +469,10 @@ const handle = async (input: any, init: any): Promise<Response> => {
         live.announce(membersOf(), 'tasks_changed');
       }
       if (name === 'join_household') live.announce(membersOf(), 'household_changed');
-      if (name === 'delete_household') live.announce(before, 'household_changed');
+      // Üyesi olunmayan evi silme ya da yinelenen ayrılma haber üretmez.
+      if (/^(delete|leave)_household$/.test(name) && !membersOf().length) {
+        live.announce(before, 'household_changed');
+      }
     }
     return json(200, reply);
   }

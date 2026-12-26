@@ -1,0 +1,117 @@
+import { Alert, StyleSheet, View } from 'react-native';
+
+import type { HomeMessage } from '@/hooks/use-home';
+import { useTranslation } from '@/i18n';
+import type { Household } from '@/lib/household';
+import { size, spacing, useColors } from '@/theme';
+
+import { AppText } from './app-text';
+import { Button } from './button';
+import { Card } from './card';
+import { MessageBox } from './message-box';
+
+type ManageHomeCardProps = {
+  household: Household;
+  /** Süren istek; bitene kadar öbür işlem de kapalıdır. */
+  busy: 'renew' | 'leave' | 'delete' | null;
+  leaveMessage: HomeMessage | null;
+  deleteMessage: HomeMessage | null;
+  onLeave: () => void;
+  onDelete: () => void;
+};
+
+/** Evi yönet: kullanılamayan işlem kaybolmaz, kapanır ve nedenini yazar (H13.2). */
+export function ManageHomeCard({
+  household,
+  busy,
+  leaveMessage,
+  deleteMessage,
+  onLeave,
+  onDelete,
+}: ManageHomeCardProps) {
+  const { t } = useTranslation();
+  const colors = useColors();
+  const other = household.members.find(({ is_me }) => !is_me);
+
+  const confirmLeave = () =>
+    Alert.alert(
+      t('homeLeave.confirmTitle'),
+      t('homeLeave.confirmBody', { name: other?.display_name ?? '' }),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('homeLeave.action'), style: 'destructive', onPress: onLeave },
+      ],
+    );
+  const confirmDelete = () =>
+    Alert.alert(
+      t('homeDelete.confirmTitle'),
+      t('homeDelete.confirmBody', { home: household.name }),
+      [
+        { text: t('homeDelete.cancel'), style: 'cancel' },
+        { text: t('homeDelete.confirm'), style: 'destructive', onPress: onDelete },
+      ],
+    );
+
+  return (
+    <Card title={t('home.manage')}>
+      <Action
+        label={t('homeLeave.action')}
+        note={t(other ? 'homeLeave.hint' : 'homeLeave.closed')}
+        message={leaveMessage}
+        busyLabel={busy === 'leave' ? t('homeLeave.leaving') : undefined}
+        disabled={!other || busy !== null}
+        onPress={confirmLeave}
+      />
+      <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+      <Action
+        label={t('homeDelete.action')}
+        note={t(other ? 'homeDelete.closed' : 'homeDelete.hint')}
+        message={deleteMessage}
+        busyLabel={busy === 'delete' ? t('homeDelete.deleting') : undefined}
+        disabled={!!other || busy !== null}
+        onPress={confirmDelete}
+      />
+    </Card>
+  );
+}
+
+type ActionProps = {
+  label: string;
+  /** Ne olacağı; işlem kapalıysa nedeni. Ekran okuyucuda düğmenin hemen ardından okunur. */
+  note: string;
+  message: HomeMessage | null;
+  busyLabel?: string;
+  disabled: boolean;
+  onPress: () => void;
+};
+
+function Action({ label, note, message, busyLabel, disabled, onPress }: ActionProps) {
+  const { t } = useTranslation();
+  return (
+    <View>
+      {message && (
+        <View style={styles.message}>
+          <MessageBox tone={message.tone} message={t(message.key)} />
+        </View>
+      )}
+      <View style={styles.button}>
+        <Button
+          kind="danger"
+          label={label}
+          busyLabel={busyLabel}
+          disabled={disabled && !busyLabel}
+          onPress={onPress}
+        />
+      </View>
+      <AppText variant="caption" color="textMuted">
+        {note}
+      </AppText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  message: { marginBottom: spacing.md },
+  button: { alignItems: 'flex-start' },
+  divider: { height: size.outline },
+});

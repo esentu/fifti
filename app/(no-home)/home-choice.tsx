@@ -17,11 +17,11 @@ import { spacing } from '@/theme';
 export default function HomeChoiceScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { homeDeleted, show, signOut } = useHousehold();
+  const { homeExit, show, signOut } = useHousehold();
 
   const open = (path: '/home-create' | '/home-join') => {
-    // Geri dönünce "Ev silindi" yeniden görünmez.
-    if (homeDeleted) show(null);
+    // Geri dönünce "Ev silindi" ya da "Evden ayrıldın" yeniden görünmez.
+    if (homeExit) show(null);
     router.navigate(path);
   };
 
@@ -31,7 +31,12 @@ export default function HomeChoiceScreen() {
         left={<Logo size={32} />}
         right={<Button kind="text" label={t('common.signOut')} onPress={signOut} />}
       />
-      {homeDeleted && <MessageBox tone="info" message={t('homeDelete.done')} />}
+      {homeExit && (
+        <MessageBox
+          tone="info"
+          message={t(homeExit === 'left' ? 'homeLeave.done' : 'homeDelete.done')}
+        />
+      )}
       <View style={styles.heading}>
         <ScreenTitle>{t('homeChoice.title')}</ScreenTitle>
         <AppText color="textMuted">{t('homeChoice.subtitle')}</AppText>
