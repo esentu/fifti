@@ -1,0 +1,46 @@
+name: Veritabanı
+
+# Yol filtresi bilerek yok: bu iş main koruma kuralında şart koşulursa,
+# filtre yüzünden hiç çalışmayan bir kontrol PR'ı sonsuza kadar bekletir.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veritabani-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  testler:
+    # Bu ad main koruma kuralında kullanılabilir; değişirse kural da güncellenmeli.
+    name: Veritabanı testleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Eylemler tam commit SHA'sına sabitlenir; sürüm yanındaki yorumdadır.
+      - name: Kodu al
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Supabase CLI kur
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.8.0
+
+      # Çıktı gizlenir: yerel anahtarlar herkesçe bilinir ama kayda düşmesin.
+      # Hata iletileri stderr'e yazıldığı için görünür kalır.
+      - name: Yerel Supabase'i başlat ve migration'ları uygula
+        id: baslat
+        run: supabase start > /dev/null
+
+      - name: pgTAP testleri
+        run: supabase test db
+
+      - name: API ve eşzamanlılık testleri
+        if: ${{ !cancelled() && steps.baslat.outcome == 'success' }}
+        run: supabase/scripts/api-ve-yaris-testi.sh
