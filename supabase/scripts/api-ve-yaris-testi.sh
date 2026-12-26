@@ -328,4 +328,17 @@ esit "karışık yükte beklenmeyen hata yok" 0 "$(grep -c ERROR "$gecici/yuk" |
 if grep -q ERROR "$gecici/yuk"; then grep -A3 ERROR "$gecici/yuk" | sort | uniq -c | head -20; fi
 esit "veritabanı deadlock kaydetmedi" 0 "$(sql "select deadlocks from pg_stat_database where datname = current_database()")"
 
+echo "# Zamanlanmış silme"
+esit "cron şeması API'de istenemez" 406 "$(istek GET /rest/v1/job "$B" '' -H 'Accept-Profile: cron')"
+sql "truncate private.join_attempts;
+     insert into private.join_attempts (ip, attempted_at) values
+       ('192.0.2.1', now() - interval '2 hours'), ('192.0.2.2', now())"
+# Saatlik iş, beklememek için kısa süreliğine her saniye çalıştırılır.
+zamanla() { sql "select cron.alter_job((select jobid from cron.job where jobname = 'purge-join-attempts'), schedule := '$1')" >/dev/null; }
+zamanla '1 second'
+esit "katılma isteği olmadan eski IP silinir" t \
+  "$(bekle "select 1 where not exists (select 1 from private.join_attempts where ip = '192.0.2.1')")"
+esit "yeni IP kaydı kalır" 192.0.2.2 "$(sql 'select host(ip) from private.join_attempts')"
+zamanla '17 * * * *'
+
 exit "$hata"

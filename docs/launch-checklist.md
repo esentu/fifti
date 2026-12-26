@@ -5,7 +5,7 @@ Bu listedeki her ücretli ya da hukuki adım kurucuların onayıyla yapılır.
 ## Hukuk ve gizlilik
 - [ ] KVKK aydınlatma metni
 - [ ] Gizlilik politikası (web'de erişilebilir bir sayfa)
-- [ ] İki metinde de yazıyor: yanlış davet kodu denemelerini sınırlamak için IP adresi en fazla yaklaşık 1 gün saklanır; canlıda silindiği kontrol edildi
+- [ ] İki metinde de yazıyor: yanlış davet kodu denemelerini sınırlamak için IP adresi en fazla yaklaşık 1 gün saklanır; canlıda silindiği kontrol edildi (`purge-join-attempts` işi `cron.job` içinde etkin, `cron.job_run_details` içinde başarılı)
 - [ ] Kullanım koşulları
 - [ ] Uygulama içinden hesap ve veri silme (App Store ve Google Play şartı)
 - [ ] App Store gizlilik etiketleri ve Google Play veri güvenliği formu
@@ -27,3 +27,4 @@ Bu listedeki her ücretli ya da hukuki adım kurucuların onayıyla yapılır.
 - [ ] Canlı Supabase projesi, RLS politikaları gözden geçirildi
 - [ ] Yedekleme planı
 - [ ] Hata takibi ve analitik canlıda çalışıyor
+- [ ] Kodla katılma canlı projede denendi. Supabase ya da PostgREST sürümü her yükseldiğinde yeniden denenir: `join_household` 400 verirse `private.require_plain_join_request` yeni sorgu biçimine uydurulur. Geri dönüş yolu: katılma isteği sonuç vermez, sonuç ikinci bir istekle okunur (`docs/api/ev-fonksiyonlari.md`)
