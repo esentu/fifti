@@ -7,6 +7,8 @@ import { largestScale } from '@/theme/fit-words';
 type AppTextProps = ComponentProps<typeof Text> & {
   variant?: keyof typeof typography;
   color?: keyof ThemeColors;
+  /** Başlığın satırında yanındaki öğelerin kapladığı yer */
+  besideWidth?: number;
 };
 
 /** Başlığın iki yanındaki toplam boşluk; kart başlığında kartın içi de sayılır. */
@@ -20,6 +22,7 @@ export function AppText({
   color = 'text',
   style,
   maxFontSizeMultiplier,
+  besideWidth = 0,
   ...props
 }: AppTextProps) {
   const colors = useColors();
@@ -32,7 +35,7 @@ export function AppText({
       ? largestScale(
           props.children,
           typography[variant].fontSize,
-          Math.min(width, size.contentMaxWidth) - margins,
+          Math.min(width, size.contentMaxWidth) - margins - besideWidth,
         )
       : Infinity;
 

@@ -10,8 +10,12 @@ const charWidth = (char: string) => {
   return 0.62;
 };
 
+// Birleşik emoji (ör. aile) ekranda tek karakterdir; birleşen parçaları ve işaretleri sayılmaz.
+const visibleChars = (word: string) =>
+  word.normalize('NFC').replace(/\u200d.|\p{Mn}|[\u{1f3fb}-\u{1f3ff}]/gu, '');
+
 const wordWidth = (word: string) =>
-  [...word.normalize('NFC')].reduce((sum, char) => sum + charWidth(char), 0);
+  [...visibleChars(word)].reduce((sum, char) => sum + charWidth(char), 0);
 
 /**
  * En uzun kelimenin verilen genişliğe tek satırda sığdığı en büyük yazı büyütmesi. 1'in altına

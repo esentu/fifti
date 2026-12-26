@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
 
 import { AppText } from '../app-text';
+import { LinkCard } from '../link-card';
 import { TextField } from '../text-field';
 
 const phone = (fontScale: number, width = 375) =>
@@ -52,4 +53,21 @@ test('geniş ekranda içerik genişliği sınırlıdır; başlık ona göre büy
   await phone(3.1, 900);
   await render(<AppText variant="title">{name}</AppText>);
   expect(limit(name)).toBeLessThan(1.3);
+});
+
+test('bağlantı kartında başlık, "›" işaretinin yerini de hesaba katar', async () => {
+  // Telefonun sınırı araya girmesin diye çok büyük yazı
+  await phone(9, 320);
+  await render(
+    <>
+      <AppText variant="heading">Invite the second person</AppText>
+      <LinkCard title="Invite the second one" body="Açıklama" onPress={() => {}} />
+    </>,
+  );
+  const arrow = limit('›');
+  expect(arrow).toBe(1.5);
+  // Aynı kelime; aradaki fark işaretin en geniş hâli ve boşluktur.
+  const share = limit('Invite the second one') / limit('Invite the second person');
+  const card = 320 - 82;
+  expect(share).toBeCloseTo((card - 16 - 15) / card);
 });
