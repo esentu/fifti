@@ -11,5 +11,7 @@ Evde hiç görev yokken:
 
 **#25 için sınır:** Ekranda görev ekleme düğmesi ve tarih yoktur. Çalışmayan düğme konmaz (#25); günü sunucu belirlediği için tarih telefondan alınmaz. İkisi görev verisiyle birlikte gelir (#31, #32).
 
+**Yenileme (#32'ye kadar):** Aşağı çekince, uygulama öne gelince ve sekme açılınca ev bilgisi yenilenir; ikinci kişi katılınca davet kartı kalkar. Hata başlığın altındaki mesaj kutusunda, düğmesi `common.retry`.
+
 ## Ekran okuyucu
-Sıra: başlık, davet kartı, boş durum başlığı ve açıklaması. Davet kartı tek düğme olarak okunur. Logo gizlenir.
+Sıra: başlık, varsa mesaj kutusu, davet kartı, boş durum başlığı ve açıklaması. Davet kartı tek düğme olarak okunur. Logo gizlenir.

@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { createContext, use, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import type { TranslationKey } from '@/i18n';
@@ -19,15 +19,32 @@ type Uncertain = { homeId: string } & ({ action: 'renew'; code: string } | { act
 
 /**
  * pull: kişi aşağı çekti ya da "Yeniden dene"ye bastı.
- * quiet: uygulama öne geldi ya da "Ev" sekmesi açıldı (H6.4).
+ * quiet: uygulama öne geldi ya da "Bugün" veya "Ev" sekmesi açıldı (H6.4).
  * recover: yanıtı kaybolan ya da reddedilen istekten sonraki tek kendiliğinden istek.
  */
 type RefreshReason = 'pull' | 'quiet' | 'recover';
 
 const renewedMessage: HomeMessage = { place: 'invite', key: 'home.invite.renewed', tone: 'info' };
 
-/** Ev ekranının istekleri ve mesajları (docs/design/ev-ekrani.md). */
-export function useHome() {
+type Home = ReturnType<typeof useHomeState>;
+
+export const HomeContext = createContext<Home | null>(null);
+
+/**
+ * "Bugün" ve "Ev" aynı istekleri ve mesajları paylaşır; ayrı ayrı okusalardı geç gelen bir yanıt
+ * yenilenen kodun yerine eskisini getirebilirdi. Sekme açılınca ev bilgisi yenilenir;
+ * açılıştan hemen sonra yenilenmez, çünkü bilgi yeni okunmuştur.
+ */
+export function useHome(): Home {
+  const home = use(HomeContext);
+  if (!home) throw new Error('useHome, sekmelerin içinde kullanılmalı.');
+  const { refreshQuietly } = home;
+  useFocusEffect(useCallback(() => refreshQuietly.current(), [refreshQuietly]));
+  return home;
+}
+
+/** Ev bilgisinin istekleri ve mesajları (docs/design/ev-ekrani.md). Sekmelerin düzeninde bir kez kurulur. */
+export function useHomeState() {
   const { household, show } = useHousehold();
   const [message, setMessage] = useState<HomeMessage | null>(null);
   const [busy, setBusy] = useState<'renew' | 'delete' | null>(null);
@@ -37,7 +54,6 @@ export function useHome() {
   const running = useRef(false);
   // Yeni istek başlayınca eski yenilemenin geç yanıtı yok sayılır; yoksa eski kod geri gelirdi.
   const latestRefresh = useRef(0);
-  const tabOpen = useRef(false);
 
   const refresh = async (reason: RefreshReason, pending = uncertain) => {
     const run = ++latestRefresh.current;
@@ -58,8 +74,7 @@ export function useHome() {
       };
       // Görünen bir mesaj varken kendiliğinden yapılan istek ikinci bir hata göstermez.
       if (reason === 'pull') setMessage(error);
-      // Başka sekmedeyken hata gösterilmez ve okunmaz; "Ev" açılınca yeniden denenir.
-      else if (reason === 'quiet' && tabOpen.current) setMessage((current) => current ?? error);
+      else if (reason === 'quiet') setMessage((current) => current ?? error);
       return;
     }
 
@@ -157,16 +172,6 @@ export function useHome() {
     };
   });
 
-  useFocusEffect(
-    useCallback(() => {
-      tabOpen.current = true;
-      refreshQuietly.current();
-      return () => {
-        tabOpen.current = false;
-      };
-    }, []),
-  );
-
   useEffect(() => {
     // iOS'ta paylaşım menüsü uygulamayı yalnızca "inactive" yapar; o zaman yenilenmez.
     let wasInBackground = false;
@@ -188,6 +193,7 @@ export function useHome() {
     refresh: () => {
       if (!running.current) void refresh('pull');
     },
+    refreshQuietly,
     renew,
     remove,
   };

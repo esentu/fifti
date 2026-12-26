@@ -82,6 +82,10 @@ async function openToday({ full = false, texts = tr } = {}) {
   return { app, home, can };
 }
 
+const pull = () => {
+  const [control] = screen.container.queryAll(({ type }) => type === 'RCTRefreshControl');
+  return fireEvent(control, 'refresh');
+};
 const returnToApp = () =>
   act(async () => {
     for (const state of ['background', 'active']) appStateListeners.forEach((run) => run(state));
@@ -151,16 +155,30 @@ describe('"Bugün"', () => {
     expect(say.mock.calls.map(([message]) => message)).toEqual([tr.home.complete]);
   });
 
-  test('"Ev" kapalıyken başarısız yenileme mesaj bırakmaz, sekme açılınca hata görünür', async () => {
-    const { home } = await openToday();
-    const say = jest.spyOn(AccessibilityInfo, 'announceForAccessibilityWithOptions').mockClear();
+  test('aşağı çekince ikinci kişi görünür', async () => {
+    const { home, can } = await openToday();
+    await wait(50);
+    home.members.push(can);
+    await pull();
+    await waitFor(() => expect(labels('button')).toEqual([]));
+  });
+
+  test.each([
+    ['aşağı çekince', () => pull()],
+    ['uygulama öne gelince', () => returnToApp()],
+  ])('%s yenileme başarısızsa hata üstte, yeniden denenir', async (_name, refresh) => {
+    const { home, can } = await openToday();
+    await wait(50);
     server.online = false;
-    await returnToApp();
-    await wait(100);
-    expect(say).not.toHaveBeenCalled();
-    await pressTab(tr.tab.home);
-    await seeTitle(home.name);
+    await refresh();
     await waitFor(() => expect(screen.getByText(tr.error.offline)).toBeTruthy());
+    expect(labels('button')).toEqual([tr.common.retry, tr.today.invite.title]);
+
+    server.online = true;
+    home.members.push(can);
+    await press(tr.common.retry);
+    await waitFor(() => expect(labels('button')).toEqual([]));
+    expect(screen.queryByText(tr.error.offline)).toBeNull();
   });
 });
 

@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router/js-tabs';
 
 import { TabBar } from '@/components/tab-bar';
+import { HomeContext, useHomeState } from '@/hooks/use-home';
 import { useTranslation } from '@/i18n';
 import { useColors } from '@/theme';
 
@@ -11,19 +12,21 @@ export const unstable_settings = { anchor: 'today' };
 export default function TabsLayout() {
   const { t } = useTranslation();
   const colors = useColors();
+  const home = useHomeState();
   return (
-    <Tabs
-      // Android geri tuşu "Görevler" ve "Ev"den "Bugün"e döner.
-      backBehavior="firstRoute"
-      tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-        sceneStyle: { backgroundColor: colors.background },
-      }}>
-      <Tabs.Screen name="today" options={{ title: t('tab.today') }} />
-      <Tabs.Screen name="tasks" options={{ title: t('tab.tasks') }} />
-      {/* Baştan kurulur: ev bilgisini yenileyen `useHome` öbür sekmelerdeyken de çalışır. */}
-      <Tabs.Screen name="home" options={{ title: t('tab.home'), lazy: false }} />
-    </Tabs>
+    <HomeContext value={home}>
+      <Tabs
+        // Android geri tuşu "Görevler" ve "Ev"den "Bugün"e döner.
+        backBehavior="firstRoute"
+        tabBar={(props) => <TabBar {...props} />}
+        screenOptions={{
+          headerShown: false,
+          sceneStyle: { backgroundColor: colors.background },
+        }}>
+        <Tabs.Screen name="today" options={{ title: t('tab.today') }} />
+        <Tabs.Screen name="tasks" options={{ title: t('tab.tasks') }} />
+        <Tabs.Screen name="home" options={{ title: t('tab.home') }} />
+      </Tabs>
+    </HomeContext>
   );
 }
