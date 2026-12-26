@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { radius, size, spacing, useColors } from '@/theme';
+import { LARGE_TEXT, radius, size, spacing, useColors } from '@/theme';
 
 import { AppText } from './app-text';
 
@@ -14,8 +14,6 @@ type OptionGridProps<Value extends string | number> = {
   largeTextColumns?: number;
   disabled?: boolean;
 };
-
-const LARGE_TEXT = 1.3;
 
 /** Kısa seçenekler için yan yana kutular; tek seçim. */
 export function OptionGrid<Value extends string | number>({

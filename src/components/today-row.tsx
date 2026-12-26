@@ -1,5 +1,5 @@
-import { useRef, type ComponentRef } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { useTaskActions } from '@/hooks/use-task-actions';
 import { useTranslation } from '@/i18n';
@@ -7,7 +7,7 @@ import { useDoneBy } from '@/i18n/use-done-by';
 import { useFormatDay } from '@/i18n/use-format-day';
 import type { Household } from '@/lib/household';
 import type { Task } from '@/lib/tasks';
-import { size, spacing, useColors } from '@/theme';
+import { LARGE_TEXT, size, spacing, useColors } from '@/theme';
 
 import { AppText } from './app-text';
 import { AssigneeLine, useAssigneeName } from './assignee-line';
@@ -20,8 +20,10 @@ type TodayRowProps = {
   members: Household['members'];
   actions: ReturnType<typeof useTaskActions>;
   /** Paneli açar; `row`, panel kapanınca ekran okuyucu odağının döneceği yerdir. */
-  onOpen: (row: ComponentRef<typeof View> | null) => void;
+  onOpen: (row: TodayRowRef) => void;
 };
+
+export type TodayRowRef = RefObject<ComponentRef<typeof View> | null>;
 
 /** "Bugün" satırı: daire tamamlar, orta kısım ve "⋯" paneli açar (docs/design/bugun.md). */
 export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
@@ -29,8 +31,11 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
   const colors = useColors();
   const formatDay = useFormatDay();
   const doneBy = useDoneBy();
+  const largeText = useWindowDimensions().fontScale > LARGE_TEXT;
   const middle = useRef<ComponentRef<typeof View>>(null);
   const assignee = useAssigneeName()(task.assignee);
+  // Tamamlanınca satır kısalmaz; alttaki satırlar parmağın altından kaymaz.
+  const [pendingHeight, setPendingHeight] = useState(0);
 
   const done = task.status === 'done';
   const completion = done ? (task.completed_today.at(-1) ?? task.last_completion) : null;
@@ -42,7 +47,15 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
     task.status === 'overdue' &&
     task.due_on &&
     t('today.dueOn', { date: formatDay(task.due_on) });
-  const open = () => onOpen(middle.current);
+  const open = () => onOpen(middle);
+  const undo = completion && (
+    <UndoButton
+      title={task.title}
+      completion={completion}
+      state={actions.undoState(completion)}
+      onUndo={() => actions.undo(task, completion)}
+    />
+  );
 
   return (
     <View style={styles.row}>
@@ -68,7 +81,7 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
           )}
         </Pressable>
         {completion ? (
-          <View accessible style={styles.middle}>
+          <View ref={middle} accessible style={[styles.middle, { minHeight: Math.max(size.touchTarget, pendingHeight) }]}>
             <AppText variant="label" color="textMuted">
               {task.title}
             </AppText>
@@ -84,6 +97,7 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
             accessibilityState={{ disabled: locked }}
             disabled={locked}
             onPress={open}
+            onLayout={({ nativeEvent }) => setPendingHeight(nativeEvent.layout.height)}
             style={({ pressed }) => [styles.middle, pressed && styles.pressed]}>
             <AppText variant="label">{task.title}</AppText>
             <AssigneeLine assignee={task.assignee} members={members} />
@@ -91,12 +105,7 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
           </Pressable>
         )}
         {completion ? (
-          <UndoButton
-            title={task.title}
-            completion={completion}
-            state={actions.undoState(completion)}
-            onUndo={() => actions.undo(task, completion)}
-          />
+          !largeText && undo
         ) : (
           // Ortadaki düğmeyle aynı paneli açar; ekran okuyucuya ikinci kez okunmaz.
           <Pressable
@@ -110,10 +119,17 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
             <AppText variant="heading" color="textMuted">
               ⋯
             </AppText>
+            {/* "Geri al" gelince başlığın yeri daralmaz, satır sayısı değişmez. */}
+            {!largeText && (
+              <AppText variant="label" style={styles.reserved}>
+                {t('task.undo')}
+              </AppText>
+            )}
           </Pressable>
         )}
       </View>
       <View style={styles.below}>
+        {largeText && completion && <View style={styles.undoBelow}>{undo}</View>}
         {completion ? (
           <RowError
             state={actions.undoState(completion)}
@@ -160,9 +176,11 @@ const styles = StyleSheet.create({
   more: {
     minWidth: size.touchTarget,
     minHeight: size.touchTarget,
-    alignItems: 'center',
+    alignItems: 'flex-end',
     justifyContent: 'center',
   },
+  undoBelow: { alignItems: 'flex-start' },
+  reserved: { height: 0, opacity: 0 },
   below: { paddingLeft: size.touchTarget - CIRCLE_INSET + spacing.sm },
   pressed: { opacity: 0.6 },
 });

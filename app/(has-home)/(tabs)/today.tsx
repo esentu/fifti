@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Fragment, useRef, useState, type ComponentRef } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -8,7 +8,7 @@ import { EmptyCard } from '@/components/empty-card';
 import { LinkCard } from '@/components/link-card';
 import { TaskSheet } from '@/components/task-sheet';
 import { TaskTab } from '@/components/task-tab';
-import { TodayRow } from '@/components/today-row';
+import { TodayRow, type TodayRowRef } from '@/components/today-row';
 import { useHome } from '@/hooks/use-home';
 import { useTaskActions } from '@/hooks/use-task-actions';
 import { useTasks } from '@/hooks/use-tasks';
@@ -32,7 +32,7 @@ export default function TodayScreen() {
   const placed = useTodayLayout(list, arrangement);
   const actions = useTaskActions(household?.id);
   const [openTask, setOpenTask] = useState<string | null>(null);
-  const openedFrom = useRef<ComponentRef<typeof View> | null>(null);
+  const openedFrom = useRef<TodayRowRef | null>(null);
 
   const members = household?.members ?? [];
   const byId = new Map(list?.tasks.map((task) => [task.id, task]));
@@ -51,8 +51,8 @@ export default function TodayScreen() {
 
   const closeSheet = () => {
     setOpenTask(null);
-    const row = openedFrom.current;
     setTimeout(() => {
+      const row = openedFrom.current?.current;
       if (row) AccessibilityInfo.sendAccessibilityEvent(row, 'focus');
     }, SHEET_CLOSING_MS);
   };

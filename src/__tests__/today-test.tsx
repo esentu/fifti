@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { useLocales } from 'expo-localization';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { AccessibilityInfo, AppState } from 'react-native';
+import { AccessibilityInfo, AppState, StyleSheet } from 'react-native';
 
 import en from '@/i18n/en.json';
 import tr from '@/i18n/tr.json';
@@ -341,6 +341,14 @@ describe('tamamlama', () => {
     expect(outline()).toEqual(expected);
     for (const title of ['A', 'B', 'C']) expect(circle(title)).toBeChecked();
     expect(server.completions).toHaveLength(3);
+  });
+
+  test('tamamlanan satır kısalmaz, alttakiler yukarı kaymaz', async () => {
+    await openToday([{ title: 'Çöp', state: overdue('2026-12-24') }]);
+    await fireEvent(row('Çöp'), 'layout', { nativeEvent: { layout: { height: 71 } } });
+    await complete('Çöp');
+    const by = await screen.findByText(tr.task.done.together);
+    expect(StyleSheet.flatten(by.parent!.props.style).minHeight).toBe(71);
   });
 
   test('H11.5: diğer kişi önce tamamladıysa hata yok, onun adı yazar', async () => {
