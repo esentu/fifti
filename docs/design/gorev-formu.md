@@ -50,7 +50,7 @@ Kart, ne olduğunu her zaman söyler:
 - Geri alma hemen yapılır, formdaki kaydedilmemiş değişiklikleri etkilemez. Kart bir önceki tamamlamaya ya da `none` metnine geçer, içinde bilgi kutusu `task.undone` görünür.
 - E8, E9 ve E13 kartın içinde hata kutusundadır. E13'ten sonra düğme kapanır.
 - Diğer kişi bu arada geri aldıysa hata gösterilmez (H12.4).
-- Tarih ve saat **evin saat dilimindedir**, telefonunkinde değil; yolculukta "Bugün" ile farklı gün görünmez. Bugünkü `formatDateTime` telefonun dilimini kullanır, evinki verilmelidir.
+- Tarih ve saat **evin saat dilimindedir**, telefonunkinde değil; yolculukta "Bugün" ile farklı gün görünmez. `formatDate` evin dilimiyle (`timezone`) çağrılır.
 - Sürenin dolduğuna sunucu karar verir.
 
 ## Silme (H10.4)
