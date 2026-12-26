@@ -48,11 +48,23 @@ type Session = {
   /** Kişinin değişen adını evdeki satırına yazar; ev bilgisinin geri kalanına dokunmaz. */
   renameMe: (run: number, name: string) => void;
   /**
+   * Ev isteğinden önce çağrılır. İstek sürerken ad kaydedildiyse yanıt eski adı taşır; dönen işlev
+   * sonuca yalnızca yeni adı yazar, üyelik gibi öbür değişiklikler kalır.
+   */
+  keepNewName: () => (household: Household) => Household;
+  /**
    * Ev isteğinin sonucunu gösterir; doğru ekran kendiliğinden açılır. `run`, istek gönderilirkenki
    * oturumun numarasıdır: bu arada çıkış yapıldıysa sonuç yok sayılır (H3.3).
    */
   showHousehold: (run: number, household: Household | null, homeExit?: HomeExit) => void;
 };
+
+const withMyName = (household: Household, name: string): Household => ({
+  ...household,
+  members: household.members.map((member) =>
+    member.is_me ? { ...member, display_name: name } : member,
+  ),
+});
 
 const SessionContext = createContext<Session | null>(null);
 
@@ -71,6 +83,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useLiveConnection(state.status === 'signedIn');
   // Her yükleme ve çıkış yeni bir numara alır; eski numaralı geç yanıtlar yok sayılır.
   const latestRun = useRef(0);
+  /** Bu açılışta kaydedilen son ad ve kaçıncı kayıt olduğu */
+  const renamed = useRef({ count: 0, name: '' });
 
   const load = useCallback(async () => {
     const run = ++latestRun.current;
@@ -166,13 +180,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
       renameMe(run, name) {
         if (run !== latestRun.current) return;
-        setState((current) => {
-          if (current.status !== 'signedIn' || !current.household) return current;
-          const members = current.household.members.map((member) =>
-            member.is_me ? { ...member, display_name: name } : member,
-          );
-          return { ...current, household: { ...current.household, members } };
-        });
+        renamed.current = { count: renamed.current.count + 1, name };
+        setState((current) =>
+          current.status === 'signedIn' && current.household
+            ? { ...current, household: withMyName(current.household, name) }
+            : current,
+        );
+      },
+
+      keepNewName() {
+        const { count } = renamed.current;
+        return (household) =>
+          renamed.current.count === count ? household : withMyName(household, renamed.current.name);
       },
 
       retry() {
