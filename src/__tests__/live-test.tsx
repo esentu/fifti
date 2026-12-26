@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Alert, AppState } from 'react-native';
 
@@ -191,6 +192,53 @@ test('H14.3: eş ayrılınca açık ekran kendiliğinden tek üyeli olur, yeni k
   expect(home.invite.code).not.toBe(old);
   await pressTab(tr.tab.tasks);
   await see(tr.task.assignee.together);
+});
+
+test('ev seçimi açıkken başka telefondan eve katılınca "Bugün" açılır', async () => {
+  const app = await renderRouter('./app');
+  await seeTitle(tr.homeChoice.title);
+  await wait(1_000);
+  // Görev haberi evi okutmaz; evi hâlâ olmayan kişide ekran değişmez.
+  const before = reads();
+  live.announce([ADA], 'tasks_changed');
+  await wait(1_000);
+  expect(reads()).toEqual(before);
+  live.announce([ADA], 'household_changed');
+  await wait(1_000);
+  expect(reads()).toEqual({ ...before, home: before.home + 1 });
+  expect(app.getPathname()).toBe('/home-choice');
+
+  server.addHousehold([CAN, ADA]);
+  live.announce([ADA, CAN], 'household_changed');
+  await seeTitle(tr.tab.today);
+  expect(app.getPathname()).toBe('/today');
+  expect(router.canGoBack()).toBe(false);
+});
+
+test.each([
+  ['ev kurma', tr.homeChoice.createTitle, tr.homeCreate.title],
+  ['kodla katılma', tr.homeChoice.joinTitle, tr.homeJoin.title],
+])('%s açıkken başka telefondan eve katılınca "Bugün" açılır', async (_name, card, title) => {
+  await renderRouter('./app');
+  await seeTitle(tr.homeChoice.title);
+  await wait(1_000);
+  await press(card);
+  await seeTitle(title);
+  server.addHousehold([CAN, ADA]);
+  live.announce([ADA, CAN], 'household_changed');
+  await seeTitle(tr.tab.today);
+  expect(router.canGoBack()).toBe(false);
+});
+
+test('bağlantı kopukken katılınan ev, bağlantı gelince açılır', async () => {
+  await renderRouter('./app');
+  await seeTitle(tr.homeChoice.title);
+  await wait(1_000);
+  live.drop();
+  server.addHousehold([CAN, ADA]);
+  live.online = true;
+  await wait(12_000);
+  await seeTitle(tr.tab.today);
 });
 
 test('kişi başka telefonundan ayrılınca bu telefon da ev seçimine geçer, mesaj göstermez', async () => {

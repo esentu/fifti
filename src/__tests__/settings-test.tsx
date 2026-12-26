@@ -236,8 +236,9 @@ function holdReply(name: string) {
   let release = () => {};
   const held = new Promise<void>((resolve) => (release = resolve));
   let waiting = true;
+  const next = globalThis.fetch;
   globalThis.fetch = (async (input: string, init: RequestInit) => {
-    const reply = await fakeFetch(input, init);
+    const reply = await next(input, init);
     if (waiting && String(input).includes(name)) {
       waiting = false;
       await held;
@@ -648,20 +649,20 @@ describe('evi olmayan kişi', () => {
     expect(app.getPathname()).toBe('/home');
   });
 
-  test('ayarlar kapandıktan sonra gelen ev okuması ayrılınan evi geri getirmez', async () => {
-    const app = await openWithoutHome();
-    await seeName('Ada');
-    server.addAccount('can@example.com', 'sifre-1234', 'Can');
-    const home = server.addHousehold(['user-2', 'user-1']);
-    const release = holdReply('get_my_household');
-    live.announce(['user-1'], 'household_changed');
-    await wait(1_000);
-    // Ayarlar kapanıp yeniden açılır; yeni okuma gecikmez, ev açılır.
-    await press(tr.common.back);
+  test('evsiz ekranlar kapandıktan sonra gelen ev okuması ayrılınan evi geri getirmez', async () => {
+    storeSession(server.addAccount('ada@example.com', 'sifre-1234', 'Ada'));
+    const home = server.addHousehold([server.addAccount('can@example.com', 'sifre-1234', 'Can')]);
+    const app = await renderRouter('./app');
     await seeTitle(tr.homeChoice.title);
-    await press(tr.settings.title);
-    await seeName('Ada');
-    live.announce(['user-1'], 'household_changed');
+    await wait(1_000);
+    await press(tr.homeChoice.joinTitle);
+    // Katılma haberi yanıttan önce gelir; başlattığı okuma çok gecikir.
+    const releaseRead = holdReply('get_my_household');
+    const releaseJoin = holdReply('join_household');
+    await fireEvent.changeText(screen.getByLabelText(tr.field.code.label), home.invite.code);
+    await press(tr.homeJoin.submit);
+    await wait(1_000);
+    await releaseJoin();
     await seeTitle(tr.tab.today);
     await fireEvent.press(screen.getByRole('tab', { name: tr.tab.home }));
     await seeTitle(home.name);
@@ -669,8 +670,7 @@ describe('evi olmayan kişi', () => {
     await act(async () => alert.mock.lastCall![2]!.at(-1)!.onPress!());
     await see(tr.homeLeave.done);
     await wait(1_000);
-    server.online = false;
-    await release();
+    await releaseRead();
     expect(screen.getByText(tr.homeLeave.done)).toBeTruthy();
     expect(app.getPathname()).toBe('/home-choice');
   });
@@ -694,16 +694,15 @@ describe('evi olmayan kişi', () => {
     await openWithoutHome();
     await seeName('Ada');
     await wait(1_000);
-    const reads = () => [server.count('/profiles'), server.count('get_my_household')];
-    const before = reads();
+    const before = server.count('/profiles');
     live.announce(['user-1'], 'tasks_changed');
     await wait(1_000);
-    expect(reads()).toEqual(before);
+    expect(server.count('/profiles')).toBe(before);
     await press(tr.common.back);
     await seeTitle(tr.homeChoice.title);
     live.announce(['user-1'], 'household_changed');
     await wait(1_000);
-    expect(reads()).toEqual(before);
+    expect(server.count('/profiles')).toBe(before);
   });
 
   test('hesap silinmişse oturum kapanır ve giriş açılır', async () => {

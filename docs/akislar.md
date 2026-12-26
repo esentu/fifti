@@ -75,7 +75,9 @@ flowchart TD
 
 Evde tek kişi varken "Bugün"de bir davet kartı durur; dokununca "Ev" sekmesi açılır.
 
-"Fifti ayarları" iki yerde de aynı ekrandır; "Geri" açıldığı yere döner. Ekran açıkken kişi başka telefonundan bir eve katılırsa "Bugün", evden çıkarsa ev seçimi kendiliğinden açılır.
+"Fifti ayarları" iki yerde de aynı ekrandır; "Geri" açıldığı yere döner.
+
+Kişi başka telefonundan bir eve katılır ya da ev kurarsa, evi olmayan kişinin hangi ekranı açık olursa olsun "Bugün" kendiliğinden açılır. Başka telefonundan evden çıkarsa ev seçimi açılır.
 
 ---
 
@@ -364,7 +366,7 @@ Her kişinin kendi kanalı vardır (`user:` ve hesap kimliği). Alıcıları her
 | `household_members` ekleme, silme | `notify_household_changed` | `household_changed` | Evdekiler ve çıkan kişi |
 | `profiles` içinde ad | `notify_name_changed` | `household_changed` | Kişi ve ev arkadaşı |
 
-- `tasks_changed` gelince `get_tasks`, `household_changed` gelince `get_my_household` ve `get_tasks` çağrılır. Evi olmayan kişide yalnızca "Fifti ayarları" açıkken `profiles` ve `get_my_household` okunur.
+- `tasks_changed` gelince `get_tasks`, `household_changed` gelince `get_my_household` ve `get_tasks` çağrılır. Evi olmayan kişide `get_my_household`, "Fifti ayarları" açıkken ayrıca `profiles` okunur.
 - Haber kaçabilir. Bu yüzden sekme açılınca, uygulama öne gelince, aşağı çekilince ve kanal yeniden kurulunca da okunur; `day_ends_at` anında `get_tasks` yeniden istenir.
 
 ---
@@ -382,6 +384,7 @@ Satırı bul, soldan sağa ilerle. "Sunucu" sütunundaki fonksiyonun güncel hâ
 | Hesap açma | [sign-up.tsx](../app/%28auth%29/sign-up.tsx), [auth-errors.ts](../src/lib/auth-errors.ts) | Supabase Auth, `handle_new_user` | H1, [kayit.md](design/kayit.md) | [auth-flow-test.tsx](../src/__tests__/auth-flow-test.tsx), [04_hesap_test.sql](../supabase/tests/04_hesap_test.sql) |
 | Çıkış, oturumun saklanması | [session-provider.tsx](../src/session/session-provider.tsx), [supabase.ts](../src/lib/supabase.ts) | Supabase Auth | H3 | [auth-flow-test.tsx](../src/__tests__/auth-flow-test.tsx), [cold-start-sign-out-test.tsx](../src/__tests__/cold-start-sign-out-test.tsx) |
 | Ev seçimi | [home-choice.tsx](../app/%28no-home%29/home-choice.tsx) | - | [ev-secimi.md](design/ev-secimi.md) | [home-flow-test.tsx](../src/__tests__/home-flow-test.tsx) |
+| Başka telefondan katılınca evin açılması | [(no-home)/_layout.tsx](../app/%28no-home%29/_layout.tsx), [use-joined-home.ts](../src/hooks/use-joined-home.ts) | `get_my_household`, `notify_household_changed` | [ev-secimi.md](design/ev-secimi.md) | [settings-test.tsx](../src/__tests__/settings-test.tsx) |
 | Evi olmayan kişinin ayarları | [no-home-settings.tsx](../app/%28no-home%29/no-home-settings.tsx) (ekranın kendisi [settings.tsx](../app/settings.tsx)), [use-my-name.ts](../src/hooks/use-my-name.ts), [household.ts](../src/lib/household.ts) | `profiles` tablosu, `get_my_household`, `update_display_name` | [ev-secimi.md](design/ev-secimi.md), [ayarlar.md](design/ayarlar.md) | [settings-test.tsx](../src/__tests__/settings-test.tsx) |
 | Ev kurma | [home-create.tsx](../app/%28no-home%29/home-create.tsx), [household.ts](../src/lib/household.ts) | `create_household` | H4, [ev-kurma.md](design/ev-kurma.md) | [home-flow-test.tsx](../src/__tests__/home-flow-test.tsx), [05_ev_fonksiyonlari_test.sql](../supabase/tests/05_ev_fonksiyonlari_test.sql) |
 | Kodla katılma | [home-join.tsx](../app/%28no-home%29/home-join.tsx), [household.ts](../src/lib/household.ts) | `join_household`, `try_join_household` | H6, [kodla-katilma.md](design/kodla-katilma.md) | [home-flow-test.tsx](../src/__tests__/home-flow-test.tsx), [05_ev_fonksiyonlari_test.sql](../supabase/tests/05_ev_fonksiyonlari_test.sql) |

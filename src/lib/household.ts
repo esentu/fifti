@@ -97,16 +97,19 @@ export async function renewInviteCode(currentCode: string) {
 
 /** Evi olmayan kişinin adı; evi olanınki ev bilgisinde gelir. */
 export async function getMyName() {
-  const result = await send<{ display_name: string }>(async (supabase) => {
-    const { data } = await supabase.auth.getSession();
-    return supabase
-      .from('profiles')
-      .select('display_name')
-      .eq('id', data.session?.user.id ?? '')
-      .single()
-      // Kütüphane okumaları kendisi yineler ve hatayı saniyelerce geciktirir; kişi yeniden dener.
-      .retry(false);
-  });
+  const result = await send<{ display_name: string }>(
+    async (supabase) => {
+      const { data } = await supabase.auth.getSession();
+      return supabase
+        .from('profiles')
+        .select('display_name')
+        .eq('id', data.session?.user.id ?? '')
+        .single()
+        // Kütüphane okumaları kendisi yineler ve hatayı saniyelerce geciktirir; kişi yeniden dener.
+        .retry(false);
+    },
+    { ownProfile: true },
+  );
   return result.ok ? { ok: true as const, name: result.data.display_name } : result;
 }
 
