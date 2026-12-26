@@ -41,11 +41,16 @@ export async function callFunction<Result extends { ok: true } | Failed<string>>
   return reply.ok ? reply.data : reply;
 }
 
-/** İsteği oturumla gönderir; hataları `callFunction`da anlatıldığı gibi adlandırır. */
+/**
+ * İsteği oturumla gönderir; hataları `callFunction`da anlatıldığı gibi adlandırır. `ownProfile`:
+ * `.single()` kişinin kendi profilini okur; satır yoksa hesap silinmiştir. Başka bir tabloda
+ * satırın olmaması oturumu kapatmaz.
+ */
 export async function send<Data>(
   request: (
     supabase: SupabaseClient,
   ) => PromiseLike<{ data: unknown; error: { code: string } | null; status: number }>,
+  { ownProfile = false } = {},
 ): Promise<{ ok: true; data: Data } | Failed<RequestFailure>> {
   const supabase = getSupabase();
   try {
@@ -56,8 +61,9 @@ export async function send<Data>(
     if (!error) return { ok: true, data: data as Data };
 
     // Hesap silinmiş: oturum kapanır ve giriş ekranı açılır. 401'deki 42501 bunu göstermez;
-    // istek oturum belgesi olmadan gitmiştir. PGRST116: kişinin kendi satırı yok (`.single()`).
-    const accountGone = (status === 403 && error.code === '42501') || error.code === 'PGRST116';
+    // istek oturum belgesi olmadan gitmiştir.
+    const accountGone =
+      (status === 403 && error.code === '42501') || (ownProfile && error.code === 'PGRST116');
     if (accountGone) await dropSessionOf(supabase);
     return { ok: false, error: status === 0 ? 'offline' : 'unexpected' };
   } catch {

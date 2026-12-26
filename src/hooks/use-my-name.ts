@@ -10,15 +10,12 @@ import { useHousehold } from '@/session/use-household';
  * bilgisinde kayıttaki ilk ad kaldığı için o kullanılmaz.
  */
 export function useMyName() {
-  const { household, show, renameMe, readHousehold } = useHousehold();
+  const { household, renameMe } = useHousehold();
   const hasHome = household !== null;
   const [profileName, setProfileName] = useState<string | null>(null);
   const [error, setError] = useState<RequestFailure | null>(null);
   // Yeni okuma ya da kaydedilen ad, önceki okumanın geç yanıtını geçersiz kılar.
   const latestRead = useRef(0);
-  const latestCheck = useRef(0);
-  // Ekran kapandıktan sonra gelen ev okuması, bu arada ayrılınan evi geri getirirdi (use-home.ts gibi).
-  const watching = useRef(false);
 
   const read = async () => {
     const run = ++latestRead.current;
@@ -29,36 +26,20 @@ export function useMyName() {
     else setError(result.error);
   };
 
-  /** Kişi bu arada başka telefonundan bir eve katıldıysa o ev açılır. */
-  const openJoinedHome = async () => {
-    const run = ++latestCheck.current;
-    const result = await readHousehold();
-    if (!watching.current || run !== latestCheck.current) return;
-    if (result.ok && result.household) show(result.household);
-  };
-
-  // Dinleyici bir kez kurulur ama hep son çizimdeki işlevleri çağırır.
+  // Dinleyici bir kez kurulur ama hep son çizimdeki işlevi çağırır.
   const reread = useRef(() => {});
-  const checkHome = useRef(() => {});
   useEffect(() => {
     reread.current = () => void read();
-    checkHome.current = () => void openJoinedHome();
   });
 
   useEffect(() => {
     // Evi olanın adını ev bilgisiyle birlikte use-home.ts yeniler.
     if (hasHome) return;
-    watching.current = true;
     reread.current();
     const unsubscribe = onLiveChange((change) => {
-      if (change !== 'all') return;
-      reread.current();
-      checkHome.current();
+      if (change === 'all') reread.current();
     });
-    return () => {
-      watching.current = false;
-      unsubscribe();
-    };
+    return unsubscribe;
   }, [hasHome]);
 
   return {

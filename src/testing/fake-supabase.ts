@@ -474,7 +474,7 @@ const handle = async (input: any, init: any): Promise<Response> => {
       if (name.endsWith('_task') || name === 'undo_completion') {
         live.announce(membersOf(), 'tasks_changed');
       }
-      if (name === 'join_household') live.announce(membersOf(), 'household_changed');
+      if (/^(create|join)_household$/.test(name)) live.announce(membersOf(), 'household_changed');
       // Evi olmasa da kişinin kendi telefonlarına gider.
       if (name === 'update_display_name') {
         live.announce([...new Set([userId, ...membersOf()])], 'household_changed');
