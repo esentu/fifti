@@ -49,7 +49,8 @@ export function Screen({ children, centered }: ScreenProps) {
   return (
     <KeyboardAvoidingView
       behavior="padding"
-      style={[styles.fill, { backgroundColor: colors.background }]}>
+      // Üst boşluk burada: kayan içerik saatin altına girmez.
+      style={[styles.fill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <ScrollView
         ref={scroll}
         onScroll={(event) => {
@@ -62,7 +63,7 @@ export function Screen({ children, centered }: ScreenProps) {
           styles.content,
           centered && styles.centered,
           {
-            paddingTop: insets.top + spacing.lg,
+            paddingTop: spacing.lg,
             paddingBottom: insets.bottom + spacing.lg,
             paddingLeft: insets.left + spacing.lg,
             paddingRight: insets.right + spacing.lg,
