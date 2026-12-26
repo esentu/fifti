@@ -5,7 +5,7 @@ Alt menünün "Ev" sekmesi (`alt-menu.md`). Evin yönetildiği tek yer: işlemle
 ## Yerleşim
 1. Üst satır: solda metin düğmesi `settings.title` (`ayarlar.md`), sağda `common.signOut`. Sığmazsa ikincisi alt satıra iner.
 2. Mesaj kutusu yeri
-3. Ev rozeti (72px), altında ev adı (`title`, başlık rolü) ve ev tipi (`textMuted`), ortalı. 30 karakterlik ad iki satıra geçebilir, kesilmez.
+3. Ev rozeti (72px), altında ev adı (`title`, başlık rolü) ve ev tipi (`textMuted`), ortalı. 30 karakterlik ad iki satıra geçebilir, kesilmez. Büyük yazıda kelime bölünmez (`tema.md`, "Yazı").
 4. Kart **Evdekiler** (`home.members`): üye satırları, en az 44px. Üye işareti, ad ve kendi satırında `home.you`. Evi kuran üsttedir. Uzun ad boşluksuz da olsa kendi hücresinde alt satıra geçer; hücre daralır, kart taşmaz ve `home.you` hep tam görünür.
 5. Kart **Davet kodu**
 6. Kart **Evi yönet** (`home.manage`): "Evden ayrıl" ve "Evi sil", arada 1px `divider`
@@ -45,14 +45,15 @@ Her işlem: sola yaslı silme düğmesi (en az 44px), altında bir satır açık
 | `homeDelete.action` | Açık, `homeDelete.hint` | Kapalı, `homeDelete.closed` |
 
 - Bir istek sürerken öbür işlem, paylaşma ve yenileme de kapanır; açıklamalar değişmez.
-- Hata kutusu, ilgili işlemin düğmesinin üstünde görünür.
+- Hata kutusu, ilgili işlemin düğmesinin üstünde görünür; görünen kısmın dışındaysa ekran ona kayar.
+- Büyük yazıda düğme iki satıra inerse açıklaması gibi sola yaslanır.
 
 ## Evden ayrılma
 1. `homeLeave.action` telefonun uyarı penceresini açar: `homeLeave.confirmTitle`, `homeLeave.confirmBody`, düğmeler `common.cancel` (iptal türü) ve `homeLeave.action` (silme türü).
 2. Onaylanınca düğme yükleniyor hâline geçer (`homeLeave.leaving`).
 3. Başarılıysa ev seçimi açılır, bilgi kutusunda `homeLeave.done`. Yinelenen istekte de sonuç aynıdır; kişi bu arada başka bir eve geçtiyse o evden ayrılmaz, hata gösterilmeden o evin ekranı görünür (H14.8).
 4. **E8, E9:** Düğmenin üstünde; ekrandaki bilgiler kalır. İstek sunucuda tamamlanmış olabilir: ev bilgisi bir kez kendiliğinden istenir, kişinin evi kalmamışsa 3. adım uygulanır.
-5. **E15:** Üstteki mesaj kutusunda; ekran tek üyeli hâle geçer.
+5. **E15:** Düğmenin üstünde; ekran tek üyeli hâle geçer, düğme kapanır. Davet kartı uzadığı için ekran mesajı gösterecek kadar kayar. Mesaj, kişi yeni bir işlem yapana, ekranı yenileyene ya da eve biri katılana kadar durur.
 6. **Kalan kişi:** Ekranı tek üyeli hâle geçer, `home.waiting` görünür. Eski kod "Tek üye, süresi dolmuş kod" hâlindedir; yeni kod `home.invite.renew` ile alınır (H14.3). Ayrıca mesaj gösterilmez.
 
 ## Ev silme

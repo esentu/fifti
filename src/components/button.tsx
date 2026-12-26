@@ -13,6 +13,8 @@ type ButtonProps = {
   /** Verilirse yazının yerinde gösterge döner, basış çalışmaz ve ekran okuyucu bu metni okur. */
   busyLabel?: string;
   disabled?: boolean;
+  /** Yazı satıra sığmayınca ortalanmaz, sola yaslanır. */
+  alignLeft?: boolean;
 };
 
 const labelColors = {
@@ -29,6 +31,7 @@ export function Button({
   kind = 'primary',
   busyLabel,
   disabled,
+  alignLeft,
 }: ButtonProps) {
   const colors = useColors();
   const busy = busyLabel !== undefined;
@@ -59,7 +62,10 @@ export function Button({
       }}
       style={({ pressed }) => [styles.base, filled && styles.filled, surface(pressed)]}>
       {/* Yazı yerinde kalır ki düğmenin ölçüsü değişmesin. */}
-      <AppText variant="label" color={labelColor} style={[styles.label, busy && styles.hidden]}>
+      <AppText
+        variant="label"
+        color={labelColor}
+        style={[!alignLeft && styles.centered, busy && styles.hidden]}>
         {label}
       </AppText>
       {busy && (
@@ -86,7 +92,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: size.outline,
   },
-  label: { textAlign: 'center' },
+  centered: { textAlign: 'center' },
   hidden: { opacity: 0 },
   indicator: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
 });
