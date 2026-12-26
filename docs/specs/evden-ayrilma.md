@@ -6,6 +6,8 @@ Kaynak: #26, #9'daki telefon denemesi, `docs/decisions.md`. İş: #27. Bu spec'i
 
 Numaralar `docs/specs/gorevler-ve-bugun.md` dosyasından devam eder. Bu spec, `docs/specs/hesap-ve-ev.md` içindeki H5.6 ve H7.1'in "görünmez" kuralının yerine geçer.
 
+**Sprint 3'te değişenler:** H13.4 ve H14.1 giderleri de kapsar: ev silinince giderler ve bütçe de silinir, ayrılınca evde kalır (`giderler.md`, H19).
+
 ## Hikâyeler
 
 ### H13. Ev yönetimi
@@ -44,9 +46,9 @@ Evin bir üyesi olarak evle ilgili işlemleri her zaman aynı yerde bulmak istiy
 
 ## Kapsam dışı
 - Diğer kişiyi evden çıkarma
-- Giderlerin ayrılmadan sonra ne olacağı; gider sprintinde ele alınır
+- Giderlerin ayrılmadan sonra ne olacağı: `giderler.md` (H19)
 - **Uygulama içinden hesap silme (AS-7).** Ertelendi: giriş kaydını sunucuda yetkili bir işlemle silmeyi, kimliği yeniden doğrulamayı ve ayrı güvenlik testlerini gerektirir, haftaya sığmaz. Mağaza şartıdır ve yayın öncesi listede durur; yayından önce ayrı hikâyeyle yapılır.
-- Ev adı ve tipini değiştirme (AS-9): ev tipi para modunu etkiler, giderlerle birlikte ele alınır
+- Ev adı ve tipini değiştirme (AS-9): ev tipi para modunu etkiler, bölüşmeyle birlikte ele alınır
 
 ## Açık sorular
 Yok. Ayrılanın kayıtlarıyla bağı (H14.5) için kurucu kararı 2026-12-26'da verildi: kaydın kime ait olduğu sunucuda tutulur, kalan kişi adını görmez, bağ hesap silinince kalkar (`docs/decisions.md`).
