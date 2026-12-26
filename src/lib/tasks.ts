@@ -2,6 +2,7 @@ import {
   callFunction,
   toRequestFailure,
   type Failed,
+  type FunctionArgs,
   type RequestFailure,
 } from './call-function';
 import type { LocalDate } from './local-date';
@@ -70,12 +71,23 @@ export type TaskDraft = {
   assigneeId: string | null;
 };
 
-/** `homeChanged`: kişi artık o evde olmayabilir; ev bilgisi yeniden okunur, metin E9'dur. */
-export type TaskFailure = 'taskDeleted' | 'memberLeft' | 'homeChanged' | RequestFailure;
+/**
+ * `homeChanged`: kişi artık o evde olmayabilir; ev bilgisi yeniden okunur, metin E9'dur.
+ * `periodChanged`: işin günü geçti; hata yazılmaz, liste yenilenir.
+ */
+export type TaskFailure =
+  | 'taskDeleted'
+  | 'memberLeft'
+  | 'homeChanged'
+  | 'periodChanged'
+  | 'undoExpired'
+  | RequestFailure;
 
 const failures: Record<string, TaskFailure> = {
   task_deleted: 'taskDeleted',
   member_left: 'memberLeft',
+  period_changed: 'periodChanged',
+  too_late: 'undoExpired',
   not_found: 'homeChanged',
   not_member: 'homeChanged',
   no_household: 'homeChanged',
@@ -83,7 +95,7 @@ const failures: Record<string, TaskFailure> = {
 
 async function call<Success extends { ok: true }>(
   name: string,
-  args?: Record<string, string | number | null>,
+  args?: FunctionArgs,
 ) {
   const result = await callFunction<Success | Failed<string>>(name, args);
   if (result.ok) return result;
@@ -115,6 +127,27 @@ export const updateTask = (taskId: string, draft: TaskDraft) =>
 export const deleteTask = (taskId: string) =>
   call<{ ok: true }>('delete_task', { p_task_id: taskId });
 
+/** Bir dokunuşun isteği. Yeniden denemede aynısı gider; ikinci kayıt oluşmaz (H11.7). */
+export type CompletionAttempt = {
+  /** Ekrandaki satırın günü; "gerektiğinde"de null */
+  dueOn: LocalDate | null;
+  together: boolean;
+  requestId: string;
+};
+
+/** Diğer kişi önce tamamladıysa da başarılıdır; `task` onun kaydıyla döner (H11.5). */
+export const completeTask = (taskId: string, { dueOn, together, requestId }: CompletionAttempt) =>
+  call<{ ok: true; task: Task; already_completed: boolean }>('complete_task', {
+    p_task_id: taskId,
+    p_due_on: dueOn,
+    p_together: together,
+    p_request_id: requestId,
+  });
+
+/** Zaten geri alınmışsa da başarılıdır (H12.4). */
+export const undoCompletion = (completionId: string) =>
+  call<{ ok: true; task: Task }>('undo_completion', { p_completion_id: completionId });
+
 /** Sunucudaki görev formdaki bilgilerle aynı mı? */
 export function matchesDraft(task: Task, draft: TaskDraft): boolean {
   const args = toArgs(draft);
@@ -131,11 +164,12 @@ export function matchesDraft(task: Task, draft: TaskDraft): boolean {
 /** Sıradaki gün; eklemeden sonraki ilk gün de budur. "Gerektiğinde" görevde null. */
 export const upcomingDay = (task: Task): LocalDate | null => task.due_on ?? task.next_on;
 
+export const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 /** "Görevler" sırası: gecikenler, sıradaki güne göre öbürleri, en sonda "Gerektiğinde". */
 export function sortTasks(tasks: Task[], language: string): Task[] {
   const group = (task: Task) =>
     task.status === 'overdue' ? 0 : task.repeat === 'as_needed' ? 2 : 1;
-  const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   return [...tasks].sort(
     (a, b) =>
       group(a) - group(b) ||

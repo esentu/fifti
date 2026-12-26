@@ -44,6 +44,7 @@ export function useTranslation() {
   const language = choice === 'system' ? phoneLanguage : choice;
   const t = useMemo(() => createTranslator(language), [language]);
   const uses24HourClock = useCalendars()[0]?.uses24hourClock ?? true;
-  const formatDate = (isoDate: string) => formatDateTime(isoDate, language, uses24HourClock);
+  const formatDate = (isoDate: string, timeZone?: string) =>
+    formatDateTime(isoDate, language, uses24HourClock, timeZone);
   return { t, language, formatDate };
 }

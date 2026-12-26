@@ -1,0 +1,92 @@
+import type { RealtimeChannel } from '@supabase/supabase-js';
+
+import { getSupabase } from './supabase';
+
+// Sözleşme: docs/api/gorev-fonksiyonlari.md, "Canlı bağlantı"
+
+/** `all`: üyeler de değişmiş olabilir. Haber veri taşımaz; dinleyen, bilgiyi yeniden okur. */
+export type LiveChange = 'tasks' | 'all';
+
+/** Art arda gelen haberler tek yenileme olur. */
+const MERGE_MS = 200;
+/** Sunucunun kapattığı kanal bu kadar sonra yeniden kurulur. */
+const REOPEN_MS = 5_000;
+
+const listeners = new Set<(change: LiveChange) => void>();
+
+export function onLiveChange(listener: (change: LiveChange) => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+// Kapanmakta olan bağlantının üstüne yenisi kurulamaz; açılış bunu bekler.
+let closing: Promise<unknown> = Promise.resolve();
+
+/**
+ * Oturumdaki kişinin canlı kanalını açar; dönen işlev kanalı ve bağlantıyı kapatır. Kopan bağlantıyı
+ * kütüphane kendisi yeniler. Bağlantı hiç kurulamasa da uygulama çalışır, yalnızca haber gelmez.
+ */
+export function openLiveUpdates(): () => void {
+  // Çıkışta istemci değişir; kanal açıldığı istemcide kapatılır.
+  const client = getSupabase();
+  let open = true;
+  let channel: RealtimeChannel | null = null;
+  let reopenTimer: ReturnType<typeof setTimeout> | undefined;
+  let mergeTimer: ReturnType<typeof setTimeout> | undefined;
+  let pending: LiveChange = 'tasks';
+
+  const tell = (change: LiveChange) => {
+    if (!open) return;
+    if (change === 'all') pending = 'all';
+    mergeTimer ??= setTimeout(() => {
+      const merged = pending;
+      mergeTimer = undefined;
+      pending = 'tasks';
+      listeners.forEach((listener) => listener(merged));
+    }, MERGE_MS);
+  };
+
+  const reopenLater = () => {
+    if (!open) return;
+    clearTimeout(reopenTimer);
+    reopenTimer = setTimeout(start, REOPEN_MS);
+  };
+
+  const connect = async () => {
+    await closing;
+    if (!open) return;
+    const { data } = await client.auth.getSession();
+    if (!open) return;
+    if (!data.session) return reopenLater();
+    // Belgenin süresi dolduğu için kapanan kanal yeni belgeyle açılır.
+    await client.realtime.setAuth();
+    if (!open) return;
+
+    channel = client
+      .channel(`user:${data.session.user.id}`, {
+        config: { private: true, broadcast: { replication_ready: true } },
+      })
+      .on('broadcast', { event: 'tasks_changed' }, () => tell('tasks'))
+      .on('broadcast', { event: 'household_changed' }, () => tell('all'))
+      .on('system', {}, ({ status }) => {
+        // Haberler bundan sonra ulaşır; bağlantı kurulurken olanlar okunur.
+        if (status === 'ok') tell('all');
+      })
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') tell('all');
+        // Kütüphane, sunucunun kapattığı kanala yeniden abone olmaz.
+        if (status === 'CLOSED') reopenLater();
+      });
+  };
+  const start = () => void connect().catch(reopenLater);
+  start();
+
+  return () => {
+    open = false;
+    clearTimeout(reopenTimer);
+    clearTimeout(mergeTimer);
+    if (!channel) return;
+    void client.removeChannel(channel);
+    closing = client.realtime.disconnect().catch(() => {});
+  };
+}

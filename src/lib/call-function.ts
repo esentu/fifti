@@ -4,6 +4,8 @@ import { dropSessionOf, getSupabase } from './supabase';
 
 export type RequestFailure = 'offline' | 'unexpected';
 
+export type FunctionArgs = Record<string, string | number | boolean | null>;
+
 export type Failed<E extends string> = { ok: false; error: E };
 
 /** Oturum yenileme bağlantı yokken yarım dakika sürebilir; en çok bu kadar beklenir. */
@@ -32,7 +34,7 @@ async function sessionFailure(supabase: SupabaseClient): Promise<RequestFailure 
  */
 export async function callFunction<Result extends { ok: true } | Failed<string>>(
   name: string,
-  args?: Record<string, string | number | null>,
+  args?: FunctionArgs,
 ): Promise<Result | Failed<RequestFailure>> {
   const supabase = getSupabase();
   try {

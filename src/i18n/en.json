@@ -150,6 +150,17 @@
     "nothing": {
       "title": "Nothing to do today",
       "next": "Next up: %{task}, %{date}"
+    },
+    "section": {
+      "overdue": "Overdue",
+      "due": "Due today",
+      "asNeeded": "As needed",
+      "done": "Done today"
+    },
+    "dueOn": "Due %{date}",
+    "allDone": {
+      "title": "All done for today",
+      "body": "Nice work."
     }
   },
   "tasks": {
@@ -183,7 +194,23 @@
     },
     "added": "Added. First day: %{date}.",
     "saved": "Saved. Next: %{date}.",
-    "savedAsNeeded": "Saved."
+    "savedAsNeeded": "Saved.",
+    "choose": {
+      "me": "I did it",
+      "together": "We did it together",
+      "togetherLater": "You can use this once the second person joins."
+    },
+    "done": {
+      "me": "Done by you",
+      "other": "Done by %{name}",
+      "together": "Done together"
+    },
+    "formerMember": "someone who left the home",
+    "undo": "Undo",
+    "undone": "Undone.",
+    "completeLabel": "Mark as done: %{task}",
+    "undoLabel": "Undo: %{task}",
+    "addedAsNeeded": "Added. Find it on the Today screen, under \"As needed\"."
   },
   "taskForm": {
     "addTitle": "New task",
@@ -192,7 +219,12 @@
     "adding": "Adding the task",
     "save": "Save",
     "saving": "Saving",
-    "ruleChange": "The new schedule starts today."
+    "ruleChange": "The new schedule starts today.",
+    "last": {
+      "title": "Last completed",
+      "none": "Not completed yet.",
+      "expired": "It has been more than 24 hours, so this can't be undone."
+    }
   },
   "taskDelete": {
     "action": "Delete task",
@@ -214,7 +246,7 @@
     "complete": "You are both here.",
     "invite": {
       "title": "Invite code",
-      "help": "Send this code to the person you live with. Once they join, pull down to refresh.",
+      "help": "Send this code to the person you live with. They will show up here once they join.",
       "codeLabel": "Invite code: %{code}",
       "validUntil": "Valid until: %{date}",
       "share": "Share code",
@@ -230,7 +262,7 @@
   "homeDelete": {
     "action": "Delete home",
     "confirmTitle": "Delete this home?",
-    "confirmBody": "%{home} and its invite code will be deleted. This can't be undone. You keep your account and can set up or join another home.",
+    "confirmBody": "%{home}, its invite code and all its tasks will be deleted. This can't be undone. You keep your account and can set up or join another home.",
     "cancel": "Cancel",
     "confirm": "Delete home",
     "deleting": "Deleting your home",
@@ -264,6 +296,7 @@
     "renewHomeFull": "The second person has joined. You don't need a new code.",
     "deleteHomeFull": "The second person has joined, so the home wasn't deleted.",
     "taskDeleted": "This task has been deleted.",
-    "memberLeft": "The other person has left the home. Check your choice."
+    "memberLeft": "The other person has left the home. Check your choice.",
+    "undoExpired": "This was completed more than 24 hours ago, so it can't be undone."
   }
 }

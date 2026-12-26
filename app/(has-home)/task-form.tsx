@@ -3,9 +3,11 @@ import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, StyleSheet, View } from 'react-native';
 
+import { announce } from '@/components/announce';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { ChoiceList } from '@/components/choice-list';
+import { LastCompletionCard } from '@/components/last-completion-card';
 import { MessageBox } from '@/components/message-box';
 import { MonthDayField } from '@/components/month-day-field';
 import { OptionGrid } from '@/components/option-grid';
@@ -131,6 +133,14 @@ function TaskForm({ homeId, today, task, place }: TaskFormProps) {
   ];
   // Seçilen kişi evden ayrıldıysa seçim boşalır (E14).
   const assignee = assignees.some(({ value }) => value === chosenAssignee) ? chosenAssignee : null;
+  // Ayrıldığı arka planda öğrenildiyse nedeni hemen yazar; reddedilen kayıtta bunu form duyurur.
+  const assigneeError =
+    form.field('assignee').error ?? (assignee || !household ? undefined : t('error.memberLeft'));
+  const leftUnnoticed = !!household && !assignee && chosenAssignee !== leftMember;
+  const leftMessage = leftUnnoticed ? t('error.memberLeft') : null;
+  useEffect(() => {
+    if (leftMessage) announce(leftMessage);
+  }, [leftMessage]);
 
   /** Eklemede yanıtı kaybolan istek görevi oluşturmuş olabilir; o zaman son yazılanlar da kaydedilir. */
   const add = async (draft: TaskDraft) => {
@@ -305,6 +315,8 @@ function TaskForm({ homeId, today, task, place }: TaskFormProps) {
       </View>
       <ChoiceList
         {...form.field('assignee')}
+        error={assigneeError}
+        announceError={form.field('assignee').announceError || leftUnnoticed}
         disabled={locked}
         label={t('field.assignee.label')}
         options={assignees}
@@ -327,6 +339,14 @@ function TaskForm({ homeId, today, task, place }: TaskFormProps) {
         largeTextColumns={1}
         disabled={locked}
       />
+      {task && (
+        <LastCompletionCard
+          homeId={homeId}
+          task={task}
+          disabled={locked}
+          onTaskDeleted={showDeletedElsewhere}
+        />
+      )}
       {task && (
         <View style={styles.delete}>
           {deleteFailure && <MessageBox message={t(`error.${deleteFailure}`)} />}

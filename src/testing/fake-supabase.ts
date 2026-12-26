@@ -6,6 +6,8 @@ import type { Invite } from '@/lib/household';
 import { nextDay, weekdayOf } from '@/lib/local-date';
 import type { Difficulty, Repeat, Task } from '@/lib/tasks';
 
+import { live } from './fake-socket';
+
 type Account = { id: string; password: string; name: string };
 type FakeHousehold = {
   id: string;
@@ -31,6 +33,22 @@ type FakeTask = {
   /** Verilirse hesaplanan durumun yerine geçer (ör. gecikmiş görev). */
   state?: Partial<Pick<Task, 'status' | 'due_on' | 'next_on'>>;
 };
+type FakeCompletion = {
+  id: string;
+  taskId: string;
+  requestId: string;
+  completedAt: string;
+  /** Evin günü */
+  on: string;
+  /** Kapanan işin günü; "gerektiğinde"de null */
+  dueOn: string | null;
+  /** Yapanların hesap kimlikleri */
+  people: string[];
+  together: boolean;
+  undone: boolean;
+  /** 24 saat doldu */
+  expired: boolean;
+};
 type Failure = { status: number; body: object };
 
 /** Sunucunun günü: cumartesi */
@@ -44,6 +62,7 @@ export const server = {
   accounts: new Map<string, Account>(),
   households: [] as FakeHousehold[],
   tasks: [] as FakeTask[],
+  completions: [] as FakeCompletion[],
   today: TODAY,
   codesIssued: 0,
   tooManyAttempts: false,
@@ -63,6 +82,8 @@ export const server = {
     this.accounts.clear();
     this.households.length = 0;
     this.tasks.length = 0;
+    this.completions.length = 0;
+    live.reset();
     this.today = TODAY;
     this.codesIssued = 0;
     this.tooManyAttempts = false;
@@ -113,6 +134,24 @@ export const server = {
     this.tasks.push(task);
     return task;
   },
+  /** Tamamlama kaydı; varsayılan olarak bugünün işini 13.30'da (İstanbul) kapatır. */
+  addCompletion(task: FakeTask, people: string[], values: Partial<FakeCompletion> = {}) {
+    const completion: FakeCompletion = {
+      id: `tamamlama-${this.completions.length + 1}`,
+      taskId: task.id,
+      requestId: `istek-t${this.completions.length + 1}`,
+      completedAt: `${this.today}T10:30:00+00:00`,
+      on: this.today,
+      dueOn: task.repeat === 'as_needed' ? null : (task.state?.due_on ?? this.today),
+      people,
+      together: people.length > 1,
+      undone: false,
+      expired: false,
+      ...values,
+    };
+    this.completions.push(completion);
+    return completion;
+  },
   count(path: string) {
     return this.requests.filter((request) => request.path.includes(path)).length;
   },
@@ -158,6 +197,26 @@ function callFunction(name: string, args: any, userId: string): object {
       : null,
   });
 
+  const completionView = (item: FakeCompletion) => ({
+    id: item.id,
+    completed_at: item.completedAt,
+    completed_on: item.on,
+    together: item.together,
+    people: item.people.map((id) =>
+      mine!.members.includes(id)
+        ? { member_id: `uye-${id}`, display_name: nameOf(id), is_me: id === userId }
+        : { member_id: null, display_name: null, is_me: false },
+    ),
+    can_undo: !item.expired,
+  });
+  const completionsOf = (task: FakeTask) =>
+    server.completions.filter(({ taskId, undone }) => taskId === task.id && !undone);
+  /** Bekleyen işin günü; kapanmışsa kaydı */
+  const dueOf = (task: FakeTask) => {
+    const { due_on: dueOn } = { ...scheduleOf(task), ...task.state };
+    return { dueOn, closed: completionsOf(task).find((item) => dueOn && item.dueOn === dueOn) };
+  };
+
   const taskView = (task: FakeTask) => ({
     id: task.id,
     title: task.title,
@@ -175,8 +234,11 @@ function callFunction(name: string, args: any, userId: string): object {
         : null,
     ...scheduleOf(task),
     ...task.state,
-    completed_today: [],
-    last_completion: null,
+    ...(dueOf(task).closed && { status: 'done', due_on: null }),
+    completed_today: completionsOf(task)
+      .filter(({ on }) => on === server.today)
+      .map(completionView),
+    last_completion: completionsOf(task).map(completionView).at(-1) ?? null,
   });
   const ownTask = server.tasks.find(({ id, homeId }) => id === args?.p_task_id && homeId === mine?.id);
   const memberLeft =
@@ -224,6 +286,30 @@ function callFunction(name: string, args: any, userId: string): object {
       if (!ownTask) return fail('not_found');
       ownTask.deleted = true;
       return { ok: true };
+    case 'complete_task': {
+      if (!ownTask) return fail('not_found');
+      const known = server.completions.find(({ requestId }) => requestId === args.p_request_id);
+      if (known) return { ok: true, already_completed: false, task: taskView(ownTask) };
+      if (ownTask.deleted) return fail('task_deleted');
+      if (args.p_together && mine!.members.length < 2) return fail('member_left');
+      const { dueOn, closed } = dueOf(ownTask);
+      if (dueOn !== args.p_due_on) return fail('period_changed');
+      if (!closed) {
+        server.addCompletion(ownTask, args.p_together ? [...mine!.members] : [userId], {
+          requestId: args.p_request_id,
+        });
+      }
+      return { ok: true, already_completed: !!closed, task: taskView(ownTask) };
+    }
+    case 'undo_completion': {
+      const item = server.completions.find(({ id }) => id === args.p_completion_id);
+      const task = server.tasks.find(({ id, homeId }) => id === item?.taskId && homeId === mine?.id);
+      if (!item || !task) return fail('not_found');
+      if (task.deleted) return fail('task_deleted');
+      if (item.expired && !item.undone) return fail('too_late');
+      item.undone = true;
+      return { ok: true, task: taskView(task) };
+    }
     case 'get_my_household':
       return view(mine);
     case 'create_household':
@@ -343,7 +429,21 @@ const handle = async (input: any, init: any): Promise<Response> => {
   if (path.includes('/rpc/')) {
     // join_household süzgeç ve sütun seçimi kabul etmez; hiçbir çağrıda kullanılmaz.
     if (url.search || init.method !== 'POST') throw new Error(`Süzgeçli istek: ${path}`);
-    return json(200, callFunction(url.pathname.split('/').pop()!, body, userOf(init)));
+    const name = url.pathname.split('/').pop()!;
+    const userId = userOf(init);
+    const membersOf = () =>
+      server.households.find(({ members }) => members.includes(userId))?.members ?? [];
+    const before = membersOf();
+    const reply = callFunction(name, body, userId);
+    // Haber değişikliği yapana da gider.
+    if ('ok' in reply && reply.ok) {
+      if (name.endsWith('_task') || name === 'undo_completion') {
+        live.announce(membersOf(), 'tasks_changed');
+      }
+      if (name === 'join_household') live.announce(membersOf(), 'household_changed');
+      if (name === 'delete_household') live.announce(before, 'household_changed');
+    }
+    return json(200, reply);
   }
   throw new Error(`Sahte sunucu bu isteği tanımıyor: ${path}`);
 };

@@ -12,7 +12,7 @@ import { MessageBox } from '@/components/message-box';
 import { Screen } from '@/components/screen';
 import { ScreenTitle } from '@/components/screen-title';
 import { TopBar } from '@/components/top-bar';
-import { useHome, type HomeMessage } from '@/hooks/use-home';
+import { useHomeTab, type HomeMessage } from '@/hooks/use-home';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import type { HouseholdType } from '@/lib/household';
 import { useSession } from '@/session/session-provider';
@@ -29,7 +29,7 @@ export default function HomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { signOut } = useSession();
-  const home = useHome();
+  const home = useHomeTab();
   const { household, message, busy } = home;
 
   // Ev silinince ya da çıkış yapılınca ekran kapanana kadar bir an boş kalır.
