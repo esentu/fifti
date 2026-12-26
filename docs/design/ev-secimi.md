@@ -4,7 +4,7 @@ Akışın 2. adımı: oturum var, ev yok. Hikâyeler: H3, H4, H6.
 
 ## Yerleşim
 1. Üst satır: solda 32px logo, sağda `common.signOut`
-2. Bilgi kutusu yeri (yalnızca ev silindikten sonra)
+2. Bilgi kutusu yeri (yalnızca ev silindikten ya da evden ayrıldıktan sonra)
 3. Başlık `homeChoice.title`, altında `homeChoice.subtitle`
 4. Kart: `homeChoice.createTitle` + `homeChoice.createBody`
 5. Kart: `homeChoice.joinTitle` + `homeChoice.joinBody`
@@ -16,7 +16,7 @@ Alt başlık ve kart metinleri, iki kişinin de ayrı ev kurmasını önlemek i�
 ## Durumlar
 - **Boş:** Ekranın kendisi boş durumdur.
 - **Yükleniyor ve hata:** Kendi isteği yoktur; ev bilgisi açılış ekranında alınır (`acilis.md`).
-- **Ev silindikten sonra:** Bilgi kutusunda `homeDelete.done`. Başka ekrana gidip dönünce görünmez.
+- **Ev silindikten ya da evden ayrıldıktan sonra:** Bilgi kutusunda `homeDelete.done` ya da `homeLeave.done`. Başka ekrana gidip dönünce görünmez.
 - **Çıkış:** Onay sormaz, bağlantı olmasa da çalışır, giriş ekranını açar.
 
 ## Klavye açıkken

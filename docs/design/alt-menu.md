@@ -24,7 +24,7 @@ Hikâye: H8. Evi olan kullanıcının üç ana ekranını birbirine bağlar. Kul
 - Yazı en çok 1.5 kat büyür; sekme yükseklikle uyum sağlar, yazı kesilmez.
 - İşaretler `View` ile çizilir, ek paket ya da görüntü gerekmez (24x24 alan, çizgi 2px):
   - Bugün: 20px daire çizgisi, içinde 45° döndürülmüş iki kenarlı onay işareti
-  - Görevler: üç satır; her satırda 4px nokta ve 14x2 çizgi, satır arası 5px
+  - Görevler: üç satır; her satırda 4px nokta ve 14x2 çizgi, satır arası 3px
   - Ev: 22 geniş, 10 yüksek dolu üçgen; altında 16x10 dolu gövde
 
 ## Davranış

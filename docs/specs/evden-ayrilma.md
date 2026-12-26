@@ -40,14 +40,13 @@ Evin bir üyesi olarak evle ilgili işlemleri her zaman aynı yerde bulmak istiy
 
 | No | Durum | TR | EN | Kullanıcı ne yapabilir |
 | --- | --- | --- | --- | --- |
-| E15 | Ayrılmak isteyen kişi evde tek kalmış | Evde tek kişi kaldın. Çıkmak için evi silebilirsin. | You're the only one left in this home. To leave, you can delete it. | Evi siler ya da kalır |
+| E15 | Ayrılmak isteyen kişi evde tek kalmış | Evde artık yalnızca sen varsın. Çıkmak istersen evi silebilirsin. | You're the only one left in this home. To leave, you can delete it. | Evi siler ya da kalır |
 
 ## Kapsam dışı
 - Diğer kişiyi evden çıkarma
 - Giderlerin ayrılmadan sonra ne olacağı; gider sprintinde ele alınır
 - **Uygulama içinden hesap silme (AS-7).** Ertelendi: giriş kaydını sunucuda yetkili bir işlemle silmeyi, kimliği yeniden doğrulamayı ve ayrı güvenlik testlerini gerektirir, haftaya sığmaz. Mağaza şartıdır ve yayın öncesi listede durur; yayından önce ayrı hikâyeyle yapılır.
 - Ev adı ve tipini değiştirme (AS-9): ev tipi para modunu etkiler, giderlerle birlikte ele alınır
-- Uygulama içinde dil seçimi (AS-8): sonraki bir sprint
 
 ## Açık sorular
 1. **Ayrılanın kayıtlarıyla bağı (gizlilik, H14.5).** Kişi evden ayrılınca tamamlama kayıtlarının kime ait olduğu sunucuda tutulsun mu?

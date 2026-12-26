@@ -41,6 +41,8 @@ Süs olarak kullanılan marka renkleri (sınır aranmaz, bilgi olarak):
 | Mavi | 4.53 | 4.85 | 3.75 | 3.31 |
 | Sarı | 1.47 | 1.58 | 11.54 | 10.19 |
 
+`overlay` panelin arkasındaki karartmadır; üstünde metin durmaz.
+
 `divider` yalnızca süstür; kartı ya da alanı ayırt etmek için tek başına ona güvenilmez.
 
 ## Yazı
@@ -53,5 +55,5 @@ Telefonun kendi yazı tipi. Kullanım yerleri `typography.ts` içindeki açıkla
 Ekran kenarı `lg`, alanlar arası `lg`, etiket ile alan arası `sm`, kart içi `md`, kartlar arası `md`.
 
 ## Uygulama için gerekenler
-- Tema telefonun ayarını izler; uygulamada tema seçimi yoktur.
+- Tema başta telefonun ayarını izler; kişi "Fifti ayarları"ndan açık ya da koyu seçebilir (`ayarlar.md`, #37).
 - Koyu temanın çalışması için `app.json` içindeki `userInterfaceStyle` değeri `light` yerine `automatic`, `app/_layout.tsx` içindeki `StatusBar` değeri `dark` yerine `auto` olmalıdır.
