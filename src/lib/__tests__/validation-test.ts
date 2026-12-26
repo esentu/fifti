@@ -1,7 +1,10 @@
 import {
+  normalizeCode,
   normalizeName,
+  validateCode,
   validateEmail,
   validateExistingPassword,
+  validateHomeName,
   validateMemberName,
   validateNewPassword,
 } from '../validation';
@@ -70,4 +73,34 @@ describe('şifre', () => {
     expect(validateExistingPassword('')).toBe('field.password.required');
     expect(validateExistingPassword('1')).toBeUndefined();
   });
+});
+
+describe('ev adı', () => {
+  test('üye adıyla aynı kural, en çok 30 kod noktası', () => {
+    expect(validateHomeName(' \u200b ')).toBe('field.homeName.required');
+    expect(validateHomeName('ğ'.repeat(30))).toBeUndefined();
+    expect(validateHomeName('g\u0306'.repeat(30))).toBeUndefined();
+    expect(validateHomeName('🏠'.repeat(31))).toBe('field.homeName.tooLong');
+  });
+});
+
+describe('davet kodu', () => {
+  test('H6.2: kenar boşluğu ve küçük harf fark etmez', () => {
+    expect(normalizeCode(' \u200bk7m4px\u00a0')).toBe('K7M4PX');
+  });
+
+  test('H6.2: harf çevirisi telefonun dilinden etkilenmez', () => {
+    const turkish = jest
+      .spyOn(String.prototype, 'toLocaleUpperCase')
+      .mockImplementation(() => 'İ');
+    expect(normalizeCode('kiwiii')).toBe('KIWIII');
+    turkish.mockRestore();
+    // Yalnızca a-z çevrilir; ı ve İ olduğu gibi kalır ve sunucuda geçersiz kod olur.
+    expect(normalizeCode('ıİğabc')).toBe('ıİğABC');
+  });
+
+  test.each(['', '   ', 'K7M4P', 'K7M4PXY', 'K7M 4PX'])('H6.3: %j gönderilemez', (code) => {
+    expect(validateCode(code)).toBe('field.code.length');
+  });
+  test('6 karakter gönderilir', () => expect(validateCode(' k7m4px ')).toBeUndefined());
 });

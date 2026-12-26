@@ -1,0 +1,609 @@
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { useLocales } from 'expo-localization';
+import { router } from 'expo-router';
+import { renderRouter } from 'expo-router/testing-library';
+import { Alert, AppState, Share } from 'react-native';
+
+import en from '@/i18n/en.json';
+import tr from '@/i18n/tr.json';
+import { getSupabase } from '@/lib/supabase';
+import { fakeFetch, server, storage, storeSession } from '@/testing/fake-supabase';
+
+jest.mock('expo-localization', () => ({
+  useLocales: jest.fn(),
+  useCalendars: () => [{ uses24hourClock: true }],
+}));
+jest.mock('expo-secure-store', () => {
+  const { storage: store } = jest.requireActual('@/testing/fake-supabase');
+  return {
+    getItemAsync: async (key: string) => store.get(key) ?? null,
+    setItemAsync: async (key: string, value: string) => void store.set(key, value),
+    deleteItemAsync: async (key: string) => void store.delete(key),
+  };
+});
+
+const setLanguage = (languageCode: string) =>
+  jest
+    .mocked(useLocales)
+    .mockReturnValue([{ languageCode }] as unknown as ReturnType<typeof useLocales>);
+
+const button = (name: string) => screen.getByRole('button', { name });
+const press = (name: string) => fireEvent.press(button(name));
+const type = (label: string, text: string) =>
+  fireEvent.changeText(screen.getByLabelText(label), text);
+const see = (text: string) => waitFor(() => expect(screen.getByText(text)).toBeTruthy());
+const gone = (text: string) => expect(screen.queryByText(text)).toBeNull();
+const seeTitle = (name: string) =>
+  waitFor(() => expect(screen.getByRole('header', { name })).toBeTruthy());
+const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+const pull = () => {
+  const [control] = screen.container.queryAll(({ type: host }) => host === 'RCTRefreshControl');
+  return fireEvent(control, 'refresh');
+};
+
+const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
+const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+/** Açılan uyarı penceresindeki düğmeye basar. */
+const answerAlert = (label: string) =>
+  act(async () => {
+    const buttons = alert.mock.lastCall![2]!;
+    buttons.find(({ text }) => text === label)!.onPress?.();
+  });
+
+const appStateListeners = new Set<(state: string) => void>();
+const appState = (...states: string[]) =>
+  act(async () => states.forEach((state) => appStateListeners.forEach((listen) => listen(state))));
+
+const originalFetch = globalThis.fetch;
+
+beforeEach(() => {
+  server.reset();
+  setLanguage('tr');
+  globalThis.fetch = fakeFetch as typeof fetch;
+  share.mockClear();
+  alert.mockClear();
+  appStateListeners.clear();
+  jest.spyOn(console, 'warn').mockImplementation(() => {});
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+    appStateListeners.add(listener as (state: string) => void);
+    return { remove: () => appStateListeners.delete(listener as (state: string) => void) };
+  });
+});
+
+afterEach(async () => {
+  await cleanup();
+  await getSupabase().auth.stopAutoRefresh();
+  jest.useRealTimers();
+  globalThis.fetch = originalFetch;
+});
+
+/** Ada oturumu açık başlar; Can ikinci kişidir. */
+function people() {
+  const ada = server.addAccount('ada@example.com', 'sifre-1234', 'Ada');
+  const can = server.addAccount('can@example.com', 'sifre-1234', 'Can');
+  storeSession(ada);
+  return { ada, can };
+}
+
+async function openHome(values = {}) {
+  const { ada, can } = people();
+  const home = server.addHousehold([ada], values);
+  const app = await renderRouter('./app');
+  await seeTitle(home.name);
+  return { app, home, ada, can };
+}
+
+async function openForm(card: string, title: string) {
+  const app = await renderRouter('./app');
+  await seeTitle(tr.homeChoice.title);
+  await press(card);
+  await seeTitle(title);
+  return app;
+}
+const openCreate = () => openForm(tr.homeChoice.createTitle, tr.homeCreate.title);
+const openJoin = () => openForm(tr.homeChoice.joinTitle, tr.homeJoin.title);
+
+async function fillCreate(name = 'Bizim ev') {
+  await type(tr.field.homeName.label, name);
+  await fireEvent.press(screen.getByRole('radio', { name: tr.home.type.housemates }));
+}
+
+async function join(code: string) {
+  await type(tr.field.code.label, code);
+  await press(tr.homeJoin.submit);
+}
+
+const codeLabel = (code: string) =>
+  tr.home.invite.codeLabel.replace('%{code}', [...code].join(' '));
+const codeText = (code: string) => screen.getByLabelText(codeLabel(code));
+
+describe.each([
+  ['tr', tr, '2 Ocak Cumartesi 14:30'],
+  ['en', en, 'Saturday, January 2 at 14:30'],
+])('metinler (%s)', (language, texts, date) => {
+  beforeEach(() => setLanguage(language));
+
+  test('ev seçimi, ev kurma ve katılma', async () => {
+    people();
+    await renderRouter('./app');
+    await seeTitle(texts.homeChoice.title);
+    expect(button(texts.homeChoice.createTitle).props.accessibilityHint).toBe(
+      texts.homeChoice.createBody,
+    );
+    expect(button(texts.homeChoice.joinTitle).props.accessibilityHint).toBe(
+      texts.homeChoice.joinBody,
+    );
+
+    await press(texts.homeChoice.createTitle);
+    await seeTitle(texts.homeCreate.title);
+    const { couple, family, housemates } = texts.home.type;
+    expect(screen.getAllByRole('radio').map((row) => row.props.accessibilityLabel)).toEqual([
+      couple,
+      family,
+      housemates,
+    ]);
+    await press(texts.homeCreate.submit);
+    expect(screen.getByText(texts.field.homeName.required)).toBeTruthy();
+    expect(screen.getByText(texts.field.homeType.required)).toBeTruthy();
+
+    await press(texts.common.back);
+    await seeTitle(texts.homeChoice.title);
+    await press(texts.homeChoice.joinTitle);
+    await seeTitle(texts.homeJoin.title);
+    expect(screen.getByText(texts.homeJoin.subtitle)).toBeTruthy();
+    await press(texts.homeJoin.submit);
+    expect(screen.getByText(texts.field.code.length)).toBeTruthy();
+    expect(server.count('create_household') + server.count('join_household')).toBe(0);
+  });
+
+  test('tek üyeli ev, paylaşma ve silme onayı', async () => {
+    const { home } = await openHome({ type: 'roommates' });
+    expect(screen.getByText(texts.home.type.housemates)).toBeTruthy();
+    expect(screen.getByLabelText(texts.home.youLabel.replace('%{name}', 'Ada'))).toBeTruthy();
+    expect(screen.getByLabelText(texts.home.waiting)).toBeTruthy();
+    expect(screen.getByText(home.invite.code)).toBeTruthy();
+    expect(screen.getByText(texts.home.invite.validUntil.replace('%{date}', date))).toBeTruthy();
+    expect(screen.getByText(texts.home.invite.renewHint)).toBeTruthy();
+
+    await press(texts.home.invite.share);
+    const { message } = share.mock.calls[0][0] as { message: string };
+    expect(message).toBe(
+      texts.home.invite.shareMessage
+        .replace('%{code}', home.invite.code)
+        .replace('%{date}', date),
+    );
+    // H5.3: davet mesajında ev adı yok.
+    expect(message).not.toContain(home.name);
+
+    await press(texts.homeDelete.action);
+    expect(alert).toHaveBeenCalledWith(
+      texts.homeDelete.confirmTitle,
+      texts.homeDelete.confirmBody.replace('%{home}', home.name),
+      expect.anything(),
+    );
+  });
+});
+
+describe('ev kurma', () => {
+  test('H4.3: ev kurulur, geri hareketi forma dönmez', async () => {
+    people();
+    const app = await openCreate();
+    await fillCreate(' g\u0306Ev\u200b ');
+    await press(tr.homeCreate.submit);
+    await seeTitle('ğEv');
+    expect(app.getPathname()).toBe('/home');
+    expect(router.canGoBack()).toBe(false);
+    expect(server.households).toHaveLength(1);
+    expect(server.households[0]).toMatchObject({ name: 'ğEv', type: 'roommates' });
+  });
+
+  test('uzun ad reddedilir; düzeltince ve seçince hatalar kalkar', async () => {
+    people();
+    await openCreate();
+    await type(tr.field.homeName.label, 'a'.repeat(31));
+    await press(tr.homeCreate.submit);
+    expect(screen.getByText(tr.field.homeName.tooLong)).toBeTruthy();
+    await fillCreate();
+    gone(tr.field.homeName.tooLong);
+    gone(tr.field.homeType.required);
+    expect(screen.getByRole('radio', { name: tr.home.type.housemates })).toBeChecked();
+  });
+
+  test('E.4: yanıt kaybolunca yeniden deneme aynı evi açar', async () => {
+    people();
+    await openCreate();
+    await fillCreate();
+    server.lostReplies.add('create_household');
+    await press(tr.homeCreate.submit);
+    await see(tr.error.offline);
+    server.lostReplies.clear();
+    await press(tr.homeCreate.submit);
+    await seeTitle('Bizim ev');
+    expect(server.households).toHaveLength(1);
+    const ids = server.requests
+      .filter(({ path }) => path.includes('create_household'))
+      .map(({ body }) => body.p_request_id);
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(ids[1]);
+    expect(ids[0]).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  test('E6: zaten evi olan kişi evine gider', async () => {
+    const { ada } = people();
+    await openCreate();
+    server.addHousehold([ada], { name: 'Eski ev' });
+    await fillCreate();
+    await press(tr.homeCreate.submit);
+    await see(tr.error.alreadyInHome);
+    await press(tr.common.goHome);
+    await seeTitle('Eski ev');
+  });
+});
+
+describe('kodla katılma', () => {
+  test('H6.1, H6.2: küçük harfli ve boşluklu kodla iki üyeli ev açılır', async () => {
+    const { can } = people();
+    const home = server.addHousehold([can], { name: 'Can evi' });
+    const app = await openJoin();
+    await join(` ${home.invite.code.toLowerCase()} `);
+    await seeTitle('Can evi');
+    expect(app.getPathname()).toBe('/home');
+    expect(router.canGoBack()).toBe(false);
+    expect(screen.getByLabelText('Can')).toBeTruthy();
+    expect(screen.getByLabelText('Ada, sen')).toBeTruthy();
+    expect(screen.getByText(tr.home.complete)).toBeTruthy();
+    // H5.6, H7.1
+    gone(tr.home.invite.title);
+    gone(tr.homeDelete.action);
+  });
+
+  test('E3: yanlış kod alanın altında, kod silinmez', async () => {
+    people();
+    await openJoin();
+    await join('ZZZZZZ');
+    await see(tr.error.codeInvalid);
+    expect(screen.getByLabelText(tr.field.code.label).props.value).toBe('ZZZZZZ');
+    await type(tr.field.code.label, 'ZZZZZ');
+    gone(tr.error.codeInvalid);
+  });
+
+  test('E4: süresi dolmuş kod', async () => {
+    const { can } = people();
+    const home = server.addHousehold([can], { name: 'Can evi' });
+    home.invite.status = 'expired';
+    await openJoin();
+    await join(home.invite.code);
+    await see(tr.error.codeExpired);
+    // H6.8
+    gone('Can evi');
+  });
+
+  test('E5: dolu ev, düğmesi ev kurmayı açar', async () => {
+    const { can } = people();
+    const home = server.addHousehold([can, server.addAccount('c@example.com', 'x', 'Cem')]);
+    await openJoin();
+    await join(home.invite.code);
+    await see(tr.error.homeFull);
+    await press(tr.homeJoin.createInstead);
+    await seeTitle(tr.homeCreate.title);
+    await press(tr.common.back);
+    await seeTitle(tr.homeChoice.title);
+  });
+
+  test('E6: zaten evi olan kişi evine gider', async () => {
+    const { ada } = people();
+    await openJoin();
+    server.addHousehold([ada], { name: 'Eski ev' });
+    await join('ZZZZZZ');
+    await see(tr.error.alreadyInHome);
+    await press(tr.common.goHome);
+    await seeTitle('Eski ev');
+  });
+
+  test('E7: sınırda düğme açık kalır', async () => {
+    people();
+    server.tooManyAttempts = true;
+    await openJoin();
+    await join('ZZZZZZ');
+    await see(tr.error.tooManyAttempts);
+    expect(button(tr.homeJoin.submit)).toBeEnabled();
+  });
+
+  test('E9: sunucu hatası', async () => {
+    people();
+    server.failures.set('/join_household', { status: 400, body: { code: '22023', message: 'ham' } });
+    await openJoin();
+    await join('ZZZZZZ');
+    await see(tr.error.unexpected);
+    gone('ham');
+  });
+
+  test('E.4: yanıt kaybolunca yeniden deneme hata göstermeden eve götürür', async () => {
+    const { can } = people();
+    const home = server.addHousehold([can], { name: 'Can evi' });
+    await openJoin();
+    server.lostReplies.add('join_household');
+    await join(home.invite.code);
+    await see(tr.error.offline);
+    server.lostReplies.clear();
+    await press(tr.homeJoin.submit);
+    await seeTitle('Can evi');
+    expect(home.members).toHaveLength(2);
+  });
+});
+
+describe('ev ekranı', () => {
+  test('en uzun adlar kesilmeden görünür', async () => {
+    const { ada, can } = people();
+    const longest = 'W'.repeat(20);
+    server.accounts.get('ada@example.com')!.name = longest;
+    server.addHousehold([ada, can], { name: 'M'.repeat(30) });
+    await renderRouter('./app');
+    await seeTitle('M'.repeat(30));
+    expect(screen.getByText(longest).props.numberOfLines).toBeUndefined();
+    expect(screen.getByText(tr.home.you)).toBeTruthy();
+  });
+
+  test('H5.5: süresi dolmuş kod paylaşılamaz, yenilenebilir', async () => {
+    const { home } = await openHome();
+    home.invite.status = 'expired';
+    await pull();
+    await see(tr.home.invite.expired);
+    expect(screen.getByText(tr.home.invite.expiredHelp)).toBeTruthy();
+    expect(codeText(home.invite.code).props.selectable).toBe(false);
+    gone(tr.home.invite.share);
+    gone(tr.home.invite.renewHint);
+
+    await press(tr.home.invite.renew);
+    await see(tr.home.invite.renewed);
+    expect(button(tr.home.invite.share)).toBeEnabled();
+  });
+
+  test('H5.4: yenilenince yeni kod görünür', async () => {
+    const { home } = await openHome();
+    const old = home.invite.code;
+    await press(tr.home.invite.renew);
+    await see(tr.home.invite.renewed);
+    expect(home.invite.code).not.toBe(old);
+    expect(codeText(home.invite.code)).toBeTruthy();
+    gone(old);
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  test('yenileme sürerken paylaşma, silme ve ikinci basış kapalı', async () => {
+    await openHome();
+    let release = () => {};
+    server.gate = new Promise((resolve) => (release = resolve));
+    await press(tr.home.invite.renew);
+    expect(button(tr.home.invite.renewing)).toBeBusy();
+    expect(button(tr.home.invite.share)).toBeDisabled();
+    expect(button(tr.homeDelete.action)).toBeDisabled();
+    await press(tr.home.invite.renewing);
+    await appState('background', 'active');
+    await pull();
+    await act(async () => release());
+    await see(tr.home.invite.renewed);
+    expect(server.count('renew_invite_code')).toBe(1);
+  });
+
+  test('H6.4: aşağı çekince ikinci üye görünür', async () => {
+    const { home, can } = await openHome();
+    home.members.push(can);
+    await pull();
+    await see(tr.home.complete);
+    expect(screen.getByLabelText('Can')).toBeTruthy();
+    gone(tr.home.invite.title);
+  });
+
+  test('H6.4: uygulama öne gelince yenilenir, paylaşım menüsü kapanınca yenilenmez', async () => {
+    const { home, can } = await openHome();
+    const before = server.count('get_my_household');
+    await appState('inactive', 'active');
+    expect(server.count('get_my_household')).toBe(before);
+    home.members.push(can);
+    await appState('inactive', 'background', 'inactive', 'active');
+    await see(tr.home.complete);
+    expect(server.count('get_my_household')).toBe(before + 1);
+  });
+
+  test('yenileme başarısızsa bilgiler kalır, yeniden denenir', async () => {
+    const { home } = await openHome();
+    server.online = false;
+    await pull();
+    await see(tr.error.offline);
+    expect(screen.getByText(home.name)).toBeTruthy();
+    // Kod belirsiz değil: yalnızca okuma başarısız oldu.
+    expect(button(tr.home.invite.share)).toBeEnabled();
+    server.online = true;
+    await press(tr.common.retry);
+    await waitFor(() => gone(tr.error.offline));
+  });
+
+  test('ev bulunamazsa ev seçimi bilgi kutusuz açılır', async () => {
+    await openHome();
+    server.households.length = 0;
+    await pull();
+    await seeTitle(tr.homeChoice.title);
+    gone(tr.homeDelete.done);
+  });
+
+  test('geç gelen eski yenileme yanıtı yeni kodun yerine geçmez', async () => {
+    const { home } = await openHome();
+    const old = home.invite.code;
+    let release = () => {};
+    globalThis.fetch = (async (input: string, init: RequestInit) => {
+      const reply = await fakeFetch(input, init);
+      if (String(input).includes('get_my_household')) {
+        await new Promise<void>((resolve) => (release = resolve));
+      }
+      return reply;
+    }) as typeof fetch;
+    await pull();
+    await press(tr.home.invite.renew);
+    await see(tr.home.invite.renewed);
+    await act(async () => release());
+    await wait(100);
+    gone(old);
+    expect(codeText(home.invite.code)).toBeTruthy();
+  });
+
+  test('hesap silinmişse oturum kapanır', async () => {
+    await openHome();
+    server.failures.set('/get_my_household', { status: 403, body: { code: '42501' } });
+    await pull();
+    await seeTitle(tr.signIn.title);
+    expect(storage.size).toBe(0);
+  });
+
+  test('H3.3: çıkıştan sonra gelen yanıt önceki evi göstermez', async () => {
+    const { app } = await openHome();
+    let release = () => {};
+    server.gate = new Promise((resolve) => (release = resolve));
+    await press(tr.home.invite.renew);
+    await press(tr.common.signOut);
+    await seeTitle(tr.signIn.title);
+    await act(async () => release());
+    await wait(100);
+    expect(app.getPathname()).toBe('/sign-in');
+  });
+});
+
+describe('kodun belirsiz kaldığı an', () => {
+  test('bağlantı yok: paylaşma kapanır, tek otomatik istek gider, tek hata görünür', async () => {
+    const { home } = await openHome();
+    const before = server.count('get_my_household');
+    server.online = false;
+    await press(tr.home.invite.renew);
+    await see(tr.error.offline);
+    await wait(60_000);
+    expect(server.count('get_my_household')).toBe(before + 1);
+    expect(screen.getAllByText(tr.error.offline)).toHaveLength(1);
+    gone(tr.common.retry);
+
+    expect(button(tr.home.invite.share)).toBeDisabled();
+    await press(tr.home.invite.share);
+    expect(share).not.toHaveBeenCalled();
+    expect(codeText(home.invite.code).props.selectable).toBe(false);
+    expect(button(tr.home.invite.renew)).toBeEnabled();
+    expect(button(tr.homeDelete.action)).toBeEnabled();
+
+    // Bağlantı gelir; kod aynı olduğu için normale döner.
+    server.online = true;
+    await pull();
+    await waitFor(() => expect(button(tr.home.invite.share)).toBeEnabled());
+    gone(tr.error.offline);
+  });
+
+  test('yenileme sunucuda tamamlanmışsa yeni kod ve "hazır" bilgisi gelir', async () => {
+    const { home } = await openHome();
+    const old = home.invite.code;
+    server.lostReplies.add('renew_invite_code');
+    await press(tr.home.invite.renew);
+    await see(tr.home.invite.renewed);
+    gone(tr.error.offline);
+    gone(old);
+    expect(codeText(home.invite.code)).toBeTruthy();
+  });
+
+  test('yeni kod sonraki yenilemede öğrenilirse de "hazır" bilgisi gelir', async () => {
+    const { home } = await openHome();
+    server.lostReplies.add('household').add('renew_invite_code');
+    await press(tr.home.invite.renew);
+    await see(tr.error.offline);
+    server.lostReplies.clear();
+    await appState('background', 'active');
+    await see(tr.home.invite.renewed);
+    expect(codeText(home.invite.code)).toBeTruthy();
+  });
+
+  test('kod aynıysa hata kişi bir şey yapana kadar kalır', async () => {
+    await openHome();
+    server.failures.set('/renew_invite_code', { status: 500, body: { message: 'ham' } });
+    await press(tr.home.invite.renew);
+    await see(tr.error.unexpected);
+    await waitFor(() => expect(button(tr.home.invite.share)).toBeEnabled());
+    await appState('background', 'active');
+    expect(screen.getByText(tr.error.unexpected)).toBeTruthy();
+    await pull();
+    await waitFor(() => gone(tr.error.unexpected));
+  });
+
+  test('E11: yenilerken ikinci kişi katılmışsa iki üyeli hâl ve bilgi görünür', async () => {
+    const { home, can } = await openHome();
+    home.members.push(can);
+    await press(tr.home.invite.renew);
+    await see(tr.error.renewHomeFull);
+    await see(tr.home.complete);
+    gone(tr.home.invite.title);
+  });
+});
+
+describe('ev silme', () => {
+  const remove = async () => {
+    await press(tr.homeDelete.action);
+    await answerAlert(tr.homeDelete.confirm);
+  };
+
+  test('H7.2: vazgeçince istek gitmez', async () => {
+    await openHome();
+    await press(tr.homeDelete.action);
+    await answerAlert(tr.homeDelete.cancel);
+    expect(server.count('delete_household')).toBe(0);
+  });
+
+  test('H7.3: silinince ev seçimi ve bir kez "Ev silindi"', async () => {
+    const { app } = await openHome();
+    await remove();
+    await seeTitle(tr.homeChoice.title);
+    expect(screen.getByText(tr.homeDelete.done)).toBeTruthy();
+    expect(app.getPathname()).toBe('/home-choice');
+    expect(router.canGoBack()).toBe(false);
+
+    await press(tr.homeChoice.joinTitle);
+    await seeTitle(tr.homeJoin.title);
+    await press(tr.common.back);
+    await seeTitle(tr.homeChoice.title);
+    gone(tr.homeDelete.done);
+  });
+
+  test('E10: silerken ikinci kişi katılmışsa ev kalır', async () => {
+    const { home, can } = await openHome();
+    home.members.push(can);
+    await remove();
+    await see(tr.error.deleteHomeFull);
+    await see(tr.home.complete);
+    gone(tr.homeDelete.action);
+    expect(server.households).toHaveLength(1);
+  });
+
+  test('H7.7: yanıt kaybolmuşsa hata görmeden ev seçimine gider', async () => {
+    await openHome();
+    server.lostReplies.add('delete_household');
+    await remove();
+    await seeTitle(tr.homeChoice.title);
+    gone(tr.error.offline);
+    expect(screen.getByText(tr.homeDelete.done)).toBeTruthy();
+  });
+
+  test('H7.7: bağlantı kopunca hata düğmenin üstünde, yineleme hatasız biter', async () => {
+    await openHome();
+    server.lostReplies.add('household');
+    await remove();
+    await see(tr.error.offline);
+    expect(button(tr.home.invite.share)).toBeDisabled();
+    server.lostReplies.clear();
+    await remove();
+    await seeTitle(tr.homeChoice.title);
+    expect(server.households).toHaveLength(0);
+  });
+
+  test('H7.7: geç gelen yineleme kişinin yeni evini silmez', async () => {
+    const { ada } = await openHome();
+    server.households.length = 0;
+    server.addHousehold([ada], { name: 'Yeni ev' });
+    await remove();
+    await seeTitle('Yeni ev');
+    expect(server.households).toHaveLength(1);
+    gone(tr.homeDelete.done);
+  });
+});

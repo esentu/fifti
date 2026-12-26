@@ -1,5 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -18,11 +17,13 @@ import { spacing } from '@/theme';
 export default function HomeChoiceScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { homeDeleted, signOut } = useHousehold();
-  const [showDeleted, setShowDeleted] = useState(homeDeleted);
+  const { homeDeleted, show, signOut } = useHousehold();
 
-  // Başka ekrana gidip dönünce "Ev silindi" görünmez.
-  useFocusEffect(useCallback(() => () => setShowDeleted(false), []));
+  const open = (path: '/home-create' | '/home-join') => {
+    // Geri dönünce "Ev silindi" yeniden görünmez.
+    if (homeDeleted) show(null);
+    router.navigate(path);
+  };
 
   return (
     <Screen>
@@ -30,7 +31,7 @@ export default function HomeChoiceScreen() {
         left={<Logo size={32} />}
         right={<Button kind="text" label={t('common.signOut')} onPress={signOut} />}
       />
-      {showDeleted && <MessageBox tone="info" message={t('homeDelete.done')} />}
+      {homeDeleted && <MessageBox tone="info" message={t('homeDelete.done')} />}
       <View style={styles.heading}>
         <ScreenTitle>{t('homeChoice.title')}</ScreenTitle>
         <AppText color="textMuted">{t('homeChoice.subtitle')}</AppText>
@@ -39,12 +40,12 @@ export default function HomeChoiceScreen() {
         <LinkCard
           title={t('homeChoice.createTitle')}
           body={t('homeChoice.createBody')}
-          onPress={() => router.navigate('/home-create')}
+          onPress={() => open('/home-create')}
         />
         <LinkCard
           title={t('homeChoice.joinTitle')}
           body={t('homeChoice.joinBody')}
-          onPress={() => router.navigate('/home-join')}
+          onPress={() => open('/home-join')}
         />
       </View>
     </Screen>
