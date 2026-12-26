@@ -8,6 +8,8 @@ import type { Difficulty, Repeat, Task } from '@/lib/tasks';
 
 import { live } from './fake-socket';
 
+const HOUR = 3600;
+
 type Account = { id: string; password: string; name: string };
 type FakeHousehold = {
   id: string;
@@ -64,6 +66,8 @@ export const server = {
   tasks: [] as FakeTask[],
   completions: [] as FakeCompletion[],
   today: TODAY,
+  /** Günün bitişi; verilmezse altı saat sonrası */
+  dayEndsAt: null as string | null,
   codesIssued: 0,
   tooManyAttempts: false,
   requests: [] as { path: string; body: any }[],
@@ -85,6 +89,7 @@ export const server = {
     this.completions.length = 0;
     live.reset();
     this.today = TODAY;
+    this.dayEndsAt = null;
     this.codesIssued = 0;
     this.tooManyAttempts = false;
     this.lostReplies.clear();
@@ -261,7 +266,7 @@ function callFunction(name: string, args: any, userId: string): object {
         household_id: mine.id,
         timezone: 'Europe/Istanbul',
         today: server.today,
-        day_ends_at: `${server.today}T21:00:00+00:00`,
+        day_ends_at: server.dayEndsAt ?? new Date(Date.now() + 6 * HOUR * 1000).toISOString(),
         tasks: server.tasks
           .filter(({ homeId, deleted }) => homeId === mine.id && !deleted)
           .map(taskView),
@@ -350,8 +355,6 @@ function callFunction(name: string, args: any, userId: string): object {
       throw new Error(`Bilinmeyen fonksiyon: ${name}`);
   }
 }
-
-const HOUR = 3600;
 
 export function makeSession(userId: string, expiresIn = HOUR) {
   const expiresAt = Math.floor(Date.now() / 1000) + expiresIn;

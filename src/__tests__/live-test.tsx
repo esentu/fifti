@@ -1,0 +1,205 @@
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { renderRouter } from 'expo-router/testing-library';
+import { AppState } from 'react-native';
+
+import tr from '@/i18n/tr.json';
+import { getSupabase } from '@/lib/supabase';
+import { live } from '@/testing/fake-socket';
+import { fakeFetch, server, storeSession } from '@/testing/fake-supabase';
+
+jest.mock('expo-localization', () => ({
+  useLocales: () => [{ languageCode: 'tr' }],
+  useCalendars: () => [],
+}));
+jest.mock('expo-secure-store', () => {
+  const { storage: store } = jest.requireActual('@/testing/fake-supabase');
+  return {
+    getItemAsync: async (key: string) => store.get(key) ?? null,
+    setItemAsync: async (key: string, value: string) => void store.set(key, value),
+    deleteItemAsync: async (key: string) => void store.delete(key),
+  };
+});
+
+const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
+const pressTab = (name: string) => fireEvent.press(screen.getByRole('tab', { name }));
+const complete = (title: string) =>
+  fireEvent.press(
+    screen.getByRole('checkbox', { name: tr.task.completeLabel.replace('%{task}', title) }),
+  );
+const see = (text: string) => waitFor(() => expect(screen.getByText(text)).toBeTruthy());
+const seeTitle = (name: string) =>
+  waitFor(() => expect(screen.getByRole('header', { name })).toBeTruthy());
+const wait = (ms: number) => act(async () => jest.advanceTimersByTimeAsync(ms));
+const appStateListeners = new Set<(state: string) => void>();
+const appState = async (state: string) => {
+  await act(async () => appStateListeners.forEach((run) => run(state)));
+};
+const reads = () => ({
+  tasks: server.count('get_tasks'),
+  home: server.count('get_my_household'),
+});
+const originalFetch = globalThis.fetch;
+
+const ADA = 'user-1';
+const CAN = 'user-2';
+const topic = (id: string) => `realtime:user:${id}`;
+
+beforeEach(() => {
+  server.reset();
+  globalThis.fetch = fakeFetch as typeof fetch;
+  appStateListeners.clear();
+  jest.spyOn(console, 'warn').mockImplementation(() => {});
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+    appStateListeners.add(listener as (state: string) => void);
+    return { remove: () => appStateListeners.delete(listener as (state: string) => void) };
+  });
+  server.addAccount('ada@example.com', 'sifre-1234', 'Ada');
+  server.addAccount('can@example.com', 'sifre-1234', 'Can');
+  storeSession(ADA);
+});
+
+afterEach(async () => {
+  await cleanup();
+  await getSupabase().auth.stopAutoRefresh();
+  // Kapanan bağlantının süresi sonraki teste taşmaz.
+  await jest.advanceTimersByTimeAsync(11_000);
+  jest.useRealTimers();
+  globalThis.fetch = originalFetch;
+});
+
+/** Ada ile Can'ın evi, Ada'nın telefonu */
+async function openHome() {
+  const home = server.addHousehold([ADA, CAN]);
+  server.addTask(home.id, { title: 'Bulaşık' });
+  await renderRouter('./app');
+  await seeTitle(tr.tab.today);
+  await wait(1_000);
+  return home;
+}
+
+const signOut = async () => {
+  await pressTab(tr.tab.home);
+  await press(tr.common.signOut);
+  await seeTitle(tr.signIn.title);
+};
+
+test('görev haberi listeyi, ev haberi ikisini de yeniler; art arda gelenler birleşir', async () => {
+  await openHome();
+  expect(live.topics()).toEqual([topic(ADA)]);
+  let before = reads();
+  for (let i = 0; i < 3; i++) live.announce([ADA], 'tasks_changed');
+  await wait(1_000);
+  expect(reads()).toEqual({ tasks: before.tasks + 1, home: before.home });
+
+  before = reads();
+  live.announce([ADA], 'tasks_changed');
+  live.announce([ADA], 'household_changed');
+  live.announce([ADA], 'tasks_changed');
+  await wait(1_000);
+  expect(reads()).toEqual({ tasks: before.tasks + 1, home: before.home + 1 });
+});
+
+test('ikinci kişi katılınca davet kartı kendiliğinden kalkar', async () => {
+  const home = server.addHousehold([ADA]);
+  await renderRouter('./app');
+  await see(tr.today.invite.title);
+  await wait(1_000);
+  home.members.push(CAN);
+  live.announce([ADA, CAN], 'household_changed');
+  await waitFor(() => expect(screen.queryByText(tr.today.invite.title)).toBeNull());
+});
+
+test('kanal kişiye bağlıdır: evsizken açıktır, ev kurulunca yeniden bağlanmaz', async () => {
+  await renderRouter('./app');
+  await seeTitle(tr.homeChoice.title);
+  await wait(1_000);
+  expect(live.topics()).toEqual([topic(ADA)]);
+  const [socket] = live.sockets;
+  await press(tr.homeChoice.createTitle);
+  await seeTitle(tr.homeCreate.title);
+  await fireEvent.changeText(screen.getByLabelText(tr.field.homeName.label), 'Yeni ev');
+  await fireEvent.press(screen.getByRole('radio', { name: tr.home.type.couple }));
+  await press(tr.homeCreate.submit);
+  await seeTitle(tr.tab.today);
+  await wait(1_000);
+  expect(live.sockets).toEqual([socket]);
+  expect(live.tokens).toHaveLength(1);
+});
+
+test('arka planda kapanır, öne gelince açılır ve aradaki değişiklik görünür', async () => {
+  const home = await openHome();
+  await appState('inactive');
+  expect(live.topics()).toEqual([topic(ADA)]);
+  await appState('background');
+  await wait(50);
+  expect(live.sockets).toEqual([]);
+
+  // Hemen dönülse de bağlantı kurulur.
+  await appState('active');
+  await wait(3_000);
+  expect(live.topics()).toEqual([topic(ADA)]);
+  server.addTask(home.id, { title: 'Çöp' });
+  live.announce([ADA], 'tasks_changed');
+  await see('Çöp');
+});
+
+test('çıkışta kapanır; sonraki hesap yalnızca kendi kanalını dinler', async () => {
+  const home = await openHome();
+  await signOut();
+  await wait(50);
+  expect(live.sockets).toEqual([]);
+
+  home.members.pop();
+  await fireEvent.changeText(screen.getByLabelText(tr.field.email.label), 'can@example.com');
+  await fireEvent.changeText(screen.getByLabelText(tr.field.password.label), 'sifre-1234');
+  await press(tr.signIn.submit);
+  await seeTitle(tr.homeChoice.title);
+  await wait(3_000);
+  expect(live.topics()).toEqual([topic(CAN)]);
+  expect(live.tokens).toHaveLength(2);
+  expect(live.tokens[1]).not.toBe(live.tokens[0]);
+  expect(screen.queryByText('Bulaşık')).toBeNull();
+});
+
+test('evden çıkan kişi haberle ev seçimine geçer', async () => {
+  const home = await openHome();
+  home.members.shift();
+  live.announce([ADA, CAN], 'household_changed');
+  await seeTitle(tr.homeChoice.title);
+  expect(screen.queryByText('Bulaşık')).toBeNull();
+  expect(live.topics()).toEqual([topic(ADA)]);
+});
+
+test('sunucunun kapattığı kanal yeniden kurulur, aradaki değişiklik okunur', async () => {
+  const home = await openHome();
+  await act(async () => live.closeChannels());
+  await wait(50);
+  expect(live.topics()).toEqual([]);
+  server.addTask(home.id, { title: 'Çöp' });
+  await wait(6_000);
+  expect(live.topics()).toEqual([topic(ADA)]);
+  await see('Çöp');
+});
+
+test('bağlantı koparsa uygulama çalışır; dönünce kendiliğinden eşitlenir', async () => {
+  const home = await openHome();
+  await act(async () => live.drop());
+  await wait(30_000);
+  await complete('Bulaşık');
+  await see(tr.task.done.together);
+  expect(screen.queryByText(tr.error.offline)).toBeNull();
+
+  server.addTask(home.id, { title: 'Çöp' });
+  live.online = true;
+  await wait(12_000);
+  expect(live.topics()).toEqual([topic(ADA)]);
+  await see('Çöp');
+});
+
+test('canlı bağlantı hiç kurulamasa da liste ve tamamlama çalışır', async () => {
+  live.online = false;
+  await openHome();
+  await complete('Bulaşık');
+  await see(tr.task.done.together);
+  await signOut();
+});
