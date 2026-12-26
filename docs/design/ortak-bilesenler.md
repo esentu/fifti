@@ -37,6 +37,7 @@ Hepsi en az 44px yüksek ve geniş; `label` yazı stili, `accessibilityRole="but
 - Sıra: etiket (`label`), alan, altında yardım metni (`caption`, `textMuted`).
 - Alan: zemin `surface`, kenarlık `outline` 1px, `radius.md`, `minHeight` 52, yazı `body`. Örnek metin (placeholder) kullanılmaz.
 - **Odakta:** kenarlık `link` 2px. **Hatalı:** kenarlık `danger` 2px ve yardım metninin yerinde `danger` renginde hata metni. Kenarlık kalınlaşınca içerik kaymaz.
+- **Kalıcı yardım:** Yardım metni kişinin her an bilmesi gereken bir şeyi söylüyorsa (gider notunu kimin gördüğü) hata onun yerine geçmez: önce hata, altında yardım yazar. İpucu ikisini bu sırayla okur.
 - Hata düğmeye basınca görünür, yazarken değil. Hatalı alan düzenlenmeye başlayınca hatası kalkar ve yardım metni geri gelir.
 - Birden çok alan hatalıysa hepsi gösterilir, odak ilkine gider.
 - Ekran okuyucu: `accessibilityLabel` alan etiketi, `accessibilityHint` o anda görünen yardım ya da hata metni.
@@ -58,8 +59,16 @@ Kısa seçenekler için yan yana tek seçim.
 - Kategoride ön seçim yoktur; seçilmeden basılırsa hata kutuların altında yazar. Kutuların kenarlığı değişmez; dokuz kırmızı kutu suçlar gibi durur.
 - Seçili değil: zemin `surface`, kenarlık `outline`. Seçili: zemin `primary`, yazı `onPrimary` ve `label` stili.
 - Ayın günlerinde sütun sayısı genişliğe göre: kutu 44px'in altına inmeyecek en çok sütun, en fazla 7 (320 genişlikte 5, 375'te 6). Son satır sola yaslıdır.
-- Yazı 1.3 kattan fazla büyükse metinli kutular tek sütuna iner, hafta günleri 2 sütuna. Ayın günlerinde sütun sayısı kutu en az 44px çarpı yazı katı olacak biçimde azalır.
+- Kategori ve tarihte sabit yazı katı yoktur: seçeneklerden birinin en uzun kelimesi kutuya sığmıyorsa bütün grup tek sütuna iner. Telefonun yazısı büyütülmemişse sütunlar 320 genişlikte de korunur; orada hepsi sığar.
+- Görev formunda yazı 1.3 kattan fazla büyükse metinli kutular tek sütuna iner, hafta günleri 2 sütuna. Ayın günlerinde sütun sayısı kutu en az 44px çarpı yazı katı olacak biçimde azalır.
 - Kapsayıcı `radiogroup`, kutular `radio`, `accessibilityState={{ checked }}`.
+
+## Ay satırı
+"Giderler"de ve gider formunun "Başka gün" bölümünde aylar arasında gezdirir.
+- Solda "‹", ortada ay adı (`heading`, ortalı): "Aralık 2026" / "December 2026", sağda "›". Düğmeler 44x44, `link` renginde.
+- Gidilecek ay yoksa düğme yerinde kalır, `textMuted` olur ve kapanır.
+- Ay adı düğmelerin arasında iki satıra inebilir, kelime bölünmez.
+- Ekran okuyucu: `expenses.previousMonth`, `expenses.nextMonth`; ay değişince yeni ay duyurulur, odak düğmede kalır.
 
 ## Alttan açılan panel
 Bir görevle ne yapılacağını seçmek için ("Bugün"). `Modal` ile yapılır, ek paket gerekmez.

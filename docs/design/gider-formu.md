@@ -8,7 +8,7 @@ Tutarı yazıp kategoriye dokunmak yeterlidir.
 1. Üst satır: `common.cancel`
 2. Başlık `expenseForm.addTitle` ya da `expenseForm.editTitle`
 3. **Tutar**, `field.amount.label`
-4. **Kategori:** seçenek kutuları `field.category.label`, 2 sütun; büyük yazıda 1. Sıra: `expense.category.groceries`, `rent`, `bills`, `diningOut`, `household`, `transport`, `children`, `fun`, `other`
+4. **Kategori:** seçenek kutuları `field.category.label`, 2 sütun; bir kelime sığmazsa 1. Sıra: `expense.category.groceries`, `rent`, `bills`, `diningOut`, `household`, `transport`, `children`, `fun`, `other`
 5. **Ödeyen:** seçenek listesi `field.payer.label`: `expense.payer.me`, varsa diğer kişinin adı, `expense.payer.shared` (satırın içinde `expense.payer.sharedHint`)
 6. **Tarih**, `field.expenseDate.label`
 7. **Not:** metin alanı `field.note.label`, yardım `field.note.hint`
@@ -17,7 +17,7 @@ Tutarı yazıp kategoriye dokunmak yeterlidir.
 
 **Seçili gelenler:** Ödeyen "Ben", tarih bugün. Kategori seçili gelmez, not boştur.
 
-**Notun yardımı** kimin göreceğini söyler: evdeki herkes, sonradan katılan da. Bu bilgi her zaman görünür (H15.6): alan hatalıysa hata yardımın yerine geçmez, üstünde yazar. Uyarı gibi durmaz; ayrı kutu ya da onay yoktur.
+**Notun yardımı** kimin göreceğini söyler: evdeki herkes, sonradan katılan da. Bu bilgi her zaman görünür (H15.6): alan hatalıysa hata yardımın yerine geçmez, üstünde yazar (`ortak-bilesenler.md`, "Metin alanı"). Uyarı gibi durmaz; ayrı kutu ya da onay yoktur.
 
 ## Tutar
 - Metin alanı; yazı `heading`, sağ içte sabit "TL" (`textMuted`, okunmaz). Klavye `decimal-pad`. Eklemede odak buradadır.
@@ -35,9 +35,9 @@ Tutarı yazıp kategoriye dokunmak yeterlidir.
 ## Tarih
 Yeni paket gerekmez: seçenek kutuları ve ay satırıyla yapılır.
 
-1. Seçenek kutuları, 3 sütun; büyük yazıda 1: `date.todayOption`, `date.yesterdayOption`, `date.otherOption`
+1. Seçenek kutuları, 3 sütun; bir kelime sığmazsa 1: `date.todayOption`, `date.yesterdayOption`, `date.otherOption`
 2. Altında seçili gün her zaman yazar (`caption`): "26 Aralık Cumartesi".
-3. **"Başka gün"** seçilince altta açılır: "Giderler"deki ay satırı ve o ayın günleri. Günler, görev formundaki ayın günleri gibi dizilir (320 genişlikte 5 sütun). Rakamlar en çok 2 kat büyür; en büyük yazıda liste tek sütuna inmez. Başta seçili günün ayı açıktır.
+3. **"Başka gün"** seçilince altta açılır: ay satırı (`ortak-bilesenler.md`) ve o ayın günleri. Günler, görev formundaki ayın günleri gibi dizilir (320 genişlikte 5 sütun). Rakamlar en çok 2 kat büyür; en büyük yazıda liste tek sütuna inmez. Başta seçili günün ayı açıktır.
    - Yalnızca seçilebilen günler vardır; içinde bulunulan ay bugünde biter. Altında `field.expenseDate.hint`.
    - Ay değişince seçim değişmez; yeni güne dokununca değişir. Seçili gün başka aydaysa hiçbir kutu dolu değildir, 2. satır hangisi olduğunu söyler.
    - Ay satırı en eski seçilebilir ayda ve bu ayda durur.

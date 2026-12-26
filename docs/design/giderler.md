@@ -6,7 +6,7 @@ Ekran tek soruya cevap verir: bu ay evde ne harcadık? Kim ne kadar ödedi sorus
 
 ## Yerleşim
 1. Başlık satırı: `tab.expenses` (`title`), sağda metin düğmesi `expense.add`; "Görevler"dekiyle aynı
-2. **Ay satırı:** solda "‹", ortada ay adı (`heading`, ortalı), sağda "›". Düğmeler 44x44, `link` renginde. Gidilecek ay yoksa düğme yerinde kalır, `textMuted` olur ve kapanır. Geçmiş ayda altında ortalı metin düğmesi `expenses.backToThisMonth`.
+2. **Ay satırı** (`ortak-bilesenler.md`): solda "‹", ortada ay adı (`heading`, ortalı), sağda "›". Düğmeler 44x44, `link` renginde. Gidilecek ay yoksa düğme yerinde kalır, `textMuted` olur ve kapanır. Geçmiş ayda altında ortalı metin düğmesi `expenses.backToThisMonth`.
 3. Mesaj kutusu yeri
 4. **Özet kartı**
 5. **Liste kartı** ya da boş durum kartı
@@ -79,8 +79,13 @@ Giderler güne göre toplanır, en yeni gün üsttedir. Gün adı (`captionStron
 | Bütçe kaydetme, kaldırma | Baktığı ay | `budget.saved`, `budget.removed` |
 
 ## Büyük yazı ve küçük telefon
-- `LARGE_TEXT` üstünde satırın tutarı alta, sola yaslı iner; özetteki ad ile tutar alt alta gelir; "›" sağda kalır.
-- Hiçbir tutar rakamın ortasından bölünmez, cümle içindeki (`budget.over`) ve formda anlaşılan tutar da: başlıklar gibi, satıra sığana kadar büyür (`tema.md`, "Yazı"). Toplamda kartın iç boşluğu, satırda "›" da hesaba katılır. Sınanacak en uzun tutarlar: satırda 1.000.000,00 TL, toplamda 22.000.000,00 TL.
+Sabit bir yazı katı yoktur; düzeni sığma belirler (`fit-words.ts`).
+
+- **Gider satırı:** Sol taraftaki en uzun kelime, tutar yanındayken kalan yere sığmıyorsa tutar alta, sola yaslı iner; "›" sağda kalır. Her satır kendi içeriğine göre karar verir. `fit-words.ts` genişliği bilerek fazla tahmin eder; telefonun yazısı büyütülmemişken satır yalnızca gerçekten sığmıyorsa iner.
+- **Özetteki ad ve tutar:** Yan yana sığmıyorsa alt alta gelir.
+- **Tutar bölünmez:** Rakamın ortasından kesilmez, "TL" de alta düşmez; tutar "TL" ile birlikte tek kelime sayılır ve satıra sığana kadar büyür. Cümle içindeki (`budget.over`) ve formda anlaşılan tutar da böyledir; orada bütün cümle aynı boydadır. Toplamda kartın iç boşluğu, satırda "›" da hesaba katılır.
+- Toplam normal boyda da sığmazsa (320 genişlikte 10 milyon TL dolayı) `heading` stiline iner.
+- Sınanacaklar: yazı 1, 1,235, 2 ve 3,1 kat; satırda 25.000,00 ve 1.000.000,00 TL, toplamda 22.000.000,00 TL; "Household items", "Ev ihtiyaçları".
 - Ay adı iki düğme arasında iki satıra inebilir: "Aralık" / "2026".
 
 ## Ekran okuyucu

@@ -22,7 +22,7 @@ Hikâyeler: H8, H16.1. Evi olan kullanıcının dört ana ekranını birbirine b
 - **Seçili değil:** Hap yok, işaret ve yazı `textMuted`.
 - **Basılıyken:** Saydamlık 0.6.
 - Hap, seçimi renkten bağımsız olarak da gösterir. Mercan ve sarı menüde kullanılmaz.
-- Yazı en çok 1.2 kat büyür: 320 genişlikte sekme 80px, "Expenses" bu boyda yaklaşık 78px; sekme yükseklikle uyum sağlar, yazı kesilmez.
+- Yazının büyüme sınırı telefonun genişliğine göredir: o dildeki en uzun sekme adı bir sekmeye tek satırda sığana kadar, en çok 1.5 kat (`fit-words.ts`). Dört yazı da aynı sınırı kullanır, boyları farklı olmaz. İngilizcede 320 genişlikte 1,1-1,2, 375'te yaklaşık 1,3 kat olur; Türkçede biraz daha fazla. Sekme yükseklikle uyum sağlar, yazı kesilmez.
 - İşaretler `View` ile çizilir, ek paket ya da görüntü gerekmez (24x24 alan, çizgi 2px):
   - Bugün: 20px daire çizgisi, içinde 45° döndürülmüş iki kenarlı onay işareti
   - Görevler: üç satır; her satırda 4px nokta ve 14x2 çizgi, satır arası 3px
