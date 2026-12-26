@@ -111,7 +111,7 @@ Sunucu şu sırayla bakar ve ilk takıldığı nedeni yazar:
 4. "Bu evde zaten iki kişi var."
 5. "Bu kodun süresi dolmuş."
 
-- Sınır 15 dakikada 5 yanlış denemedir. Sınırdayken doğru kod da kabul edilmez.
+- Sınır 15 dakikada 5 yanlış denemedir. Hem kişi hem internet bağlantısı başına sayılır; aynı ev internetindeki iki telefonun denemeleri toplanır. Sınırdayken doğru kod da kabul edilmez.
 - Bir kez kullanılmış kod, evde yeniden yer açılsa da geçerli sayılmaz.
 - Katılınca evdeki kişinin açık ekranı kendiliğinden iki kişilik olur.
 
@@ -183,6 +183,7 @@ flowchart TD
   D -->|gün biter| A
 ```
 
+- Yeni eklenen görevin günü bugünse doğrudan "Bugünün işleri"ne girer.
 - Geç yapmak sonraki günü kaydırmaz: perşembe işi cumartesi yapılırsa sıradaki gün yine perşembedir.
 - Aynı görev listede iki kez birikmez.
 - **Her gün** görevi her gün yeniden gelir, "gecikti" olmaz.
@@ -206,6 +207,7 @@ flowchart TD
 - Dairenin hazır seçimi: görev "Birlikte" ise "Birlikte yaptık", bir kişininse "Ben yaptım". Evde tek kişi varsa hep "Ben yaptım".
 - Biten satır yerinden oynamaz. "Bugün tamamlananlar" bölümüne liste yeniden kurulunca geçer (ör. sekme değişince).
 - İnternet yoksa satırda hata ve "Yeniden dene" çıkar. Yeniden denemek ikinci kayıt açmaz.
+- "Birlikte yaptık" denirken eş evden ayrılmışsa iş kaydedilmez ve nedeni yazar.
 - Görev bu sırada silinmişse satır kalkar ve "Bu görev silinmiş." yazar.
 
 ### Geri alma
@@ -425,6 +427,8 @@ Bunlardan biri değişirse hepsi birlikte değişir; ekrandaki yazıda sayı ge�
 | Ev adı en çok 30 | [validation.ts](../src/lib/validation.ts) | `households_name_length` |
 | Görev adı en çok 50 | [validation.ts](../src/lib/validation.ts) | `tasks_title_length` |
 | Davet kodu 6 karakter | [validation.ts](../src/lib/validation.ts) | `generate_invite_code`, `household_invites_code_format` |
+| Davet kodu 7 gün | Yalnızca yazılar | `issue_invite_code`, `household_invites` tablosunda `expires_at` varsayılanı |
+| Adlarda kenar boşluğu ve görünmeyen karakter | [validation.ts](../src/lib/validation.ts) | `trim_text`; `profiles_display_name_trimmed`, `profiles_display_name_visible`, `households_name_trimmed`, `households_name_visible`, `tasks_title_trimmed`, `tasks_title_visible` |
 | Şifre en az 8 | [validation.ts](../src/lib/validation.ts) | [config.toml](../supabase/config.toml) (yerel); buluttaki değer Supabase panelinde |
 | Geri alma 24 saat | Yalnızca yazılar | `undo_completion`, `completion_json` |
 
@@ -432,7 +436,7 @@ Uygulama testleri gerçek sunucu yerine [fake-supabase.ts](../src/testing/fake-s
 
 ### Sunucu fonksiyonunun güncel hâli nerede
 
-Uygulanmış bir migration yeniden çalışmaz; değişiklik yeni bir dosyayla gelir. Aynı fonksiyon birkaç dosyada geçiyorsa **en yenisi** geçerlidir. Yeni hâli yazarken ondan başla.
+Uygulanmış bir migration yeniden çalışmaz; değişiklik yeni bir dosyayla gelir. Aynı fonksiyon birkaç dosyada geçiyorsa **en yenisi** geçerlidir. Yeni hâli yazarken ondan başla. Tablo, kuralın durduğu `private` fonksiyonları gösterir.
 
 | Dosya | Güncel hâli burada olanlar |
 | --- | --- |
@@ -444,7 +448,9 @@ Uygulanmış bir migration yeniden çalışmaz; değişiklik yeni bir dosyayla g
 | [20261226160000_evden_ayrilma.sql](../supabase/migrations/20261226160000_evden_ayrilma.sql) | `delete_household`*, `leave_household` |
 | [20261226170000_ad_degistirme.sql](../supabase/migrations/20261226170000_ad_degistirme.sql) | `handle_new_user`*, `update_display_name`, `notify_name_changed` |
 
-\* Daha eski bir dosyada da geçer; oradaki hâli geçersizdir.
+\* Daha eski bir dosyada da geçer; oradaki `private` hâli geçersizdir.
+
+Aynı adlı `public` fonksiyon, `private` olanla aynı dosyadadır. Ayrı olanlar: `public.delete_household`, [20261226120000_ev_fonksiyonlari.sql](../supabase/migrations/20261226120000_ev_fonksiyonlari.sql). Girdi değişirse ikisi de değişir.
 
 ---
 
