@@ -84,11 +84,11 @@ select results_eq(
       ('private.complete_task'), ('private.create_household'), ('private.create_task'),
       ('private.current_household_id'), ('private.delete_household'), ('private.delete_task'),
       ('private.get_my_household'), ('private.get_tasks'), ('private.join_household'), ('private.leave_household'),
-      ('private.renew_invite_code'), ('private.undo_completion'), ('private.update_task'),
+      ('private.renew_invite_code'), ('private.undo_completion'), ('private.update_display_name'), ('private.update_task'),
       ('public.complete_task'), ('public.create_household'), ('public.create_task'),
       ('public.delete_household'), ('public.delete_task'), ('public.get_my_household'),
       ('public.get_tasks'), ('public.join_household'), ('public.leave_household'), ('public.renew_invite_code'),
-      ('public.undo_completion'), ('public.update_task')
+      ('public.undo_completion'), ('public.update_display_name'), ('public.update_task')
     ) v(f) order by 1$$,
   'Yalnızca authenticated, yalnızca izin verilen fonksiyonları çağırabilir'
 );

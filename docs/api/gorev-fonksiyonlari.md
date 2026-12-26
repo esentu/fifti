@@ -189,7 +189,7 @@ Sunucu, bir şey değişince o anki üyelerin her birine kendi kanalından haber
 | Olay | Ne değişti | Çağrılacak |
 | --- | --- | --- |
 | `tasks_changed` | Görev ekleme, düzenleme, silme, tamamlama, geri alma | `get_tasks` |
-| `household_changed` | Üye katıldı ya da ayrıldı, ev silindi | `get_my_household` ve `get_tasks` |
+| `household_changed` | Üye katıldı ya da ayrıldı, bir üyenin adı değişti, ev silindi | `get_my_household` ve `get_tasks` |
 
 ```ts
 const channel = supabase

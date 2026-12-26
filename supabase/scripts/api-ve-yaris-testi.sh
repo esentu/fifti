@@ -200,6 +200,15 @@ for tablo in tasks task_completions; do
 done
 esit "oturumsuz liste alınamaz" 401 "$(cagir "$ANON_KEY" get_tasks '{}')"
 
+echo "# Ad değiştirme: API"
+esit "ad değişir" '200 {"ok":true,"display_name":"Barış"}' "$(cagir "$B" update_display_name '{"p_display_name":" Barış "}') $(jq -c '{ok, display_name}' "$yanit")"
+istek GET '/rest/v1/profiles?select=display_name' "$B" '' >/dev/null
+esit "kişi yeni adını okur" '[{"display_name":"Barış"}]' "$(jq -c . "$yanit")"
+esit "geçersiz ad normal yanıttır" "200 invalid_input" "$(cagir "$B" update_display_name '{"p_display_name":"  "}') $(alan .error)"
+esit "tablo doğrudan değiştirilemez" 403 "$(istek PATCH '/rest/v1/profiles?display_name=eq.Bar%C4%B1%C5%9F' "$B" '{"display_name":"x"}')"
+esit "oturumsuz ad değiştirme reddedilir" 401 "$(cagir "$ANON_KEY" update_display_name '{"p_display_name":"x"}')"
+cagir "$B" update_display_name '{"p_display_name":"baris"}' >/dev/null
+
 echo "# Deneme sayacı API üzerinden kalıcı"
 esit "yanlış kod normal yanıttır" 200 "$(cagir "$C" join_household '{"p_code":"zzzzzz"}' -H 'cf-connecting-ip: 192.0.2.10')"
 esit "yanlış kod E3 verir" invalid_code "$(alan .error)"
@@ -488,6 +497,54 @@ cakisti "önce ayrılma, sonra diğerinin hesap silmesi" "$(ayril "$P1")" "$(hes
 esit "üyesiz ev kalmaz (H14.6)" "ok 0" "$(sonuc ilk) $(sql 'select count(*) from public.households')"
 oturum ilker >/dev/null; P2=$(kimlik ilker)
 
+echo "# Ad değiştirme: aynı anda işlemler"
+adla() { kisi "$1" "update_display_name('$2')"; }
+adi() { sql "select display_name from public.profiles where id = '$1'"; }
+
+gorev daily
+cakisti "aynı kişi iki ad gönderir" "$(adla "$P2" ilk)" "$(adla "$P2" son)"
+esit "son kaydedilen geçerli olur" "ok ok son" "$(sonuc ilk) $(sonuc ikinci) $(adi "$P2")"
+
+gorev daily
+cakisti "iki üye aynı anda ad değiştirir" "$(adla "$P1" hale)" "$(adla "$P2" ilker)"
+esit "ikisi de değişir" "ok ok hale,ilker" "$(sonuc ilk) $(sonuc ikinci) $(uyeler)"
+
+gorev daily
+cakisti "önce ad değiştirme, sonra eşin birlikte tamamlaması" "$(adla "$P2" yeni)" "$(yap "$P1" true $R1)"
+esit "kayıtta yeni ad görünür" "ok hale,yeni" "$(sonuc ilk) $(yanit ikinci '[.task.last_completion.people[].display_name] | join(",")')"
+
+gorev daily
+cakisti "önce birlikte tamamlama, sonra ad değiştirme" "$(yap "$P1" true $R1)" "$(adla "$P2" ilker)"
+esit "ikisi de tamamlanır" "ok ok ilker" "$(sonuc ilk) $(sonuc ikinci) $(adi "$P2")"
+
+gorev daily
+cakisti "önce ayrılma, sonra ad değiştirme" "$(ayril "$P2")" "$(adla "$P2" yeni)"
+esit "ayrılanın adı değişir, evde kalan aynı" "ok ok yeni hale" "$(sonuc ilk) $(sonuc ikinci) $(adi "$P2") $(uyeler)"
+
+gorev daily
+cakisti "önce ad değiştirme, sonra ayrılma" "$(adla "$P2" ilker)" "$(ayril "$P2")"
+esit "ikisi de tamamlanır" "ok ok ilker hale" "$(sonuc ilk) $(sonuc ikinci) $(adi "$P2") $(uyeler)"
+
+sifirla
+cakisti "önce ad değiştirme, sonra eşin katılması" "$(adla "$P1" kuran)" "$(katil "$P2")"
+esit "katılan yeni adı görür" "ok kuran,ilker" "$(sonuc ilk) $(yanit ikinci '[.household.members[].display_name] | join(",")')"
+sql "$(adla "$P1" hale)" >/dev/null
+
+gorev daily
+cakisti "önce ad değiştirme, sonra kendi hesabını silme" "$(adla "$P2" yeni)" "$(hesapsil "$P2")"
+esit "hesap silinir" "ok hale" "$(sonuc ilk) $(uyeler)"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
+gorev daily
+cakisti "önce kendi hesabını silme, sonra ad değiştirme" "$(hesapsil "$P2")" "$(adla "$P2" yeni)"
+esit "hesapsız istek reddedilir" "1 hale" "$(grep -c 'Hesap bulunamadı' "$gecici/ikinci") $(uyeler)"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
+gorev daily
+cakisti "önce eşin hesap silmesi, sonra ad değiştirme" "$(hesapsil "$P2")" "$(adla "$P1" hale2)"
+esit "ad değişir, deadlock olmaz" "ok hale2" "$(sonuc ikinci) $(uyeler)"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
 echo "# Karışık yük"
 # Üç kişi aynı evde rastgele sırayla işlem yapar. Beklenen hatalar serbest;
 # deadlock ve bozuk durum değil.
@@ -512,7 +569,7 @@ for ((tur = 0; tur < 25; tur++)); do
   gorev daily
   surecler=()
   for is in "$(yap "$P1" true $R1)" "$(yap "$P2" true $R2)" "$(ata "$P1")" "$(ata "$P2")" "$(evsil "$P1")" \
-    "$(gerial "$P1")" "$(ayril "$P1")" "$(ayril "$P2")" "$(katil "$P3")" "$(gorevsil "$P1")" "begin; $(hesapsil "$P2"); rollback" "$(yenile "$P2")"; do
+    "$(gerial "$P1")" "$(ayril "$P1")" "$(ayril "$P2")" "$(katil "$P3")" "$(adla "$P1" "a$tur")" "$(adla "$P2" "b$tur")" "$(gorevsil "$P1")" "begin; $(hesapsil "$P2"); rollback" "$(yenile "$P2")"; do
     psql "$DB_URL" -qAtX -c "$is" >>"$gecici/yuk" 2>&1 &
     surecler+=($!)
   done

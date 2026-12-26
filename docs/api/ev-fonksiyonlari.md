@@ -1,6 +1,6 @@
 # Ev fonksiyonları
 
-Kaynak: #6, #29 ve #30, `supabase/migrations/`. Görevler ve canlı bağlantı: `docs/api/gorev-fonksiyonlari.md`. Kriterler: `docs/specs/hesap-ve-ev.md`. Metin anahtarları: `docs/design/metinler.md`.
+Kaynak: #6, #29, #30 ve #50, `supabase/migrations/`. Görevler ve canlı bağlantı: `docs/api/gorev-fonksiyonlari.md`. Kriterler: `docs/specs/hesap-ve-ev.md`. Metin anahtarları: `docs/design/metinler.md`.
 
 Hepsi `supabase.rpc()` ile ve oturum açıkken çağrılır.
 
@@ -12,6 +12,7 @@ Hepsi `supabase.rpc()` ile ve oturum açıkken çağrılır.
 | `join_household` | `p_code` | `household` | `already_in_household`, `too_many_attempts`, `invalid_code`, `household_full`, `code_expired` |
 | `delete_household` | `p_household_id` | yalnızca `ok` | `household_not_empty`, `not_member` |
 | `leave_household` | `p_member_id` | yalnızca `ok` | `last_member`, `not_member` |
+| `update_display_name` | `p_display_name` | `display_name` | `invalid_input` |
 
 ## Yanıt
 Beklenen hatalar da HTTP 200 ile gelir: önce `error` nesnesine, sonra `data.ok` değerine bakılır.
@@ -53,6 +54,7 @@ type JoinHouseholdResult =
     >;
 type DeleteHouseholdResult = { ok: true } | Failure<'household_not_empty' | 'not_member'>;
 type LeaveHouseholdResult = { ok: true } | Failure<'last_member' | 'not_member'>;
+type UpdateDisplayNameResult = { ok: true; display_name: string } | Failure<'invalid_input'>;
 ```
 
 ```ts
@@ -113,6 +115,21 @@ const { data, error } = await supabase.rpc('leave_household', { p_member_id: me.
 - **Kalan kişi** `household_changed` ve ayrılana verilmiş görev varsa `tasks_changed` haberi alır. Kodu `used` görünür, yenileyebilir.
 - **Ayrılan kişi** de `household_changed` alır; açık olan başka telefonu da evden çıkar. Sonra o evden haber gelmez.
 - Ayrılanın görevleri "Birlikte" olur, kayıtları adsız kalır: `docs/api/gorev-fonksiyonlari.md`, `Person`.
+
+## Görünen ad
+```ts
+const { data, error } = await supabase.rpc('update_display_name', { p_display_name: normalizeName(name) });
+```
+```json
+{ "ok": true, "display_name": "Ayşe" }
+{ "ok": false, "error": "invalid_input" }
+```
+- Kişi yalnızca kendi adını değiştirir; evi olması gerekmez.
+- Kural kayıttakiyle aynıdır: kenar boşlukları atılır, 1-20 karakter, en az bir görünen karakter. Uygulama önce `validateMemberName` ile denetler ve kayıttaki alan metinlerini gösterir; `invalid_input` yine de gelirse E9 (`error.unexpected`). Reddedilen istekte eski ad kalır.
+- `display_name`, sunucunun sakladığı addır; ekrana bu yazılır. Aynı adı yeniden göndermek `ok` döner, bu yüzden yeniden deneme güvenlidir. Art arda gelen farklı adlarda son kaydedilen geçerlidir.
+- **Şu anki adı okuma:** evi varsa `household.members` içindeki `is_me` üyesi. Evi yoksa `supabase.from('profiles').select('display_name').eq('id', session.user.id).single()`. `session.user.user_metadata.display_name` kullanılmaz; kayıttaki ilk ad orada kalır.
+- **Haber:** ad gerçekten değişince kişinin kendisine ve o anki ev arkadaşına `household_changed` gider. `tasks_changed` ayrıca gelmez: görevlerdeki adlar için `household_changed` gelince `get_tasks` de çağrılır (`gorev-fonksiyonlari.md`, "Canlı bağlantı").
+- Evden ayrılmış kişinin eski ya da yeni adı eski evinde görünmez, oraya haber de gitmez.
 
 ## `join_household` neden süzgeç kabul etmiyor?
 API, istemcinin yazdığı süzgeci ve sütun seçimini fonksiyonla aynı işlemde çalıştırır. Yanlış kodda bu kısmı hataya düşüren bir istek, deneme kaydını da geri aldırabilir ve sınırı boşa çıkarırdı. Fonksiyon bu yüzden sorgunun biçimini kontrol eder ve tanımadığını reddeder. Kontrol PostgREST'in ürettiği SQL'e bağlıdır: Supabase sürümü yükseltildikten sonra katılma 400 vermeye başlarsa `private.require_plain_join_request` güncellenmelidir. O gün hızlı bir düzeltme yetmezse geri dönüş yolu şudur: `join_household` sonuç vermez, uygulama sonucu ikinci bir istekle okur; bu yol sözleşmeyi değiştirir.
