@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { RequestFailure } from '@/lib/call-function';
-import { getMyHousehold, getMyName } from '@/lib/household';
+import { getMyName } from '@/lib/household';
 import { onLiveChange } from '@/lib/live-updates';
 import { useHousehold } from '@/session/use-household';
 
@@ -10,7 +10,7 @@ import { useHousehold } from '@/session/use-household';
  * bilgisinde kayıttaki ilk ad kaldığı için o kullanılmaz.
  */
 export function useMyName() {
-  const { household, show, renameMe } = useHousehold();
+  const { household, show, renameMe, readHousehold } = useHousehold();
   const hasHome = household !== null;
   const [profileName, setProfileName] = useState<string | null>(null);
   const [error, setError] = useState<RequestFailure | null>(null);
@@ -28,7 +28,7 @@ export function useMyName() {
 
   /** Kişi bu arada başka telefonundan bir eve katıldıysa o ev açılır. */
   const openJoinedHome = async () => {
-    const result = await getMyHousehold();
+    const result = await readHousehold();
     if (result.ok && result.household) show(result.household);
   };
 

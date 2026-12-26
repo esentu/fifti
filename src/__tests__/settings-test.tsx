@@ -231,6 +231,22 @@ test('seçimler çıkışta ve ev silinince kalır', async () => {
   });
 });
 
+/** Adı geçen isteğin yanıtı, dönen işlev çağrılana kadar bekler; sunucu isteği hemen işler. */
+function holdReply(name: string) {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let waiting = true;
+  globalThis.fetch = (async (input: string, init: RequestInit) => {
+    const reply = await fakeFetch(input, init);
+    if (waiting && String(input).includes(name)) {
+      waiting = false;
+      await held;
+    }
+    return reply;
+  }) as typeof fetch;
+  return () => act(async () => release());
+}
+
 describe('görünen ad', () => {
   /** Ada ile Can'ın evi; Can'ın telefonu da aynı sahte sunucuyu görür. */
   async function openWithCan() {
@@ -393,22 +409,6 @@ describe('görünen ad', () => {
     await typeName('Def');
     gone(tr.error.unexpected);
   });
-
-  /** Adı geçen isteğin yanıtı, dönen işlev çağrılana kadar bekler; sunucu isteği hemen işler. */
-  function holdReply(name: string) {
-    let release = () => {};
-    const held = new Promise<void>((resolve) => (release = resolve));
-    let waiting = true;
-    globalThis.fetch = (async (input: string, init: RequestInit) => {
-      const reply = await fakeFetch(input, init);
-      if (waiting && String(input).endsWith(name)) {
-        waiting = false;
-        await held;
-      }
-      return reply;
-    }) as typeof fetch;
-    return () => act(async () => release());
-  }
 
   test('kaydetmeden önce başlamış okuma yeni adı ezmez, üyelik değişikliği kaybolmaz', async () => {
     const { home } = await openSettings();
@@ -588,6 +588,37 @@ describe('evi olmayan kişi', () => {
     await press(tr.common.retry);
     await see(tr.settings.name.saved);
     gone(tr.error.offline);
+  });
+
+  test('kaydedilen ad, profil sonradan okunamasa da görünür', async () => {
+    await openWithoutHome();
+    await seeName('Ada');
+    live.drop();
+    const release = holdReply('update_display_name');
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    server.online = false;
+    await release();
+    await see(tr.settings.name.saved);
+    await wait(1_000);
+    expect(nameField().props).toMatchObject({ value: 'Defne', editable: true });
+    expect(screen.getByText(tr.settings.name.saved)).toBeTruthy();
+  });
+
+  test('kaydetmeden önce başlamış profil okuması yeni adı ezmez', async () => {
+    await openWithoutHome();
+    await seeName('Ada');
+    const release = holdReply('/profiles');
+    live.announce(['user-1'], 'household_changed');
+    await wait(250);
+    await typeName('Defne');
+    await press(tr.settings.name.save);
+    await see(tr.settings.name.saved);
+    server.online = false;
+    await release();
+    await wait(1_000);
+    expect(nameField().props.value).toBe('Defne');
+    expect(screen.getByText(tr.settings.name.saved)).toBeTruthy();
   });
 
   test('ad başka telefondan değişirse alan yenilenir', async () => {
