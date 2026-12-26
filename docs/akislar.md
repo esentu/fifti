@@ -28,7 +28,7 @@ flowchart TD
   B -->|Evet| D{"Kişinin evi<br/>var mı?"}
   D -->|Hayır| E["Ev seçimi"]
   D -->|Evet| F["Bugün"]
-  E & F ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  E & F ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
   classDef bos fill:none,stroke:none
 ```
 
@@ -68,7 +68,7 @@ flowchart TD
   E["Ev"] <--> A["Fifti ayarları:<br/>ad, görünüm, dil"]
   E -->|Çıkış yap| G["Giriş yap"]
   E -->|Evden ayrıl<br/>ya da Evi sil| S["Ev seçimi"]
-  A & G & S ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  A & G & S ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
   classDef bos fill:none,stroke:none
 ```
 
@@ -126,7 +126,7 @@ flowchart TD
   B -->|Evden ayrıl| D{"Eş bu sırada<br/>ayrılmış mı?"}
   D -->|Evet| E["Ayrılamaz: evde<br/>yalnızca o kalmış"]
   D -->|Hayır| F["Ev seçimi açılır"]
-  E & F ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  E & F ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
   classDef bos fill:none,stroke:none
 ```
 
@@ -146,7 +146,7 @@ flowchart TD
   D -->|Evet| E["Ev silinmez, iki<br/>kişilik ev görünür"]
   D -->|Hayır| F["Ev, kod ve bütün<br/>görevler silinir"]
   F --> G["Ev seçimi açılır"]
-  G ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  G ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
   classDef bos fill:none,stroke:none
 ```
 
@@ -199,7 +199,7 @@ flowchart TD
   C -->|Evet| D["Kaydedilir"]
   C -->|Eş önce yapmış| E["Eşin yaptığı yazar"]
   C -->|Gün değişmiş| F["Kaydedilmez,<br/>liste yenilenir"]
-  D & E & F ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  D & E & F ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
   classDef bos fill:none,stroke:none
 ```
 
@@ -221,7 +221,7 @@ flowchart TD
   E --> F{"Yeni dönemi<br/>başlamış mı?"}
   F -->|Hayır| G["Görev yeniden<br/>yapılacak olur"]
   F -->|Evet| H["Yalnızca eski<br/>kayıt silinmiş olur"]
-  G & H ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  G & H ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
   classDef bos fill:none,stroke:none
 ```
 
