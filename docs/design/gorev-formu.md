@@ -14,7 +14,7 @@ Görev ekleme ve düzenleme aynı ekrandır. Alt menüsü yoktur. Hikâyeler: H8
 9. Yalnızca düzenlemede: kart `taskForm.last.title`, sonra `xl` boşlukla `taskDelete.action`
 10. Alt çubuk: mesaj kutusu yeri ve ana düğme `taskForm.add` ya da `taskForm.save`
 
-**Alt çubuk:** Düğme formun dibinde kaybolmasın diye ekranın altında sabittir; `background` zemin, üstte 1px `divider`, güvenli alanın üstünde. Klavye açıkken klavyenin arkasında kalır, formu daraltmaz. "Düğme klavyenin üstüne yapışmaz" kuralı böylece korunur.
+**Alt çubuk:** Düğme formun dibinde kaybolmasın diye ekranın altında sabittir; `background` zemin, üstte 1px `divider`, güvenli alanın üstünde. Klavye açılınca klavyenin üstüne çıkar: başlığı yazan kişi düğmeyi görür (#31). Düğmeye basınca klavye kapanır.
 
 ## Ön seçimler (H9.2)
 Haftada bir, bugünün hafta günü, "Birlikte", orta. Ayda bir seçilince bugünün ayın kaçı olduğu seçili gelir. Bugünü sunucu verir. Tekrar değişip geri dönülürse önceki gün seçimi korunur.

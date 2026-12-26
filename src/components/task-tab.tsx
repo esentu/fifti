@@ -8,7 +8,7 @@ import { useTranslation } from '@/i18n';
 import { useFormatDay } from '@/i18n/use-format-day';
 import type { LocalDate } from '@/lib/local-date';
 import { upcomingDay, type TaskList } from '@/lib/tasks';
-import { spacing, useColors } from '@/theme';
+import { size, spacing, useColors } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
@@ -115,6 +115,8 @@ function NoticeBox({ notice, today }: { notice: TaskNotice; today: LocalDate }) 
 const styles = StyleSheet.create({
   // Yan yana sığmazsa düğme alt satıra iner.
   header: {
+    // Düğme belirince başlık yerinden oynamaz.
+    minHeight: size.touchTarget,
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
