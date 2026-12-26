@@ -18,7 +18,8 @@ export type TaskNotice =
   | { place: TaskPlace; kind: 'taskDeleted' }
   | { place: TaskPlace; kind: 'memberLeft' };
 
-const CLOCK_AHEAD_MS = 60_000;
+/** Gün bittiği hâlde yeni günün listesi gelmediyse bu aralıkla yeniden istenir. */
+const NEW_DAY_RETRY_MS = 60_000;
 
 type Stored = {
   homeId: string;
@@ -160,8 +161,16 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
   useEffect(() => {
     if (!list) return;
     const left = Date.parse(list.day_ends_at) - Date.now();
-    // Telefonun saati ileriyse sunucunun günü henüz bitmemiştir; arada bir yeniden bakılır.
-    const timer = setTimeout(() => refreshQuietly.current(), left > 0 ? left : CLOCK_AHEAD_MS);
+    let timer: ReturnType<typeof setTimeout>;
+    // Okuma başarılı olunca liste değişir ve sayaç baştan kurulur; başarısızsa yeniden denenir.
+    // Telefonun saati ileriyse sunucunun günü henüz bitmemiştir, hemen sorulmaz.
+    const readAfter = (ms: number) => {
+      timer = setTimeout(() => {
+        refreshQuietly.current();
+        readAfter(NEW_DAY_RETRY_MS);
+      }, ms);
+    };
+    readAfter(left > 0 ? left : NEW_DAY_RETRY_MS);
     return () => clearTimeout(timer);
   }, [list]);
 
