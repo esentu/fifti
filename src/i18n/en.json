@@ -2,5 +2,59 @@
   "start": {
     "title": "Fifti",
     "subtitle": "Chores and shared expenses, together."
+  },
+  "common": {
+    "loading": "Loading",
+    "back": "Back",
+    "retry": "Try again",
+    "signOut": "Sign out"
+  },
+  "field": {
+    "email": {
+      "label": "Email",
+      "required": "Enter your email.",
+      "invalid": "This email looks incomplete. Example: name@example.com"
+    },
+    "password": {
+      "label": "Password",
+      "hint": "At least 8 characters.",
+      "required": "Enter your password.",
+      "tooShort": "Your password needs at least 8 characters.",
+      "show": "Show",
+      "hide": "Hide",
+      "showLabel": "Show password",
+      "hideLabel": "Hide password"
+    },
+    "memberName": {
+      "label": "Your name",
+      "hint": "The person you live with will see this name. Up to 20 characters.",
+      "required": "Enter your name.",
+      "tooLong": "Your name can be up to 20 characters."
+    }
+  },
+  "signIn": {
+    "title": "Sign in",
+    "submit": "Sign in",
+    "submitting": "Signing in",
+    "noAccount": "New to Fifti?",
+    "goToSignUp": "Create an account"
+  },
+  "signUp": {
+    "title": "Create an account",
+    "submit": "Create account",
+    "submitting": "Creating your account",
+    "haveAccount": "Already have an account?",
+    "goToSignIn": "Sign in"
+  },
+  "homeChoice": {
+    "title": "How would you like to start?",
+    "subtitle": "One of you sets up the home, the other joins with a code."
+  },
+  "error": {
+    "emailTaken": "An account with this email already exists. You can sign in.",
+    "wrongCredentials": "Incorrect email or password.",
+    "tooManyAttempts": "Too many attempts. Try again later.",
+    "offline": "No internet connection. Connect and try again.",
+    "unexpected": "Something went wrong. Try again."
   }
 }
