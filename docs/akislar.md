@@ -368,6 +368,7 @@ Her kişinin kendi kanalı vardır (`user:` ve hesap kimliği). Alıcıları her
 
 - `tasks_changed` gelince `get_tasks`, `household_changed` gelince `get_my_household` ve `get_tasks` çağrılır. Evi olmayan kişide `get_my_household`, "Fifti ayarları" açıkken ayrıca `profiles` okunur.
 - Haber kaçabilir. Bu yüzden sekme açılınca, uygulama öne gelince, aşağı çekilince ve kanal yeniden kurulunca da okunur; `day_ends_at` anında `get_tasks` yeniden istenir.
+- Evi olmayan kişide ev, haber ya da kanal gelince okunur; okuma başarısızsa aralıklarla yeniden denenir. Arka planda durur, yarıda kalan deneme öne gelince kanal kurulamasa da sürer.
 
 ---
 
@@ -418,6 +419,7 @@ Satırı bul, soldan sağa ilerle. "Sunucu" sütunundaki fonksiyonun güncel hâ
 | --- | --- | --- | --- |
 | Ekrandaki bir yazı | [tr.json](../src/i18n/tr.json), [en.json](../src/i18n/en.json) | [metinler.md](design/metinler.md) | [i18n-test.ts](../src/i18n/__tests__/i18n-test.ts) |
 | Renk, boşluk, yazı boyu | [colors.ts](../src/theme/colors.ts), [layout.ts](../src/theme/layout.ts), [typography.ts](../src/theme/typography.ts) | [tema.md](design/tema.md) | [contrast-test.ts](../src/theme/__tests__/contrast-test.ts) |
+| Büyük yazı, başlıkların bölünmemesi | [app-text.tsx](../src/components/app-text.tsx), [fit-words.ts](../src/theme/fit-words.ts) | [tema.md](design/tema.md) | [app-text-test.tsx](../src/components/__tests__/app-text-test.tsx), [fit-words-test.ts](../src/theme/__tests__/fit-words-test.ts) |
 | Görünüm ve dil seçimi | [settings.tsx](../app/settings.tsx), [preferences.ts](../src/lib/preferences.ts), [appearance.ts](../src/theme/appearance.ts), [index.ts](../src/i18n/index.ts) | [ayarlar.md](design/ayarlar.md) | [settings-test.tsx](../src/__tests__/settings-test.tsx), [settings-cold-start-test.tsx](../src/__tests__/settings-cold-start-test.tsx) |
 | Tarih yazımı | [format-date.ts](../src/i18n/format-date.ts), [use-format-day.ts](../src/i18n/use-format-day.ts), [local-date.ts](../src/lib/local-date.ts) | [metinler.md](design/metinler.md) | [format-date-test.ts](../src/i18n/__tests__/format-date-test.ts), [local-date-test.ts](../src/lib/__tests__/local-date-test.ts) |
 | Bağlantı hatası, bekleme süresi | [call-function.ts](../src/lib/call-function.ts), [fetch-with-timeout.ts](../src/lib/fetch-with-timeout.ts) | E8 ve E9, [hesap-ve-ev.md](specs/hesap-ve-ev.md) | [fetch-with-timeout-test.ts](../src/lib/__tests__/fetch-with-timeout-test.ts) |

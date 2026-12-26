@@ -438,6 +438,46 @@ test.each(['beklerken', 'okuma sürerken'])(
   },
 );
 
+test.each(['beklerken', 'okuma sürerken'])(
+  'bırakılan deneme, öne gelince canlı bağlantı kurulamasa da sürer (%s)',
+  async (moment) => {
+    await renderRouter('./app');
+    await seeTitle(tr.homeChoice.title);
+    await wait(1_000);
+    server.addHousehold([CAN, ADA]);
+    server.failures.set('/get_my_household', { status: 503, body: { message: 'ham' } });
+    const release = moment === 'okuma sürerken' ? holdReply('get_my_household') : null;
+    live.announce([ADA], 'household_changed');
+    await wait(1_000);
+    live.online = false;
+    await appState('background');
+    await release?.();
+    await wait(60_000);
+    server.failures.clear();
+    await appState('active');
+    await wait(1_000);
+    expect(live.topics()).toEqual([]);
+    await seeTitle(tr.tab.today);
+  },
+);
+
+test('bırakılan deneme yoksa öne gelince ev yalnızca canlı bağlantıyla okunur', async () => {
+  await renderRouter('./app');
+  await seeTitle(tr.homeChoice.title);
+  await wait(1_000);
+  server.failures.set('/get_my_household', { status: 503, body: { message: 'ham' } });
+  live.announce([ADA], 'household_changed');
+  await wait(1_000);
+  server.failures.clear();
+  await wait(6_000);
+  const before = server.count('get_my_household');
+  live.online = false;
+  await appState('background');
+  await appState('active');
+  await wait(20_000);
+  expect(server.count('get_my_household')).toBe(before);
+});
+
 test.each([
   ['kart', tr.homeChoice.createTitle, tr.homeCreate.title],
   ['ayarlar', tr.settings.title, tr.settings.title],

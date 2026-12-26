@@ -14,6 +14,7 @@ import { AssigneeLine, useAssigneeName } from './assignee-line';
 import { CheckCircle } from './check-circle';
 import { CompletionLine, UndoButton } from './completion-line';
 import { RowError } from './row-error';
+import { RowSign } from './row-sign';
 
 type TodayRowProps = {
   task: Task;
@@ -82,7 +83,7 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
         </Pressable>
         {completion ? (
           <View ref={middle} accessible style={[styles.middle, { minHeight: Math.max(size.touchTarget, pendingHeight) }]}>
-            <AppText variant="label" color="textMuted">
+            <AppText variant="label" color="textMuted" besideWidth={BESIDE_TITLE}>
               {task.title}
             </AppText>
             <AppText variant="caption" color="textMuted">
@@ -99,7 +100,9 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
             onPress={open}
             onLayout={({ nativeEvent }) => setPendingHeight(nativeEvent.layout.height)}
             style={({ pressed }) => [styles.middle, pressed && styles.pressed]}>
-            <AppText variant="label">{task.title}</AppText>
+            <AppText variant="label" besideWidth={BESIDE_TITLE}>
+              {task.title}
+            </AppText>
             <AssigneeLine assignee={task.assignee} members={members} />
             {dueOn && <AppText variant="caption">{dueOn}</AppText>}
           </Pressable>
@@ -116,9 +119,7 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
             disabled={locked}
             onPress={open}
             style={({ pressed }) => [styles.more, (pressed || locked) && styles.pressed]}>
-            <AppText variant="heading" color="textMuted">
-              ⋯
-            </AppText>
+            <RowSign sign="⋯" />
             {/* "Geri al" gelince başlığın yeri daralmaz, satır sayısı değişmez. */}
             {!largeText && (
               <AppText variant="label" style={styles.reserved}>
@@ -161,6 +162,8 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
 
 /** Daire, dokunma alanının içinde bu kadar içeridedir; satır kart başlığıyla hizalanır. */
 const CIRCLE_INSET = (size.touchTarget - size.check) / 2;
+/** Dairenin ve "⋯" düğmesinin yeri. İş tamamlanınca da aynıdır, başlığın boyu değişmez. */
+const BESIDE_TITLE = 2 * (size.touchTarget + spacing.sm) - CIRCLE_INSET;
 
 const styles = StyleSheet.create({
   row: { paddingVertical: spacing.sm },

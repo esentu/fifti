@@ -85,11 +85,12 @@ Bir görevle ne yapılacağını seçmek için ("Bugün"). `Modal` ile yapılır
 | E2, E7 | Mesaj kutusu | - |
 | E5 | Mesaj kutusu | `homeJoin.createInstead` |
 | E6 | Mesaj kutusu | `common.goHome` |
-| E10, E11 | Ev ekranının üstündeki mesaj kutusu | - |
+| E10 | "Evi yönet" kartında, "Evi sil" düğmesinin üstünde | - |
+| E11 | "Davet kodu" kartında | - |
 | E8, E9 (kod yenileme, ev silme) | İlgili düğmenin kartında ya da üstünde mesaj kutusu | Yok; aynı düğmeyle yeniden denenir |
 | E8, E9 (ev ekranını yenileme) | Ev ekranının üstündeki mesaj kutusu | `common.retry` |
 | E8, E9 (evden ayrılma) | "Evi yönet" kartında, düğmenin üstünde | Yok; aynı düğmeyle yeniden denenir |
-| E15 | Ev ekranının üstündeki mesaj kutusu | - |
+| E15 | "Evi yönet" kartında, "Evden ayrıl" düğmesinin üstünde | - |
 | E8, E9, E13 (tamamlama, geri alma) | Görevin satırında (`bugun.md`) | `common.retry`; E13'te yok |
 | E12 | "Bugün" ya da "Görevler"in üstündeki mesaj kutusu | - |
 | E14 | "Bugün"ün üstünde; görev formunda sorumlu listesinin altında | - |

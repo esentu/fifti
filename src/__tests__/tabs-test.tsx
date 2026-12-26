@@ -184,9 +184,30 @@ describe('"Bugün"', () => {
     await pressTab(tr.tab.today);
     await wait(100);
     expect(screen.queryByText(message)).toBeNull();
+    // Sekme açılınca ev yeniden okunur; ev iki kişilik kaldıkça mesaj durur.
     await pressTab(tr.tab.home);
     await wait(100);
     expect(screen.getByText(message)).toBeTruthy();
+    server.leave(can);
+    await returnToApp();
+    await wait(100);
+    expect(screen.queryByText(message)).toBeNull();
+  });
+
+  test.each([
+    ['E10', tr.error.deleteHomeFull, tr.homeLeave.hint, tr.homeDelete.action],
+    ['E11', tr.error.renewHomeFull, tr.home.invite.full, tr.home.manage],
+  ])('%s mesajı basılan düğmenin bölümündedir', async (no, message, above, below) => {
+    const { home, can } = await openToday();
+    await pressTab(tr.tab.home);
+    await wait(100);
+    home.members.push(can);
+    if (no === 'E10') await press(tr.homeDelete.action).then(confirmDelete);
+    else await press(tr.home.invite.renew);
+    await waitFor(() => expect(screen.getByText(above)).toBeTruthy());
+    const texts = screen.getAllByText(/./).map((item) => item.props.children);
+    const at = texts.indexOf(message);
+    expect([texts[at - 1], texts[at + 1]]).toEqual([above, below]);
   });
 
   test('kod yenilenirken sekme değişince ev bilgisi istenmez', async () => {

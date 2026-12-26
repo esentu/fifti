@@ -439,14 +439,14 @@ const create = ({ name = '', type, errors = {}, error, action, busy } = {}) => `
 const join = ({ code = '', fieldError, error, action, busy, keyboard } = {}) => `${back()}<div class="stack"><div class="stack8">${title('homeJoin.title')}<p class="t-body muted">${t('homeJoin.subtitle')}</p></div>
   ${field('code', { value: code, hint: 'field.code.hint', error: fieldError, focus: keyboard, code: true })}${error ? box(error, 'bad', action) : ''}${main('homeJoin.submit', busy)}</div>
   ${keyboard ? `<div class="kb">${lang === 'tr' ? 'Klavye' : 'Keyboard'}</div>` : ''}`;
-const home = ({ two, expired, renewed, top, topKind, topAction, dialog, deleteError, renewError, leaveError } = {}) => {
+const home = ({ two, expired, renewed, top, topKind, topAction, dialog, deleteError, renewError, leaveError, inviteInfo } = {}) => {
   const s = sample();
   const unsure = renewError || deleteError;
   const invite = expired
     ? `<div class="card stack16"><h5 class="t-heading">${t('home.invite.title')}</h5><div><p class="t-label err center">${t('home.invite.expired')}</p><p class="codebig muted">K7M4PX</p></div><p class="t-body muted">${t('home.invite.expiredHelp')}</p>${main('home.invite.renew')}</div>`
     : `<div class="card stack16"><h5 class="t-heading">${t('home.invite.title')}</h5>${renewed ? box('home.invite.renewed', 'info') : `<p class="t-body muted">${t('home.invite.help')}</p>`}<div><p class="codebig${unsure ? ' muted' : ''}">${renewed ? 'R9TB3H' : 'K7M4PX'}</p><p class="t-cap muted center">${t('home.invite.validUntil', s)}</p></div>
       ${unsure ? `<div class="btn off">${t('home.invite.share')}</div>` : main('home.invite.share')}${renewError ? box(renewError) : ''}<div class="stack8">${second('home.invite.renew')}<p class="t-cap muted center">${t('home.invite.renewHint')}</p></div></div>`;
-  const full = `<div class="card stack8"><h5 class="t-heading">${t('home.invite.title')}</h5><p class="t-body muted">${t('home.invite.full')}</p></div>`;
+  const full = `<div class="card stack8"><h5 class="t-heading">${t('home.invite.title')}</h5><p class="t-body muted">${t('home.invite.full')}</p>${inviteInfo ? box(inviteInfo, 'info') : ''}</div>`;
   const act = (key, open, error) => `<div class="manage">${error ? box(error) : ''}<div class="txt ${open ? 'err' : 'muted'}">${t(`${key}.action`)}</div><p class="t-cap muted">${t(`${key}.${open ? 'hint' : 'closed'}`)}</p></div>`;
   const manage = `<div class="card"><h5 class="t-heading">${t('home.manage')}</h5>${act('homeLeave', two, leaveError)}${act('homeDelete', !two, deleteError)}</div>`;
   const kind = dialog === 'leave' ? 'homeLeave' : 'homeDelete';
@@ -582,10 +582,10 @@ const screens = () => {
       ['İki üye', homeTab({ two: true })],
       ['Evden ayrılma onayı', homeTab({ two: true, dialog: 'leave' })],
       ['Evden ayrılamadı (E8)', homeTab({ two: true, leaveError: 'error.offline' })],
-      ['Bu sırada tek kalmış (E15)', homeTab({ top: 'error.lastMember', topKind: 'bad' })],
+      ['Bu sırada tek kalmış (E15)', homeTab({ expired: true, leaveError: 'error.lastMember' })],
       ['Yenileme başarısız (E8)', homeTab({ two: true, top: 'error.offline', topKind: 'bad', topAction: 'common.retry' })],
-      ['Kod yenilenirken ikinci kişi katıldı (E11)', homeTab({ two: true, top: 'error.renewHomeFull', topKind: 'info' })],
-      ['Ev silinirken ikinci kişi katıldı (E10)', homeTab({ two: true, top: 'error.deleteHomeFull', topKind: 'bad' })],
+      ['Kod yenilenirken ikinci kişi katıldı (E11)', homeTab({ two: true, inviteInfo: 'error.renewHomeFull' })],
+      ['Ev silinirken ikinci kişi katıldı (E10)', homeTab({ two: true, deleteError: 'error.deleteHomeFull' })],
     ]],
   ];
 };
