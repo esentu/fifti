@@ -1,0 +1,46 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { radius, size, spacing, useColors } from '@/theme';
+
+import { AppText } from './app-text';
+
+type LinkCardProps = { title: string; body: string; onPress: () => void };
+
+/** Tamamı dokunulan, başka ekrana götüren kart */
+export function LinkCard({ title, body, onPress }: LinkCardProps) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityHint={body}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.card,
+        {
+          backgroundColor: pressed ? colors.background : colors.surface,
+          borderColor: colors.outline,
+        },
+      ]}>
+      <View style={styles.texts}>
+        <AppText variant="heading">{title}</AppText>
+        <AppText color="textMuted">{body}</AppText>
+      </View>
+      <AppText variant="heading" color="textMuted">
+        ›
+      </AppText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: size.outline,
+  },
+  texts: { flex: 1, gap: spacing.xs },
+});

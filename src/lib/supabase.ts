@@ -87,6 +87,13 @@ export function endSession(): Promise<void> {
   return ending;
 }
 
+/** Hesap sunucuda silinmişse oturumu kapatır. Bu arada başka biri girdiyse ona dokunmaz. */
+export async function dropSessionOf(client: SupabaseClient) {
+  if (client !== connection.client) return;
+  await endSession();
+  sessionLostListener();
+}
+
 async function replaceConnection() {
   const old = connection;
   old.detach();

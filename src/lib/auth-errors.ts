@@ -4,14 +4,16 @@ import {
   type AuthError,
 } from '@supabase/supabase-js';
 
+import type { FieldErrors } from './field-errors';
+
+/** Mesaj kutusunda gösterilen hatanın adı ya da alanın altında gösterilen hata. */
 export type AuthFailure =
   | 'emailTaken'
   | 'wrongCredentials'
   | 'tooManyAttempts'
   | 'offline'
   | 'unexpected'
-  | 'emailInvalid'
-  | 'passwordTooShort';
+  | FieldErrors;
 
 /** Supabase hatasını koda göre eşler; hata metnine bakılmaz ve metin kullanıcıya gösterilmez. */
 export function toAuthFailure(error: AuthError): AuthFailure {
@@ -20,7 +22,9 @@ export function toAuthFailure(error: AuthError): AuthFailure {
     return error.status === 0 ? 'offline' : 'unexpected';
   }
   if (isAuthWeakPasswordError(error)) {
-    return error.reasons.includes('length') ? 'passwordTooShort' : 'unexpected';
+    return error.reasons.includes('length') 
+      ? { password: 'field.password.tooShort' }
+      : 'unexpected';
   }
 
   switch (error.code) {
@@ -30,7 +34,7 @@ export function toAuthFailure(error: AuthError): AuthFailure {
     case 'invalid_credentials':
       return 'wrongCredentials';
     case 'email_address_invalid':
-      return 'emailInvalid';
+      return { email: 'field.email.invalid' };
     case 'over_request_rate_limit':
     case 'over_email_send_rate_limit':
       return 'tooManyAttempts';

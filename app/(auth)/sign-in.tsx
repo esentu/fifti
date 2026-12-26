@@ -11,8 +11,9 @@ import { MessageBox } from '@/components/message-box';
 import { PasswordField } from '@/components/password-field';
 import { Screen } from '@/components/screen';
 import { ScreenTitle } from '@/components/screen-title';
-import { useAuthForm } from '@/hooks/use-auth-form';
+import { useForm } from '@/hooks/use-form';
 import { useTranslation } from '@/i18n';
+import type { AuthFailure } from '@/lib/auth-errors';
 import { validateEmail, validateExistingPassword } from '@/lib/validation';
 import { useEmailDraft } from '@/session/email-draft';
 import { useSession } from '@/session/session-provider';
@@ -23,7 +24,7 @@ export default function SignInScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { signIn } = useSession();
-  const form = useAuthForm();
+  const form = useForm<Extract<AuthFailure, string>>();
   const [email, setEmail] = useEmailDraft();
   const [password, setPassword] = useState('');
 

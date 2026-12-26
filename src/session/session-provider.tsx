@@ -11,18 +11,26 @@ import {
 import { AppState } from 'react-native';
 
 import { toAuthFailure, type AuthFailure } from '@/lib/auth-errors';
+import type { Household, RequestFailure } from '@/lib/household';
 import { endSession, getSupabase, onSessionLost } from '@/lib/supabase';
 import { normalizeName } from '@/lib/validation';
 
-import { loadSession, type OpeningError } from './load-session';
+import { loadSession } from './load-session';
 
 /** Süresi dolan oturumu yenileme denemeleri bağlantı yokken yarım dakika sürebilir. */
 const SLOW_OPENING_MS = 8_000;
 
 export type SessionState =
-  | { status: 'opening'; error: OpeningError | null; retrying: boolean }
+  | { status: 'opening'; error: RequestFailure | null; retrying: boolean }
   | { status: 'signedOut' }
-  | { status: 'signedIn'; householdId: string | null };
+  | {
+      status: 'signedIn';
+      household: Household | null;
+      /** Ev az önce silindi; ev seçimi bunu bir kez söyler. */
+      homeDeleted: boolean;
+      /** Bu oturumun numarası; bkz. `showHousehold`. */
+      run: number;
+    };
 
 type Session = {
   state: SessionState;
@@ -31,6 +39,13 @@ type Session = {
   signUp: (name: string, email: string, password: string) => Promise<AuthFailure | null>;
   signOut: () => Promise<void>;
   retry: () => void;
+  /** Ev bilgisini açılış ekranından yeniden yükler. */
+  reload: () => void;
+  /**
+   * Ev isteğinin sonucunu gösterir; doğru ekran kendiliğinden açılır. `run`, istek gönderilirkenki
+   * oturumun numarasıdır: bu arada çıkış yapıldıysa sonuç yok sayılır (H3.3).
+   */
+  showHousehold: (run: number, household: Household | null, homeDeleted?: boolean) => void;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -55,7 +70,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const show = (next: SessionState) => {
       if (run === latestRun.current) setState(next);
     };
-    const failed = (error: OpeningError) =>
+    const failed = (error: RequestFailure) =>
       show({ status: 'opening', error, retrying: false });
 
     // Süre dolunca hata görünür ama yanıt beklenmeye devam eder; gelirse ekran kendiliğinden geçer.
@@ -63,7 +78,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     try {
       const result = await loadSession();
       if (result.status === 'opening') failed(result.error);
-      else show(result);
+      else if (result.status === 'signedOut') show(result);
+      else show({ ...result, homeDeleted: false, run });
     } catch {
       failed('unexpected');
     } finally {
@@ -90,19 +106,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const session = useMemo<Omit<Session, 'state'>>(() => {
-    const openHome = () => {
+    const reload = () => {
       setState({ status: 'opening', error: null, retrying: false });
       void load();
     };
 
     return {
+      reload,
+
       async signIn(email, password) {
         const { error } = await getSupabase().auth.signInWithPassword({
           email: email.trim(),
           password,
         });
         if (error) return toAuthFailure(error);
-        openHome();
+        reload();
         return null;
       },
 
@@ -119,7 +137,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           );
           return 'unexpected';
         }
-        openHome();
+        reload();
         return null;
       },
 
@@ -132,6 +150,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           // Oturum telefondan silinemedi; çıkılmış gibi gösterilmez.
           setState({ status: 'opening', error: 'unexpected', retrying: false });
         }
+      },
+
+      showHousehold(run, household, homeDeleted = false) {
+        if (run !== latestRun.current) return;
+        setState({ status: 'signedIn', household, homeDeleted, run });
       },
 
       retry() {

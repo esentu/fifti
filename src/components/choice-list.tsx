@@ -1,0 +1,108 @@
+import { useImperativeHandle, useRef, type ComponentRef, type Ref } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+
+import { radius, size, spacing, useColors } from '@/theme';
+
+import { AppText } from './app-text';
+
+type ChoiceListProps<Value extends string> = {
+  label: string;
+  options: { value: Value; label: string }[];
+  value: Value | null;
+  onChange: (value: Value) => void;
+  error?: string;
+  announceError?: boolean;
+  disabled?: boolean;
+  ref?: Ref<{ focus(): void }>;
+};
+
+/** Tek seçimli liste */
+export function ChoiceList<Value extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  error,
+  announceError,
+  disabled,
+  ref,
+}: ChoiceListProps<Value>) {
+  const colors = useColors();
+  const firstRow = useRef<ComponentRef<typeof View>>(null);
+
+  // Hatada ekran okuyucu odağı ilk satıra gelir.
+  useImperativeHandle(ref, () => ({
+    focus: () => {
+      if (firstRow.current) AccessibilityInfo.sendAccessibilityEvent(firstRow.current, 'focus');
+    },
+  }));
+
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.list}>
+      <AppText variant="label">{label}</AppText>
+      {options.map((option, index) => {
+        const checked = option.value === value;
+        const borderWidth = checked || error ? size.outlineStrong : size.outline;
+        const borderColor = error ? colors.danger : checked ? colors.link : colors.outline;
+        return (
+          <Pressable
+            key={option.value}
+            ref={index === 0 ? firstRow : undefined}
+            accessibilityRole="radio"
+            accessibilityLabel={option.label}
+            accessibilityState={{ checked, disabled: !!disabled }}
+            disabled={disabled}
+            onPress={() => onChange(option.value)}
+            style={[
+              styles.row,
+              {
+                backgroundColor: colors.surface,
+                borderColor,
+                borderWidth,
+                // Kenarlık kalınlaşınca içerik kaymaz.
+                paddingHorizontal: spacing.md - borderWidth,
+                paddingVertical: spacing.sm - borderWidth,
+              },
+            ]}>
+            <View style={[styles.circle, { borderColor: checked ? colors.link : colors.outline }]}>
+              {checked && <View style={[styles.dot, { backgroundColor: colors.link }]} />}
+            </View>
+            <AppText style={styles.label}>{option.label}</AppText>
+          </Pressable>
+        );
+      })}
+      {error && (
+        <AppText
+          variant="caption"
+          color="danger"
+          accessibilityLiveRegion={announceError ? 'polite' : 'none'}>
+          {error}
+        </AppText>
+      )}
+    </View>
+  );
+}
+
+const CIRCLE = 22;
+const DOT = 12;
+
+const styles = StyleSheet.create({
+  list: { gap: spacing.sm },
+  row: {
+    minHeight: size.control,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    borderRadius: radius.md,
+  },
+  circle: {
+    width: CIRCLE,
+    height: CIRCLE,
+    borderRadius: CIRCLE / 2,
+    borderWidth: size.outlineStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dot: { width: DOT, height: DOT, borderRadius: DOT / 2 },
+  label: { flex: 1 },
+});

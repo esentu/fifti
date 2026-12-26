@@ -18,6 +18,8 @@ export type TextFieldProps = Omit<
   disabled?: boolean;
   /** Alanın sağ içinde duran düğme */
   accessory?: ReactNode;
+  /** Davet kodu: büyük, aralıklı ve ortalı yazı */
+  code?: boolean;
 };
 
 export function TextField({
@@ -27,6 +29,7 @@ export function TextField({
   announceError,
   disabled,
   accessory,
+  code,
   onFocus,
   onBlur,
   ...inputProps
@@ -56,6 +59,7 @@ export function TextField({
       <View
         style={[
           styles.box,
+          code && styles.codeBox,
           {
             backgroundColor: colors.surface,
             borderColor,
@@ -81,7 +85,7 @@ export function TextField({
             onBlur?.(event);
           }}
           selectionColor={colors.link}
-          style={[styles.input, { color: colors.text }]}
+          style={[styles.input, code && styles.codeInput, { color: colors.text }]}
         />
         {accessory}
       </View>
@@ -116,6 +120,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     borderRadius: radius.md,
   },
+  codeBox: { minHeight: size.codeField },
   input: {
     flex: 1,
     minHeight: size.touchTarget,
@@ -124,5 +129,11 @@ const styles = StyleSheet.create({
     // lineHeight verilmez; iOS tek satırlık alanda yazıyı aşağı kaydırır.
     fontSize: typography.body.fontSize,
     fontWeight: typography.body.fontWeight,
+  },
+  codeInput: {
+    fontSize: typography.heading.fontSize,
+    fontWeight: typography.heading.fontWeight,
+    letterSpacing: 4,
+    textAlign: 'center',
   },
 });

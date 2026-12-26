@@ -1,18 +1,28 @@
-import { View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
+import { LinkCard } from '@/components/link-card';
 import { Logo } from '@/components/logo';
+import { MessageBox } from '@/components/message-box';
 import { Screen } from '@/components/screen';
 import { ScreenTitle } from '@/components/screen-title';
 import { TopBar } from '@/components/top-bar';
 import { useTranslation } from '@/i18n';
-import { useSession } from '@/session/session-provider';
+import { useHousehold } from '@/session/use-household';
+import { spacing } from '@/theme';
 
-/** Geçici: "Ev kur" ve "Kodla katıl" kartları #8 ile gelir (docs/design/ev-secimi.md). */
+/** Ev seçimi (docs/design/ev-secimi.md) */
 export default function HomeChoiceScreen() {
   const { t } = useTranslation();
-  const { signOut } = useSession();
+  const router = useRouter();
+  const { homeDeleted, signOut } = useHousehold();
+  const [showDeleted, setShowDeleted] = useState(homeDeleted);
+
+  // Başka ekrana gidip dönünce "Ev silindi" görünmez.
+  useFocusEffect(useCallback(() => () => setShowDeleted(false), []));
 
   return (
     <Screen>
@@ -20,10 +30,28 @@ export default function HomeChoiceScreen() {
         left={<Logo size={32} />}
         right={<Button kind="text" label={t('common.signOut')} onPress={signOut} />}
       />
-      <View>
+      {showDeleted && <MessageBox tone="info" message={t('homeDelete.done')} />}
+      <View style={styles.heading}>
         <ScreenTitle>{t('homeChoice.title')}</ScreenTitle>
         <AppText color="textMuted">{t('homeChoice.subtitle')}</AppText>
+      </View>
+      <View style={styles.cards}>
+        <LinkCard
+          title={t('homeChoice.createTitle')}
+          body={t('homeChoice.createBody')}
+          onPress={() => router.navigate('/home-create')}
+        />
+        <LinkCard
+          title={t('homeChoice.joinTitle')}
+          body={t('homeChoice.joinBody')}
+          onPress={() => router.navigate('/home-join')}
+        />
       </View>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  heading: { gap: spacing.sm },
+  cards: { gap: spacing.md },
+});

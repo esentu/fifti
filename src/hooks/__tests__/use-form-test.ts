@@ -3,7 +3,7 @@ import { AccessibilityInfo } from 'react-native';
 
 import en from '@/i18n/en.json';
 
-import { useAuthForm } from '../use-auth-form';
+import { useForm } from '../use-form';
 
 jest.mock('expo-localization', () => ({ useLocales: () => [{ languageCode: 'en' }] }));
 
@@ -14,7 +14,7 @@ const announced = jest
 beforeEach(() => announced.mockClear());
 
 test('araya çizim girmeden iki dokunuş tek istek gönderir', async () => {
-  const { result } = await renderHook(useAuthForm);
+  const { result } = await renderHook(useForm);
   const request = jest.fn(async () => 'offline' as const);
   await act(async () => {
     const { submit } = result.current;
@@ -28,7 +28,7 @@ test('araya çizim girmeden iki dokunuş tek istek gönderir', async () => {
 });
 
 test('birden çok alan hatalıysa odak ve duyuru ilkine gider', async () => {
-  const { result } = await renderHook(useAuthForm);
+  const { result } = await renderHook(useForm);
   const name = { focus: jest.fn() };
   const email = { focus: jest.fn() };
   result.current.field('name').ref(name as never);
@@ -47,7 +47,7 @@ test('birden çok alan hatalıysa odak ve duyuru ilkine gider', async () => {
 });
 
 test('beklenmedik biçimde kopan istek genel hataya döner', async () => {
-  const { result } = await renderHook(useAuthForm);
+  const { result } = await renderHook(useForm);
   await act(async () => result.current.submit({}, () => Promise.reject(new Error('ham'))));
   expect(result.current.failure).toBe('unexpected');
   expect(result.current.busy).toBe(false);

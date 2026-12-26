@@ -1,39 +1,47 @@
-import { useRef, useState, type ComponentRef } from 'react';
-import type { TextInput } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
 
 import { announce } from '@/components/announce';
-import { useTranslation, type TranslationKey } from '@/i18n';
-import type { AuthFailure } from '@/lib/auth-errors';
-
-type Input = ComponentRef<typeof TextInput>;
-type FieldName = 'name' | 'email' | 'password';
-type FieldErrors = Partial<Record<FieldName, TranslationKey>>;
-type FormFailure = Exclude<AuthFailure, 'emailInvalid' | 'passwordTooShort'>;
+import { useTranslation } from '@/i18n';
+import type { FieldErrors, FieldName } from '@/lib/field-errors';
 
 /** Ekrandaki sıra; odak ve duyuru ilk hatalı alana gider. */
-const FIELD_ORDER: FieldName[] = ['name', 'email', 'password'];
+const FIELD_ORDER: FieldName[] = ['name', 'email', 'password', 'homeName', 'homeType', 'code'];
 
 const firstError = (errors: FieldErrors) => FIELD_ORDER.find((name) => errors[name]);
 
-/** Giriş ve kayıt formlarının ortak davranışı: alan hataları, tek istek, istek hatası. */
-export function useAuthForm() {
+/**
+ * Formların ortak davranışı: alan hataları, tek istek, istek hatası.
+ * `Failure`, mesaj kutusunda gösterilecek hataların adlarıdır.
+ */
+export function useForm<Failure extends string>() {
   const { t } = useTranslation();
-  const inputs = useRef<Partial<Record<FieldName, Input | null>>>({});
+  const inputs = useRef<Partial<Record<FieldName, { focus(): void } | null>>>({});
   // Durum bir sonraki çizimde değişir; hızlı ikinci dokunuşu bu engeller.
   const running = useRef(false);
+  const fieldToFocus = useRef<FieldName | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [failure, setFailure] = useState<FormFailure | null>(null);
+  const [failure, setFailure] = useState<Failure | 'unexpected' | null>(null);
+
+  useEffect(() => {
+    // Odak çizimden sonra verilir; istek sürerken kapanan alan odak alamaz.
+    if (!fieldToFocus.current) return;
+    inputs.current[fieldToFocus.current]?.focus();
+    fieldToFocus.current = undefined;
+  });
 
   const showFieldErrors = (errors: FieldErrors) => {
     setFieldErrors(errors);
     const first = firstError(errors);
     if (!first) return;
-    inputs.current[first]?.focus();
+    fieldToFocus.current = first;
     announce(t(errors[first]!));
   };
 
-  const submit = async (errors: FieldErrors, request: () => Promise<AuthFailure | null>) => {
+  const submit = async (
+    errors: FieldErrors,
+    request: () => Promise<Failure | 'unexpected' | FieldErrors | null>,
+  ) => {
     if (running.current) return;
     setFailure(null);
     showFieldErrors(errors);
@@ -41,23 +49,21 @@ export function useAuthForm() {
 
     running.current = true;
     setBusy(true);
-    const result = await request().catch((): AuthFailure => 'unexpected');
+    const result = await request().catch(() => 'unexpected' as const);
     // Başarıda ekran kapanır; o ana kadar düğme yükleniyor hâlinde kalır.
     if (result === null) return;
     running.current = false;
     setBusy(false);
 
-    if (result === 'emailInvalid') showFieldErrors({ email: 'field.email.invalid' });
-    else if (result === 'passwordTooShort') {
-      showFieldErrors({ password: 'field.password.tooShort' });
-    } else setFailure(result);
+    if (typeof result === 'object') showFieldErrors(result);
+    else setFailure(result);
   };
 
   /** Bir alanın hata, odak ve kapanma özellikleri. */
   const field = (name: FieldName) => {
     const error = fieldErrors[name];
     return {
-      ref: (input: Input | null) => {
+      ref: (input: { focus(): void } | null) => {
         inputs.current[name] = input;
       },
       error: error && t(error),
