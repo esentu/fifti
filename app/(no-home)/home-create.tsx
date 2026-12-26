@@ -21,7 +21,7 @@ import { useHousehold } from '@/session/use-household';
 export default function HomeCreateScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { show, reload } = useHousehold();
+  const { startHomeRequest, reload } = useHousehold();
   const timezone = useCalendars()[0]?.timeZone ?? null;
   const form = useForm<CreateFailure>();
   // Yeniden denemede aynı kalır; yanıtı kaybolan istek ikinci ev kurmaz (E.4).
@@ -33,6 +33,8 @@ export default function HomeCreateScreen() {
     form.submit(
       { homeName: validateHomeName(name), homeType: type ? undefined : 'field.homeType.required' },
       async () => {
+        // Kişinin kendi haberi evi yanıttan önce açabilir; geç yanıt sonraki değişikliği ezmez.
+        const show = startHomeRequest();
         const result = await createHousehold(name, type!, requestId, timezone);
         if (!result.ok) return result.failure;
         show(result.household);

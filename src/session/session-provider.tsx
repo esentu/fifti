@@ -32,7 +32,7 @@ export type SessionState =
       status: 'signedIn';
       household: Household | null;
       homeExit: HomeExit | null;
-      /** Bu oturumun numarası; bkz. `showHousehold`. */
+      /** Bu oturumun numarası; bkz. `startHomeRequest`. */
       run: number;
     };
 
@@ -48,16 +48,18 @@ type Session = {
   /** Kişinin değişen adını evdeki satırına yazar; ev bilgisinin geri kalanına dokunmaz. */
   renameMe: (run: number, name: string) => void;
   /**
-   * Ev isteğinden önce çağrılır. İstek sürerken ad kaydedildiyse yanıt eski adı taşır; dönen işlev
-   * sonuca yalnızca yeni adı yazar, üyelik gibi öbür değişiklikler kalır.
+   * Ev bilgisini değiştiren her sonuç buradan geçer. İstekten önce çağrılır; dönen işlev sonucu
+   * gösterir ve doğru ekran kendiliğinden açılır. Geç gelen sonuç yeni durumu ezmez:
+   * - `run` numaralı oturum kapandıysa (H3.3) ya da daha sonra başlamış bir isteğin sonucu
+   *   gösterildiyse yok sayılır.
+   * - İstek sürerken ad kaydedildiyse yalnızca yeni ad korunur, üyelik gibi değişiklikler kalır.
    */
-  keepNewName: () => (household: Household) => Household;
-  /**
-   * Ev isteğinin sonucunu gösterir; doğru ekran kendiliğinden açılır. `run`, istek gönderilirkenki
-   * oturumun numarasıdır: bu arada çıkış yapıldıysa sonuç yok sayılır (H3.3).
-   */
-  showHousehold: (run: number, household: Household | null, homeExit?: HomeExit) => void;
+  startHomeRequest: (run: number) => ShowHome;
+  /** Ev seçimindeki bilgiyi kapatır. Ev isteği değildir; süren okumanın sonucunu geçersiz kılmaz. */
+  clearHomeExit: () => void;
 };
+
+export type ShowHome = (household: Household | null, homeExit?: HomeExit) => void;
 
 const withMyName = (household: Household, name: string): Household => ({
   ...household,
@@ -85,6 +87,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const latestRun = useRef(0);
   /** Bu açılışta kaydedilen son ad ve kaçıncı kayıt olduğu */
   const renamed = useRef({ count: 0, name: '' });
+  /** Ev isteklerinin sırası: son başlayan ve sonucu ekranda olan */
+  const homeRequests = useRef({ started: 0, shown: 0 });
 
   const load = useCallback(async () => {
     const run = ++latestRun.current;
@@ -173,9 +177,26 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         }
       },
 
-      showHousehold(run, household, homeExit) {
-        if (run !== latestRun.current) return;
-        setState({ status: 'signedIn', household, homeExit: homeExit ?? null, run });
+      startHomeRequest(run) {
+        const order = ++homeRequests.current.started;
+        const { count } = renamed.current;
+        return (household, homeExit) => {
+          if (run !== latestRun.current || order < homeRequests.current.shown) return;
+          homeRequests.current.shown = order;
+          const newName = renamed.current.count === count ? null : renamed.current.name;
+          setState({
+            status: 'signedIn',
+            household: household && newName !== null ? withMyName(household, newName) : household,
+            homeExit: homeExit ?? null,
+            run,
+          });
+        };
+      },
+
+      clearHomeExit() {
+        setState((current) =>
+          current.status === 'signedIn' ? { ...current, homeExit: null } : current,
+        );
       },
 
       renameMe(run, name) {
@@ -186,12 +207,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             ? { ...current, household: withMyName(current.household, name) }
             : current,
         );
-      },
-
-      keepNewName() {
-        const { count } = renamed.current;
-        return (household) =>
-          renamed.current.count === count ? household : withMyName(household, renamed.current.name);
       },
 
       retry() {

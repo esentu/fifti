@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import type { TranslationKey } from '@/i18n';
 import {
   deleteHousehold,
+  getMyHousehold,
   leaveHousehold,
   renewInviteCode,
   type Household,
@@ -67,7 +68,7 @@ export function useHomeTab(): Home {
 
 /** Ev bilgisinin istekleri ve mesajları (docs/design/ev-ekrani.md). Evi olan kişinin düzeninde bir kez kurulur. */
 export function useHomeState() {
-  const { household, show, readHousehold, keepNewName } = useHousehold();
+  const { household, startHomeRequest } = useHousehold();
   const [message, setMessage] = useState<HomeMessage | null>(null);
   const [busy, setBusy] = useState<Action | null>(null);
   const [pulling, setPulling] = useState(false);
@@ -92,7 +93,8 @@ export function useHomeState() {
       setMessage(null);
       setPulling(true);
     }
-    const result = await readHousehold();
+    const show = startHomeRequest();
+    const result = await getMyHousehold();
     if (!open.current || run !== latestRefresh.current) return;
     setPulling(false);
 
@@ -164,12 +166,12 @@ export function useHomeState() {
     perform('renew', async () => {
       if (!home.invite) return;
       const { code } = home.invite;
-      const keep = keepNewName();
+      const show = startHomeRequest();
       const result = await renewInviteCode(code);
 
       if (result.ok) {
         setUncertain(null);
-        show(keep({ ...home, invite: result.invite }));
+        show({ ...home, invite: result.invite });
         setMessage(renewedMessage);
         return;
       }
@@ -192,7 +194,8 @@ export function useHomeState() {
       if (result.ok) {
         setUncertain(null);
         // Geç gelen bir yinelemede kişinin yeni bir evi olabilir (H14.8).
-        const current = await readHousehold();
+        const show = startHomeRequest();
+        const current = await getMyHousehold();
         if (current.ok && current.household) show(current.household);
         else show(null, 'left');
         return;
@@ -211,7 +214,8 @@ export function useHomeState() {
     perform('delete', async () => {
       // Sunucu, üyesi olmadığı evi silmek isteyene de `ok` der. Kişi başka telefonundan ayrılmışsa ev
       // durur; "Ev silindi" yazmamak için önce hâlâ bu evde olduğuna bakılır.
-      const before = await readHousehold();
+      const showBefore = startHomeRequest();
+      const before = await getMyHousehold();
       if (!before.ok) {
         setMessage({ place: 'delete', key: `error.${before.error}`, tone: 'error' });
         return;
@@ -220,7 +224,7 @@ export function useHomeState() {
         // Önceki silmenin yanıtı kaybolduysa ev o zaman silinmiştir.
         const deleted = uncertain?.action === 'delete' && uncertain.homeId === home.id;
         setUncertain(null);
-        show(before.household, !before.household && deleted ? 'deleted' : undefined);
+        showBefore(before.household, !before.household && deleted ? 'deleted' : undefined);
         return;
       }
       const result = await deleteHousehold(home.id);
@@ -228,7 +232,8 @@ export function useHomeState() {
       if (result.ok) {
         setUncertain(null);
         // Geç gelen bir yinelemede kişinin yeni bir evi olabilir (H7.7).
-        const current = await readHousehold();
+        const show = startHomeRequest();
+        const current = await getMyHousehold();
         if (current.ok && current.household) show(current.household);
         else show(null, 'deleted');
         return;
