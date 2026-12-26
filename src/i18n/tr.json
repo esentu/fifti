@@ -82,6 +82,26 @@
     "submitting": "Eve katılıyorsun",
     "createInstead": "Yeni ev kur"
   },
+  "tab": {
+    "today": "Bugün",
+    "tasks": "Görevler",
+    "home": "Ev"
+  },
+  "today": {
+    "empty": {
+      "title": "Henüz görev yok",
+      "body": "Ev işleri, yapılacağı gün burada görünür."
+    },
+    "invite": {
+      "title": "İkinci kişiyi davet et",
+      "body": "Davet kodun Ev sekmesinde."
+    }
+  },
+  "tasks": {
+    "empty": {
+      "body": "Evin bütün görevleri burada durur."
+    }
+  },
   "home": {
     "type": {
       "couple": "Çift",

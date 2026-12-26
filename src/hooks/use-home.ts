@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import type { TranslationKey } from '@/i18n';
@@ -18,7 +19,7 @@ type Uncertain = { homeId: string } & ({ action: 'renew'; code: string } | { act
 
 /**
  * pull: kişi aşağı çekti ya da "Yeniden dene"ye bastı.
- * quiet: uygulama öne geldi.
+ * quiet: uygulama öne geldi ya da "Ev" sekmesi açıldı (H6.4).
  * recover: yanıtı kaybolan ya da reddedilen istekten sonraki tek kendiliğinden istek.
  */
 type RefreshReason = 'pull' | 'quiet' | 'recover';
@@ -36,6 +37,7 @@ export function useHome() {
   const running = useRef(false);
   // Yeni istek başlayınca eski yenilemenin geç yanıtı yok sayılır; yoksa eski kod geri gelirdi.
   const latestRefresh = useRef(0);
+  const tabOpen = useRef(false);
 
   const refresh = async (reason: RefreshReason, pending = uncertain) => {
     const run = ++latestRefresh.current;
@@ -56,7 +58,8 @@ export function useHome() {
       };
       // Görünen bir mesaj varken kendiliğinden yapılan istek ikinci bir hata göstermez.
       if (reason === 'pull') setMessage(error);
-      else if (reason === 'quiet') setMessage((current) => current ?? error);
+      // Başka sekmedeyken hata gösterilmez ve okunmaz; "Ev" açılınca yeniden denenir.
+      else if (reason === 'quiet' && tabOpen.current) setMessage((current) => current ?? error);
       return;
     }
 
@@ -153,6 +156,16 @@ export function useHome() {
       if (!running.current && !pulling) void refresh('quiet');
     };
   });
+
+  useFocusEffect(
+    useCallback(() => {
+      tabOpen.current = true;
+      refreshQuietly.current();
+      return () => {
+        tabOpen.current = false;
+      };
+    }, []),
+  );
 
   useEffect(() => {
     // iOS'ta paylaşım menüsü uygulamayı yalnızca "inactive" yapar; o zaman yenilenmez.

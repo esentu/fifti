@@ -1,3 +1,5 @@
+import { useScrollToTop } from 'expo-router';
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import {
   createContext,
   use,
@@ -37,8 +39,12 @@ type ScreenProps = {
 export function Screen({ children, centered, refreshControl }: ScreenProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  // Sekmelerde alt güvenli alanı menü ekler.
+  const inTabs = use(BottomTabBarHeightContext) !== undefined;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrollY = useRef(0);
+  // Seçili sekmeye yeniden dokununca; sekme dışındaki ekranlarda etkisizdir.
+  useScrollToTop(scroll);
   const focusedField = useRef<ComponentRef<typeof View> | null>(null);
 
   const scrollToField = useCallback(() => {
@@ -82,7 +88,7 @@ export function Screen({ children, centered, refreshControl }: ScreenProps) {
           centered && styles.centered,
           {
             paddingTop: spacing.lg,
-            paddingBottom: insets.bottom + spacing.lg,
+            paddingBottom: (inTabs ? 0 : insets.bottom) + spacing.lg,
             paddingLeft: insets.left + spacing.lg,
             paddingRight: insets.right + spacing.lg,
           },
