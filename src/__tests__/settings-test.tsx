@@ -352,6 +352,14 @@ describe('görünen ad', () => {
     await see(tr.settings.name.saved);
     gone(tr.error.offline);
     expect(nameField().props.value).toBe('Defne');
+
+    // Ad sonra başka telefondan değişirse eski hata geri gelmez.
+    server.accounts.get('ada@example.com')!.name = 'Ada 2';
+    live.online = true;
+    await wait(12_000);
+    expect(nameField().props.value).toBe('Ada 2');
+    gone(tr.error.offline);
+    gone(tr.settings.name.saved);
   });
 
   test('sunucu adı reddederse E9; sürerken alan kapalı, tek istek', async () => {
