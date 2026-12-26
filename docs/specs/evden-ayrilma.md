@@ -44,9 +44,9 @@ Evin bir üyesi olarak evle ilgili işlemleri her zaman aynı yerde bulmak istiy
 
 ## Kapsam dışı
 - Diğer kişiyi evden çıkarma
-- Giderlerin ayrılmadan sonra ne olacağı; gider sprintinde ele alınır
+- Giderlerin ayrılmadan sonra ne olacağı: `giderler.md` (H19)
 - **Uygulama içinden hesap silme (AS-7).** Ertelendi: giriş kaydını sunucuda yetkili bir işlemle silmeyi, kimliği yeniden doğrulamayı ve ayrı güvenlik testlerini gerektirir, haftaya sığmaz. Mağaza şartıdır ve yayın öncesi listede durur; yayından önce ayrı hikâyeyle yapılır.
-- Ev adı ve tipini değiştirme (AS-9): ev tipi para modunu etkiler, giderlerle birlikte ele alınır
+- Ev adı ve tipini değiştirme (AS-9): ev tipi para modunu etkiler, bölüşmeyle birlikte ele alınır
 
 ## Açık sorular
 Yok. Ayrılanın kayıtlarıyla bağı (H14.5) için kurucu kararı 2026-12-26'da verildi: kaydın kime ait olduğu sunucuda tutulur, kalan kişi adını görmez, bağ hesap silinince kalkar (`docs/decisions.md`).
