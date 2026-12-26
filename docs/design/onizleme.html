@@ -414,7 +414,6 @@ const field = (name, { value = '', hint, error, focus, side, code } = {}) => `<d
 const password = (o) => field('password', { side: 'field.password.show', ...o });
 const dots = '••••••••';
 const back = () => `<div class="bar"><span class="txt">‹&nbsp;${t('common.back')}</span></div>`;
-const bar = () => `<div class="bar">${logo(32)}${link('common.signOut')}</div>`;
 const title = (key) => `<h4 class="t-title">${t(key)}</h4>`;
 const ask = (q, a) => `<p class="center"><span class="muted">${t(q)}</span> ${link(a)}</p>`;
 
