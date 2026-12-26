@@ -488,8 +488,10 @@ const handle = async (input: any, init: any): Promise<Response> => {
   }
   if (url.pathname.endsWith('/profiles')) {
     const userId = userOf(init);
-    const account = [...server.accounts.values()].find(({ id }) => id === userId)!;
+    const account = [...server.accounts.values()].find(({ id }) => id === userId);
     if (url.searchParams.get('id') !== `eq.${userId}`) throw new Error(`Başkasının adı: ${path}`);
+    // Hesap silinmiş: `.single()` satır bulamaz.
+    if (!account) return json(406, { code: 'PGRST116', message: 'ham' });
     return json(200, { display_name: account.name });
   }
   throw new Error(`Sahte sunucu bu isteği tanımıyor: ${path}`);

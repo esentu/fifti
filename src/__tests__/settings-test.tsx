@@ -648,6 +648,75 @@ describe('evi olmayan kişi', () => {
     expect(app.getPathname()).toBe('/home');
   });
 
+  test('ayarlar kapandıktan sonra gelen ev okuması ayrılınan evi geri getirmez', async () => {
+    const app = await openWithoutHome();
+    await seeName('Ada');
+    server.addAccount('can@example.com', 'sifre-1234', 'Can');
+    const home = server.addHousehold(['user-2', 'user-1']);
+    const release = holdReply('get_my_household');
+    live.announce(['user-1'], 'household_changed');
+    await wait(1_000);
+    // Ayarlar kapanıp yeniden açılır; yeni okuma gecikmez, ev açılır.
+    await press(tr.common.back);
+    await seeTitle(tr.homeChoice.title);
+    await press(tr.settings.title);
+    await seeName('Ada');
+    live.announce(['user-1'], 'household_changed');
+    await seeTitle(tr.tab.today);
+    await fireEvent.press(screen.getByRole('tab', { name: tr.tab.home }));
+    await seeTitle(home.name);
+    await press(tr.homeLeave.action);
+    await act(async () => alert.mock.lastCall![2]!.at(-1)!.onPress!());
+    await see(tr.homeLeave.done);
+    await wait(1_000);
+    server.online = false;
+    await release();
+    expect(screen.getByText(tr.homeLeave.done)).toBeTruthy();
+    expect(app.getPathname()).toBe('/home-choice');
+  });
+
+  test('ayarlar açıkken katılıp ayrılan kişiye geç gelen eski okuma evi göstermez', async () => {
+    const app = await openWithoutHome();
+    await seeName('Ada');
+    server.addAccount('can@example.com', 'sifre-1234', 'Can');
+    const home = server.addHousehold(['user-2', 'user-1']);
+    const release = holdReply('get_my_household');
+    live.announce(['user-1'], 'household_changed');
+    await wait(1_000);
+    home.members.pop();
+    live.announce(['user-1'], 'household_changed');
+    await wait(1_000);
+    await release();
+    expect(app.getPathname()).toBe('/no-home-settings');
+  });
+
+  test('görev haberi ve ayarlar kapandıktan sonraki haber ad okutmaz', async () => {
+    await openWithoutHome();
+    await seeName('Ada');
+    await wait(1_000);
+    const reads = () => [server.count('/profiles'), server.count('get_my_household')];
+    const before = reads();
+    live.announce(['user-1'], 'tasks_changed');
+    await wait(1_000);
+    expect(reads()).toEqual(before);
+    await press(tr.common.back);
+    await seeTitle(tr.homeChoice.title);
+    live.announce(['user-1'], 'household_changed');
+    await wait(1_000);
+    expect(reads()).toEqual(before);
+  });
+
+  test('hesap silinmişse oturum kapanır ve giriş açılır', async () => {
+    storeSession(server.addAccount('ada@example.com', 'sifre-1234', 'Ada'));
+    await renderRouter('./app');
+    await seeTitle(tr.homeChoice.title);
+    await wait(1_000);
+    server.accounts.clear();
+    await press(tr.settings.title);
+    await seeTitle(tr.signIn.title);
+    expect(storage.size).toBe(0);
+  });
+
   test('ayarlar açıkken evden çıkılınca ev seçimi açılır, ayarlar oradan da çalışır', async () => {
     const { app, home } = await openSettings();
     await wait(1_000);

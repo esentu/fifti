@@ -56,8 +56,9 @@ export async function send<Data>(
     if (!error) return { ok: true, data: data as Data };
 
     // Hesap silinmiş: oturum kapanır ve giriş ekranı açılır. 401'deki 42501 bunu göstermez;
-    // istek oturum belgesi olmadan gitmiştir.
-    if (status === 403 && error.code === '42501') await dropSessionOf(supabase);
+    // istek oturum belgesi olmadan gitmiştir. PGRST116: kişinin kendi satırı yok (`.single()`).
+    const accountGone = (status === 403 && error.code === '42501') || error.code === 'PGRST116';
+    if (accountGone) await dropSessionOf(supabase);
     return { ok: false, error: status === 0 ? 'offline' : 'unexpected' };
   } catch {
     return { ok: false, error: 'unexpected' };
