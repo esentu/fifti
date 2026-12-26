@@ -15,9 +15,13 @@ export type TranslationKey = KeysOf<typeof tr>;
 
 const translations = { tr, en };
 
-/** Cihazın birinci dili Türkçe ise Türkçe, diğer her durumda İngilizce. */
+function isSupported(languageCode: string | null): languageCode is Language {
+  return languageCode === 'tr' || languageCode === 'en';
+}
+
+/** Cihazın dil listesindeki ilk desteklenen dil; hiçbiri desteklenmiyorsa İngilizce. */
 export function resolveLanguage(locales: Pick<Locale, 'languageCode'>[]): Language {
-  return locales[0]?.languageCode === 'tr' ? 'tr' : 'en';
+  return locales.map(({ languageCode }) => languageCode).find(isSupported) ?? 'en';
 }
 
 export function createTranslator(language: Language) {
