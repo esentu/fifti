@@ -17,4 +17,6 @@ Tam plan: "Ev görev uygulaması: ilk sürüm (MVP) planı" dokümanı (claude.a
 3+ kişilik evler, sanal üye, fiş fotoğrafı, widget, çevrimdışı mod, web, rozetler, yarış modu, Premium.
 
 ## Veri modeli
-User, Household (ev tipi, para modu, aylık bütçe, oyun açık mı, hafta başlangıcı, davet kodu), Member, Task, TaskOccurrence, Expense (ödeyen üye ya da ortak hesap), ExpenseShare, SettlementNote, WeeklyGoal, Reward, PointEvent (puanın tek kaynağı), Thanks, Pack (uygulamayla gelen JSON).
+User, Household (ev tipi, para modu, aylık bütçe, oyun açık mı, hafta başlangıcı, davet kodu), Member, Task, TaskCompletion (tamamlama kaydı; görevin dönemi saklanmaz, sunucuda hesaplanır), Expense (ödeyen üye ya da ortak hesap), ExpenseShare, SettlementNote, WeeklyGoal, Reward, PointEvent (puanın tek kaynağı), Thanks, Pack (uygulamayla gelen JSON).
+
+Bugün kurulu olan tablolar: `docs/akislar.md`, "Tablolar ve ilişkileri".

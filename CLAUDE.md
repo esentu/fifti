@@ -59,6 +59,7 @@ Bir iş ancak şunların hepsi tamamsa Done'a geçer:
 ## Depo kuralları
 - `main` dalına doğrudan gönderim kapalı (branch protection); her değişiklik PR ile gelir ve CI'dan geçer.
 - PR'lar `.github/pull_request_template.md` şablonunu kullanır.
+- Ekran, geçiş, tablo, fonksiyon ya da kural değişince `docs/akislar.md` aynı PR'da güncellenir.
 - Her hafta sonunda CTO kısa bir demo özeti yazar: biten işler, denemek için adımlar, gelecek hafta önerisi.
 
 ## Ölçüm
