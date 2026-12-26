@@ -14,3 +14,4 @@ Closes #
 - [ ] Para akışı, IBAN ya da ödeme yok
 - [ ] Gizli anahtar yok
 - [ ] Ekran görüntüsü (arayüz değiştiyse)
+- [ ] Akış değiştiyse `docs/akislar.md` güncellendi
