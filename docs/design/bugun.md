@@ -77,6 +77,9 @@ Görev verisi bağlanana kadar yalnızca başlık, davet kartı ve ilk boş duru
 
 **Yenileme:** Canlı eşitleme (#32) gelene kadar ev bilgisi "Bugün"de de aşağı çekince ve uygulama öne gelince yenilenir; "Ev" sekmesi hiç açılmamış olsa da çalışır. İkinci kişi katıldıysa davet kartı kalkar. Yenilenemezse ekran olduğu gibi kalır, başlığın altındaki mesaj kutusunda E8 ya da E9 ve `common.retry` görünür.
 
+### #31'deki hâl
+Bölümler ve tamamlama #32 ile gelir. O zamana kadar tarih, `task.add` ve ilk iki boş durum çalışır. Bekleyen iş varsa bölümlerin yerinde "Görevler" sekmesini açan bir `LinkCard` durur: başlığı `tab.tasks`, açıklaması `today.remaining`. "Gerektiğinde" görev eklenince `task.addedAsNeeded` yerine `task.savedAsNeeded` yazar, çünkü sözü edilen bölüm henüz yoktur.
+
 ## Hatalar
 
 | Hata | Yer | Sonra |

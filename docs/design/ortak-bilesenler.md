@@ -12,7 +12,7 @@ Ekran tarifleri bu dosyadaki bileşenlere adıyla başvurur. Metin anahtarları:
 
 ## Klavye açıkken (bütün formlar)
 - Odaktaki alan, altındaki yardım ya da hata metniyle birlikte klavyenin üstünde görünür; ekran gerekirse kayar.
-- Gönderme düğmesi formun devamındadır, klavyenin üstüne yapışmaz; kaydırarak ulaşılır. İstisna görev formu: düğme ekranın altında sabit çubuktadır, klavye açıkken klavyenin arkasında kalır (`gorev-formu.md`).
+- Gönderme düğmesi formun devamındadır, klavyenin üstüne yapışmaz; kaydırarak ulaşılır. İstisna görev formu: düğme ekranın altında sabit çubuktadır, klavye açılınca onun üstüne çıkar (`gorev-formu.md`).
 - Klavye açıkken düğmeye ilk dokunuş çalışır (`keyboardShouldPersistTaps="handled"`).
 - Klavyenin "ileri" tuşu sonraki alana geçer, son alandaki "git" tuşu formu gönderir.
 - Boş yere dokununca ya da kaydırınca klavye kapanır.

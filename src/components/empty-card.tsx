@@ -3,10 +3,17 @@ import { StyleSheet, View } from 'react-native';
 import { radius, size, spacing, useColors } from '@/theme';
 
 import { AppText } from './app-text';
+import { Button } from './button';
 import { Logo } from './logo';
 
+type EmptyCardProps = {
+  title: string;
+  body?: string;
+  action?: { label: string; onPress: () => void };
+};
+
 /** Ekranda gösterilecek bir şey yokken duran kart */
-export function EmptyCard({ title, body }: { title: string; body: string }) {
+export function EmptyCard({ title, body, action }: EmptyCardProps) {
   const colors = useColors();
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
@@ -15,10 +22,13 @@ export function EmptyCard({ title, body }: { title: string; body: string }) {
         <AppText variant="heading" accessibilityRole="header" style={styles.centered}>
           {title}
         </AppText>
-        <AppText color="textMuted" style={styles.centered}>
-          {body}
-        </AppText>
+        {body && (
+          <AppText color="textMuted" style={styles.centered}>
+            {body}
+          </AppText>
+        )}
       </View>
+      {action && <Button label={action.label} onPress={action.onPress} />}
     </View>
   );
 }

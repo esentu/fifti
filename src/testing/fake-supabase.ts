@@ -3,6 +3,8 @@
  * ve güvenli depo taklit edilir; böylece kütüphanenin oturum davranışı da sınanır.
  */
 import type { Invite } from '@/lib/household';
+import { nextDay, weekdayOf } from '@/lib/local-date';
+import type { Difficulty, Repeat, Task } from '@/lib/tasks';
 
 type Account = { id: string; password: string; name: string };
 type FakeHousehold = {
@@ -14,7 +16,25 @@ type FakeHousehold = {
   members: string[];
   invite: Invite;
 };
+type FakeTask = {
+  id: string;
+  homeId: string;
+  requestId: string;
+  title: string;
+  difficulty: Difficulty;
+  repeat: Repeat;
+  weekday: number | null;
+  month_day: number | null;
+  /** Sorumlunun hesap kimliği; null: "Birlikte" */
+  assignee: string | null;
+  deleted: boolean;
+  /** Verilirse hesaplanan durumun yerine geçer (ör. gecikmiş görev). */
+  state?: Partial<Pick<Task, 'status' | 'due_on' | 'next_on'>>;
+};
 type Failure = { status: number; body: object };
+
+/** Sunucunun günü: cumartesi */
+export const TODAY = '2026-12-26';
 
 export const INVITE_DATE = new Date(2027, 0, 2, 14, 30).toISOString();
 
@@ -23,6 +43,8 @@ export const storage = new Map<string, string>();
 export const server = {
   accounts: new Map<string, Account>(),
   households: [] as FakeHousehold[],
+  tasks: [] as FakeTask[],
+  today: TODAY,
   codesIssued: 0,
   tooManyAttempts: false,
   requests: [] as { path: string; body: any }[],
@@ -40,6 +62,8 @@ export const server = {
     storage.clear();
     this.accounts.clear();
     this.households.length = 0;
+    this.tasks.length = 0;
+    this.today = TODAY;
     this.codesIssued = 0;
     this.tooManyAttempts = false;
     this.lostReplies.clear();
@@ -72,12 +96,46 @@ export const server = {
     this.households.push(household);
     return household;
   },
+  addTask(homeId: string, values: Partial<FakeTask> = {}) {
+    const task: FakeTask = {
+      id: `gorev-${this.tasks.length + 1}`,
+      homeId,
+      requestId: `istek-${this.tasks.length + 1}`,
+      title: 'Çamaşır',
+      difficulty: 'medium',
+      repeat: 'daily',
+      weekday: null,
+      month_day: null,
+      assignee: null,
+      deleted: false,
+      ...values,
+    };
+    this.tasks.push(task);
+    return task;
+  },
   count(path: string) {
     return this.requests.filter((request) => request.path.includes(path)).length;
   },
 };
 
-/** Sözleşme: docs/api/ev-fonksiyonlari.md */
+/** Kuralın bugünkü sonucu; geçmişe dönük gecikme hesaplanmaz, testler `state` ile verir. */
+function scheduleOf({ repeat, weekday, month_day: monthDay }: FakeTask) {
+  if (repeat === 'as_needed') return { status: 'as_needed', due_on: null, next_on: null };
+  const falls = (date: string) => {
+    if (repeat === 'daily') return true;
+    if (repeat === 'weekly') return weekdayOf(date) === weekday;
+    const day = Number(date.slice(8));
+    // Kısa ayda son güne düşer.
+    return day === monthDay || (day < monthDay! && nextDay(date).endsWith('-01'));
+  };
+  let next = nextDay(server.today);
+  while (!falls(next)) next = nextDay(next);
+  return falls(server.today)
+    ? { status: 'due', due_on: server.today, next_on: next }
+    : { status: 'upcoming', due_on: null, next_on: next };
+}
+
+/** Sözleşme: docs/api/ev-fonksiyonlari.md ve gorev-fonksiyonlari.md */
 function callFunction(name: string, args: any, userId: string): object {
   const mine = server.households.find(({ members }) => members.includes(userId));
   const fail = (error: string) => ({ ok: false, error });
@@ -100,7 +158,72 @@ function callFunction(name: string, args: any, userId: string): object {
       : null,
   });
 
+  const taskView = (task: FakeTask) => ({
+    id: task.id,
+    title: task.title,
+    difficulty: task.difficulty,
+    repeat: task.repeat,
+    weekday: task.weekday,
+    month_day: task.month_day,
+    assignee:
+      task.assignee && mine!.members.includes(task.assignee)
+        ? {
+            member_id: `uye-${task.assignee}`,
+            display_name: nameOf(task.assignee),
+            is_me: task.assignee === userId,
+          }
+        : null,
+    ...scheduleOf(task),
+    ...task.state,
+    completed_today: [],
+    last_completion: null,
+  });
+  const ownTask = server.tasks.find(({ id, homeId }) => id === args?.p_task_id && homeId === mine?.id);
+  const memberLeft =
+    args?.p_assignee_member_id &&
+    !mine?.members.some((id) => `uye-${id}` === args.p_assignee_member_id);
+  const fields = () => ({
+    title: args.p_title,
+    difficulty: args.p_difficulty,
+    repeat: args.p_repeat,
+    weekday: args.p_repeat === 'weekly' ? args.p_weekday : null,
+    month_day: args.p_repeat === 'monthly' ? args.p_month_day : null,
+    assignee: args.p_assignee_member_id?.replace('uye-', '') ?? null,
+  });
+
   switch (name) {
+    case 'get_tasks':
+      if (!mine) return fail('no_household');
+      return {
+        ok: true,
+        household_id: mine.id,
+        timezone: 'Europe/Istanbul',
+        today: server.today,
+        day_ends_at: `${server.today}T21:00:00+00:00`,
+        tasks: server.tasks
+          .filter(({ homeId, deleted }) => homeId === mine.id && !deleted)
+          .map(taskView),
+      };
+    case 'create_task': {
+      if (!mine || mine.id !== args.p_household_id) return fail('not_member');
+      const known = server.tasks.find(
+        ({ homeId, requestId }) => homeId === mine.id && requestId === args.p_request_id,
+      );
+      if (known) return known.deleted ? fail('task_deleted') : { ok: true, task: taskView(known) };
+      if (memberLeft) return fail('member_left');
+      const task = server.addTask(mine.id, { ...fields(), requestId: args.p_request_id });
+      return { ok: true, task: taskView(task) };
+    }
+    case 'update_task':
+      if (!ownTask) return fail('not_found');
+      if (ownTask.deleted) return fail('task_deleted');
+      if (memberLeft) return fail('member_left');
+      Object.assign(ownTask, fields());
+      return { ok: true, task: taskView(ownTask) };
+    case 'delete_task':
+      if (!ownTask) return fail('not_found');
+      ownTask.deleted = true;
+      return { ok: true };
     case 'get_my_household':
       return view(mine);
     case 'create_household':
