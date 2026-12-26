@@ -138,6 +138,21 @@
     "deleting": "Deleting your home",
     "done": "Your home was deleted."
   },
+  "settings": {
+    "title": "Fifti settings",
+    "subtitle": "These only change Fifti on this phone.",
+    "sameAsPhone": "Same as phone",
+    "appearance": {
+      "label": "Appearance",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "language": {
+      "label": "Language",
+      "tr": "Türkçe",
+      "en": "English"
+    }
+  },
   "error": {
     "emailTaken": "An account with this email already exists. You can sign in.",
     "wrongCredentials": "Incorrect email or password.",

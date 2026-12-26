@@ -1,0 +1,51 @@
+import { useRouter } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+
+import { AppText } from '@/components/app-text';
+import { BackButton } from '@/components/back-button';
+import { ChoiceList } from '@/components/choice-list';
+import { Screen } from '@/components/screen';
+import { ScreenTitle } from '@/components/screen-title';
+import { TopBar } from '@/components/top-bar';
+import { setLanguage, useLanguageChoice, useTranslation } from '@/i18n';
+import { setAppearance, spacing, useAppearanceChoice } from '@/theme';
+
+/** Fifti ayarları (docs/design/ayarlar.md) */
+export default function SettingsScreen() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const appearance = useAppearanceChoice();
+  const language = useLanguageChoice();
+
+  return (
+    <Screen>
+      <TopBar left={<BackButton onPress={() => router.dismissTo('/home')} />} />
+      <View style={styles.heading}>
+        <ScreenTitle>{t('settings.title')}</ScreenTitle>
+        <AppText color="textMuted">{t('settings.subtitle')}</AppText>
+      </View>
+      <ChoiceList
+        label={t('settings.appearance.label')}
+        options={[
+          { value: 'system', label: t('settings.sameAsPhone') },
+          { value: 'light', label: t('settings.appearance.light') },
+          { value: 'dark', label: t('settings.appearance.dark') },
+        ]}
+        value={appearance}
+        onChange={setAppearance}
+      />
+      <ChoiceList
+        label={t('settings.language.label')}
+        options={[
+          { value: 'system', label: t('settings.sameAsPhone') },
+          { value: 'tr', label: t('settings.language.tr'), language: 'tr' },
+          { value: 'en', label: t('settings.language.en'), language: 'en' },
+        ]}
+        value={language}
+        onChange={setLanguage}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({ heading: { gap: spacing.sm } });

@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { size, spacing } from '@/theme';
 
+/** İki öğe yan yana sığmazsa ikincisi alt satıra iner. */
 export function TopBar({ left, right }: { left?: ReactNode; right?: ReactNode }) {
   return (
     <View style={styles.bar}>
@@ -16,8 +17,9 @@ const styles = StyleSheet.create({
   bar: {
     minHeight: size.touchTarget,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.md,
+    columnGap: spacing.md,
   },
 });
