@@ -138,6 +138,21 @@
     "deleting": "Ev siliniyor",
     "done": "Ev silindi."
   },
+  "settings": {
+    "title": "Fifti ayarları",
+    "subtitle": "Yalnızca bu telefondaki Fifti'yi değiştirir.",
+    "sameAsPhone": "Telefonla aynı",
+    "appearance": {
+      "label": "Görünüm",
+      "light": "Açık",
+      "dark": "Koyu"
+    },
+    "language": {
+      "label": "Dil",
+      "tr": "Türkçe",
+      "en": "English"
+    }
+  },
   "error": {
     "emailTaken": "Bu e-postayla bir hesap var. Giriş yapabilirsin.",
     "wrongCredentials": "E-posta ya da şifre yanlış.",

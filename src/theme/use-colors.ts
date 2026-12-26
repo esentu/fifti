@@ -1,8 +1,7 @@
-import { useColorScheme } from 'react-native';
-
+import { useAppearance } from './appearance';
 import { colors, type ThemeColors } from './colors';
 
-/** Tema telefonun ayarını izler. */
+/** Tema "Fifti ayarları"ndaki seçimi, seçim yoksa telefonun ayarını izler. */
 export function useColors(): ThemeColors {
-  return useColorScheme() === 'dark' ? colors.dark : colors.light;
+  return colors[useAppearance()];
 }

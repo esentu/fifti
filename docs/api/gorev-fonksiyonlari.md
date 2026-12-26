@@ -213,6 +213,3 @@ supabase.removeChannel(channel);
 - Ayrılan kişi `household_changed` alır, sonra o evden haber almaz. Hesabı silinen kişi hiç haber almaz.
 - Art arda gelen haberlerde tek yenileme yeter (ör. 200 ms beklenip birleştirilir).
 - Haber garanti değildir: uygulama öne gelince, bağlantı dönünce ve aşağı çekilince de yenilenir (H12.6).
-
-## #30 için
-Ayrılma fonksiyonu `private.lock_home()` ile başlar, sonra `household_members` satırını siler. Bununla birlikte görevlerin sorumlusu kendiliğinden "Birlikte" olur, kayıtlar kalır, iki kişiye de haber gider ve kayıtlarda ad görünmez. Tamamlama kayıtlarına dokunmak gerekmez.

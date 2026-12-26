@@ -4,7 +4,7 @@ Kaynak: `docs/plan.md`, `docs/decisions.md`. İş: #1, #12. Bu spec'i kullanan i
 
 **Hedef:** İki kişi kendi telefonunda hesap açar, biri ev kurar, diğeri davet koduyla katılır ve ikisi de aynı evi görür.
 
-**Sprint 2'de değişenler:** H5.6 ve H7.1'in "görünmez" kuralı ile H7.3'ün silme kapsamı `evden-ayrilma.md` (H13), H6.4'ün açık ekran kuralı `gorevler-ve-bugun.md` (H12.5) ile değişti. Aşağıdaki metin Sprint 1'deki hâlidir.
+**Sprint 2'de değişenler:** H5.6 ve H7.1'in "görünmez" kuralı ile H7.3'ün silme kapsamı `evden-ayrilma.md` (H13), H6.4'ün açık ekran kuralı `gorevler-ve-bugun.md` (H12.5) ile değişti. H7.6'da üye olmayan kişinin silme isteği yine hiçbir şey silmez, ama yanıtı evin durup durmadığını söylemez (#30). Aşağıdaki metin Sprint 1'deki hâlidir.
 
 Kriter numaraları (ör. `H4.2`) issue, PR ve testlerde kullanılır. Kurucu kararlarının tamamı `docs/decisions.md` dosyasındadır (ör. kodun 6 karakter ve 7 gün olması); bu spec'le ilgili 2026-12-26 kararları "Verilen kararlar" tablosunda özetlenir. İkisinde de olmayan ayrıntıları product türetmiştir.
 

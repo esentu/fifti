@@ -3,7 +3,7 @@
 Alt menünün "Ev" sekmesi (`alt-menu.md`). Evin yönetildiği tek yer: işlemler kişi sayısına göre kaybolmaz, kapanır ve nedenini yazar. Hikâyeler: H3, H4.3, H5, H6.1, H6.4, H7, H8.4, H13, H14. Kullanan işler: #25 (menü), #26 (yönetim), #37 (ayarlar düğmesi).
 
 ## Yerleşim
-1. Üst satır: solda metin düğmesi `settings.title` (`ayarlar.md`), sağda `common.signOut`. Sığmazsa ikincisi alt satıra iner. #37 bitene kadar solda 32px logo durur.
+1. Üst satır: solda metin düğmesi `settings.title` (`ayarlar.md`), sağda `common.signOut`. Sığmazsa ikincisi alt satıra iner.
 2. Mesaj kutusu yeri
 3. Ev rozeti (72px), altında ev adı (`title`, başlık rolü) ve ev tipi (`textMuted`), ortalı. 30 karakterlik ad iki satıra geçebilir, kesilmez.
 4. Kart **Evdekiler** (`home.members`): üye satırları, en az 44px. Üye işareti, ad ve kendi satırında `home.you`. Evi kuran üsttedir. Uzun ad boşluksuz da olsa kendi hücresinde alt satıra geçer; hücre daralır, kart taşmaz ve `home.you` hep tam görünür.
