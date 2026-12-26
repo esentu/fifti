@@ -1,6 +1,7 @@
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
 
-import { getMyHousehold, type Household, type RequestFailure } from '@/lib/household';
+import type { RequestFailure } from '@/lib/call-function';
+import { getMyHousehold, type Household } from '@/lib/household';
 import { getSupabase } from '@/lib/supabase';
 
 export type SessionResult =

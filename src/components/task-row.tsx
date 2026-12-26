@@ -1,0 +1,75 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { useTranslation } from '@/i18n';
+import { useFormatDay } from '@/i18n/use-format-day';
+import { WEEKDAYS } from '@/i18n/weekdays';
+import type { Household } from '@/lib/household';
+import type { LocalDate } from '@/lib/local-date';
+import { upcomingDay, type Task } from '@/lib/tasks';
+import { size, spacing } from '@/theme';
+
+import { AppText } from './app-text';
+import { AssigneeLine, useAssigneeName } from './assignee-line';
+
+type TaskRowProps = {
+  task: Task;
+  today: LocalDate;
+  members: Household['members'];
+  onPress: () => void;
+};
+
+/** "Görevler" satırı; dokununca görev düzenlenir. */
+export function TaskRow({ task, today, members, onPress }: TaskRowProps) {
+  const { t } = useTranslation();
+  const repeat = useRepeatText()(task);
+  const formatDay = useFormatDay();
+  const assignee = useAssigneeName()(task.assignee);
+  const day = upcomingDay(task);
+  const dayText =
+    day &&
+    t(task.status === 'overdue' ? 'task.overdue' : 'task.next', { date: formatDay(day, today) });
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[task.title, repeat, assignee, dayText].filter(Boolean).join(', ')}
+      accessibilityHint={t('task.edit')}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <View style={styles.texts}>
+        <AppText variant="label">{task.title}</AppText>
+        <AppText variant="caption" color="textMuted">
+          {repeat}
+        </AppText>
+        <AssigneeLine assignee={task.assignee} members={members} />
+        {dayText && <AppText variant="caption">{dayText}</AppText>}
+      </View>
+      <AppText variant="heading" color="textMuted">
+        ›
+      </AppText>
+    </Pressable>
+  );
+}
+
+function useRepeatText() {
+  const { t } = useTranslation();
+  return ({ repeat, weekday, month_day: monthDay }: Task) => {
+    if (repeat === 'weekly' && weekday) {
+      return t('task.repeat.weeklyOn', { day: t(`weekday.long.${WEEKDAYS[weekday - 1]}`) });
+    }
+    if (repeat === 'monthly' && monthDay) return t('task.repeat.monthlyOn', { day: monthDay });
+    return t(repeat === 'daily' ? 'task.repeat.daily' : 'task.repeat.asNeeded');
+  };
+}
+
+const styles = StyleSheet.create({
+  row: {
+    minHeight: size.touchTarget,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    padding: spacing.md,
+  },
+  pressed: { opacity: 0.6 },
+  texts: { flex: 1, gap: spacing.xs },
+});

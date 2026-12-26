@@ -1,4 +1,5 @@
 import { uuid } from 'expo';
+import { useCalendars } from 'expo-localization';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
@@ -21,6 +22,7 @@ export default function HomeCreateScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { show, reload } = useHousehold();
+  const timezone = useCalendars()[0]?.timeZone ?? null;
   const form = useForm<CreateFailure>();
   // Yeniden denemede aynı kalır; yanıtı kaybolan istek ikinci ev kurmaz (E.4).
   const [requestId] = useState(() => uuid.v4());
@@ -31,7 +33,7 @@ export default function HomeCreateScreen() {
     form.submit(
       { homeName: validateHomeName(name), homeType: type ? undefined : 'field.homeType.required' },
       async () => {
-        const result = await createHousehold(name, type!, requestId);
+        const result = await createHousehold(name, type!, requestId, timezone);
         if (!result.ok) return result.failure;
         show(result.household);
         return null;

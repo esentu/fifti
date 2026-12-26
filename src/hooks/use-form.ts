@@ -5,7 +5,16 @@ import { useTranslation } from '@/i18n';
 import type { FieldErrors, FieldName } from '@/lib/field-errors';
 
 /** Ekrandaki sıra; odak ve duyuru ilk hatalı alana gider. */
-const FIELD_ORDER: FieldName[] = ['name', 'email', 'password', 'homeName', 'homeType', 'code'];
+const FIELD_ORDER: FieldName[] = [
+  'name',
+  'email',
+  'password',
+  'homeName',
+  'homeType',
+  'code',
+  'taskTitle',
+  'assignee',
+];
 
 const firstError = (errors: FieldErrors) => FIELD_ORDER.find((name) => errors[name]);
 
@@ -75,7 +84,9 @@ export function useForm<Failure extends string>() {
   const clearError = (name: FieldName) =>
     setFieldErrors((errors) => ({ ...errors, [name]: undefined }));
 
+  const clearFailure = () => setFailure(null);
+
   const focus = (name: FieldName) => inputs.current[name]?.focus();
 
-  return { busy, failure, submit, field, clearError, focus };
+  return { busy, failure, submit, field, clearError, clearFailure, focus };
 }

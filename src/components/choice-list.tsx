@@ -4,10 +4,12 @@ import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { radius, size, spacing, useColors } from '@/theme';
 
 import { AppText } from './app-text';
+import { useRevealField } from './screen';
 
 type ChoiceListProps<Value extends string> = {
   label: string;
-  options: { value: Value; label: string }[];
+  /** `hint` seçeneğin altında yazar. */
+  options: { value: Value; label: string; hint?: string }[];
   value: Value | null;
   onChange: (value: Value) => void;
   error?: string;
@@ -28,17 +30,25 @@ export function ChoiceList<Value extends string>({
   ref,
 }: ChoiceListProps<Value>) {
   const colors = useColors();
+  const reveal = useRevealField();
+  const container = useRef<ComponentRef<typeof View>>(null);
   const firstRow = useRef<ComponentRef<typeof View>>(null);
 
-  // Hatada ekran okuyucu odağı ilk satıra gelir.
+  // Hatada liste görünür yere kayar, ekran okuyucu odağı ilk satıra gelir.
   useImperativeHandle(ref, () => ({
     focus: () => {
+      reveal(container.current);
       if (firstRow.current) AccessibilityInfo.sendAccessibilityEvent(firstRow.current, 'focus');
     },
   }));
 
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.list}>
+    <View
+      ref={container}
+      collapsable={false}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={styles.list}>
       <AppText variant="label">{label}</AppText>
       {options.map((option, index) => {
         const checked = option.value === value;
@@ -50,6 +60,7 @@ export function ChoiceList<Value extends string>({
             ref={index === 0 ? firstRow : undefined}
             accessibilityRole="radio"
             accessibilityLabel={option.label}
+            accessibilityHint={option.hint}
             accessibilityState={{ checked, disabled: !!disabled }}
             disabled={disabled}
             onPress={() => onChange(option.value)}
@@ -67,7 +78,14 @@ export function ChoiceList<Value extends string>({
             <View style={[styles.circle, { borderColor: checked ? colors.link : colors.outline }]}>
               {checked && <View style={[styles.dot, { backgroundColor: colors.link }]} />}
             </View>
-            <AppText style={styles.label}>{option.label}</AppText>
+            <View style={styles.texts}>
+              <AppText>{option.label}</AppText>
+              {option.hint && (
+                <AppText variant="caption" color="textMuted">
+                  {option.hint}
+                </AppText>
+              )}
+            </View>
           </Pressable>
         );
       })}
@@ -104,5 +122,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2 },
-  label: { flex: 1 },
+  texts: { flex: 1 },
 });

@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useRef,
+  useState,
   type ComponentRef,
   type ReactElement,
   type ReactNode,
@@ -13,6 +14,7 @@ import {
 import {
   Keyboard,
   KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -26,7 +28,7 @@ type RevealField = (field: ComponentRef<typeof View> | null) => void;
 
 const RevealFieldContext = createContext<RevealField>(() => {});
 
-/** Verilen alanı yardım ya da hata metniyle birlikte klavyenin üstüne kaydırır. */
+/** Verilen alanı yardım ya da hata metniyle birlikte ekranın görünen kısmına kaydırır. */
 export const useRevealField = () => use(RevealFieldContext);
 
 type ScreenProps = {
@@ -34,9 +36,11 @@ type ScreenProps = {
   /** İçerik ekrandan kısaysa dikeyde ortalanır. */
   centered?: boolean;
   refreshControl?: ReactElement<RefreshControlProps>;
+  /** Kaymayan alt çubuk; klavye açılınca onun üstüne çıkar. */
+  footer?: ReactNode;
 };
 
-export function Screen({ children, centered, refreshControl }: ScreenProps) {
+export function Screen({ children, centered, refreshControl, footer }: ScreenProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   // Sekmelerde alt güvenli alanı menü ekler.
@@ -48,11 +52,16 @@ export function Screen({ children, centered, refreshControl }: ScreenProps) {
   const focusedField = useRef<ComponentRef<typeof View> | null>(null);
 
   const scrollToField = useCallback(() => {
-    const keyboardTop = Keyboard.metrics()?.screenY;
-    if (keyboardTop === undefined) return;
-    focusedField.current?.measureInWindow((_x, y, _width, height) => {
-      const hidden = y + height + spacing.md - keyboardTop;
-      if (hidden > 0) scroll.current?.scrollTo({ y: scrollY.current + hidden });
+    const keyboardTop = Keyboard.metrics()?.screenY ?? Infinity;
+    scroll.current?.measureInWindow((_x, top, _width, height) => {
+      const bottom = Math.min(top + height, keyboardTop);
+      focusedField.current?.measureInWindow((_fieldX, y, _fieldWidth, fieldHeight) => {
+        const below = y + fieldHeight + spacing.md - bottom;
+        const above = top + spacing.md - y;
+        // Alan sığmıyorsa üstü görünür.
+        const shift = above > 0 ? -above : Math.max(0, Math.min(below, -above));
+        if (shift !== 0) scroll.current?.scrollTo({ y: Math.max(0, scrollY.current + shift) });
+      });
     });
   }, []);
 
@@ -88,7 +97,7 @@ export function Screen({ children, centered, refreshControl }: ScreenProps) {
           centered && styles.centered,
           {
             paddingTop: spacing.lg,
-            paddingBottom: (inTabs ? 0 : insets.bottom) + spacing.lg,
+            paddingBottom: (inTabs || footer ? 0 : insets.bottom) + spacing.lg,
             paddingLeft: insets.left + spacing.lg,
             paddingRight: insets.right + spacing.lg,
           },
@@ -97,13 +106,52 @@ export function Screen({ children, centered, refreshControl }: ScreenProps) {
           <View style={styles.column}>{children}</View>
         </RevealFieldContext>
       </ScrollView>
+      {footer && <Footer>{footer}</Footer>}
     </KeyboardAvoidingView>
   );
+}
+
+function Footer({ children }: { children: ReactNode }) {
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const keyboardOpen = useKeyboardOpen();
+  return (
+    <View
+      style={[
+        styles.footer,
+        {
+          backgroundColor: colors.background,
+          borderTopColor: colors.divider,
+          // Klavye açıkken alt güvenli alan onun arkasındadır.
+          paddingBottom: (keyboardOpen ? 0 : insets.bottom) + spacing.md,
+          paddingLeft: insets.left + spacing.lg,
+          paddingRight: insets.right + spacing.lg,
+        },
+      ]}>
+      <View style={styles.footerColumn}>{children}</View>
+    </View>
+  );
+}
+
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(() => Keyboard.isVisible());
+  useEffect(() => {
+    // Android yalnızca "did" olaylarını gönderir.
+    const ios = Platform.OS === 'ios';
+    const subscriptions = [
+      Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setOpen(true)),
+      Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setOpen(false)),
+    ];
+    return () => subscriptions.forEach((subscription) => subscription.remove());
+  }, []);
+  return open;
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   content: { flexGrow: 1, alignItems: 'center' },
   centered: { justifyContent: 'center' },
+  footer: { alignItems: 'center', paddingTop: spacing.md, borderTopWidth: size.outline },
+  footerColumn: { width: '100%', maxWidth: size.contentMaxWidth, gap: spacing.md },
   column: { width: '100%', maxWidth: size.contentMaxWidth, gap: spacing.lg },
 });

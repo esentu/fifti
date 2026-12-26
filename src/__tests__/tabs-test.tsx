@@ -79,6 +79,7 @@ async function openToday({ full = false, texts = tr } = {}) {
   const home = server.addHousehold(full ? [ada, can] : [ada]);
   const app = await renderRouter('./app');
   await seeTitle(texts.tab.today);
+  await waitFor(() => expect(screen.getByText(texts.today.empty.title)).toBeTruthy());
   return { app, home, can };
 }
 
@@ -117,13 +118,12 @@ describe.each([
     expect(tab(texts.tab.today)).not.toBeSelected();
     expect(screen.getByText(texts.today.empty.title)).toBeTruthy();
     expect(screen.getByText(texts.tasks.empty.body)).toBeTruthy();
-    // Henüz çalışmayan düğme konmaz.
-    expect(labels('button')).toEqual([]);
+    expect(labels('button')).toEqual([texts.today.empty.add]);
   });
 
   test('H8.1: ev kuran, "Bugün"den tek dokunuşla davet koduna ulaşır', async () => {
     const { app, home } = await openToday({ texts });
-    expect(labels('button')).toEqual([texts.today.invite.title]);
+    expect(labels('button')).toEqual([texts.today.invite.title, texts.today.empty.add]);
     expect(screen.getByText(texts.today.invite.body)).toBeTruthy();
     await press(texts.today.invite.title);
     await seeTitle(home.name);
@@ -137,14 +137,14 @@ describe.each([
 describe('"Bugün"', () => {
   test('iki üyeli evde davet kartı yok', async () => {
     await openToday({ full: true });
-    expect(labels('button')).toEqual([]);
+    expect(labels('button')).toEqual([tr.today.empty.add]);
   });
 
   test('ikinci kişi katılınca, uygulama öne gelince davet kartı kalkar', async () => {
     const { home, can } = await openToday();
     home.members.push(can);
     await returnToApp();
-    await waitFor(() => expect(labels('button')).toEqual([]));
+    await waitFor(() => expect(labels('button')).toEqual([tr.today.empty.add]));
   });
 
   test('kapalı sekmedeki mesaj okunmaz, "Ev" açılınca bir kez okunur', async () => {
@@ -218,7 +218,7 @@ describe('"Bugün"', () => {
     await wait(50);
     home.members.push(can);
     await pull();
-    await waitFor(() => expect(labels('button')).toEqual([]));
+    await waitFor(() => expect(labels('button')).toEqual([tr.today.empty.add]));
   });
 
   test.each([
@@ -230,12 +230,16 @@ describe('"Bugün"', () => {
     server.online = false;
     await refresh();
     await waitFor(() => expect(screen.getByText(tr.error.offline)).toBeTruthy());
-    expect(labels('button')).toEqual([tr.common.retry, tr.today.invite.title]);
+    expect(labels('button')).toEqual([
+      tr.common.retry,
+      tr.today.invite.title,
+      tr.today.empty.add,
+    ]);
 
     server.online = true;
     home.members.push(can);
     await press(tr.common.retry);
-    await waitFor(() => expect(labels('button')).toEqual([]));
+    await waitFor(() => expect(labels('button')).toEqual([tr.today.empty.add]));
     expect(screen.queryByText(tr.error.offline)).toBeNull();
   });
 });

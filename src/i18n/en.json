@@ -8,7 +8,32 @@
     "back": "Back",
     "retry": "Try again",
     "signOut": "Sign out",
-    "goHome": "Go to my home"
+    "goHome": "Go to my home",
+    "cancel": "Cancel"
+  },
+  "date": {
+    "today": "today",
+    "tomorrow": "tomorrow"
+  },
+  "weekday": {
+    "long": {
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday",
+      "sun": "Sunday"
+    },
+    "short": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    }
   },
   "field": {
     "email": {
@@ -47,6 +72,29 @@
       "label": "Invite code",
       "hint": "6 characters. Upper or lower case both work.",
       "length": "The code needs to be 6 characters."
+    },
+    "taskTitle": {
+      "label": "What needs doing?",
+      "hint": "Up to 50 characters.",
+      "required": "Give the task a name.",
+      "tooLong": "A task name can be up to 50 characters."
+    },
+    "repeat": {
+      "label": "How often?"
+    },
+    "weekday": {
+      "label": "Which day?"
+    },
+    "monthDay": {
+      "label": "Which day of the month?",
+      "dayLabel": "Day %{day}",
+      "shortMonths": "In months without this day, it falls on the last day."
+    },
+    "assignee": {
+      "label": "Who will do it?"
+    },
+    "difficulty": {
+      "label": "How hard is it?"
     }
   },
   "signIn": {
@@ -91,17 +139,67 @@
   "today": {
     "empty": {
       "title": "No tasks yet",
-      "body": "Chores show up here on the day they need doing."
+      "body": "Chores show up here on the day they need doing.",
+      "add": "Add your first task"
     },
     "invite": {
       "title": "Invite the second person",
       "body": "Your invite code is in the Home tab."
+    },
+    "remaining": "Left to do: %{count}",
+    "nothing": {
+      "title": "Nothing to do today",
+      "next": "Next up: %{task}, %{date}"
     }
   },
   "tasks": {
     "empty": {
       "body": "All of your home's tasks live here."
     }
+  },
+  "task": {
+    "add": "Add task",
+    "edit": "Edit task",
+    "repeat": {
+      "daily": "Every day",
+      "weekly": "Once a week",
+      "monthly": "Once a month",
+      "asNeeded": "As needed",
+      "weeklyOn": "Weekly on %{day}",
+      "monthlyOn": "Monthly on day %{day}"
+    },
+    "next": "Next: %{date}",
+    "overdue": "Overdue since %{date}",
+    "assignee": {
+      "together": "Together",
+      "me": "Me",
+      "you": "You",
+      "togetherLater": "It will belong to both of you once the second person joins."
+    },
+    "difficulty": {
+      "easy": "Easy",
+      "medium": "Medium",
+      "hard": "Hard"
+    },
+    "added": "Added. First day: %{date}.",
+    "saved": "Saved. Next: %{date}.",
+    "savedAsNeeded": "Saved."
+  },
+  "taskForm": {
+    "addTitle": "New task",
+    "editTitle": "Edit task",
+    "add": "Add task",
+    "adding": "Adding the task",
+    "save": "Save",
+    "saving": "Saving",
+    "ruleChange": "The new schedule starts today."
+  },
+  "taskDelete": {
+    "action": "Delete task",
+    "confirmTitle": "Delete this task?",
+    "confirmBody": "%{task} will be removed from every list. This can't be undone.",
+    "deleting": "Deleting the task",
+    "done": "Task deleted."
   },
   "home": {
     "type": {
@@ -149,6 +247,8 @@
     "offline": "No internet connection. Connect and try again.",
     "unexpected": "Something went wrong. Try again.",
     "renewHomeFull": "The second person has joined. You don't need a new code.",
-    "deleteHomeFull": "The second person has joined, so the home wasn't deleted."
+    "deleteHomeFull": "The second person has joined, so the home wasn't deleted.",
+    "taskDeleted": "This task has been deleted.",
+    "memberLeft": "The other person has left the home. Check your choice."
   }
 }

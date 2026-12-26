@@ -8,7 +8,32 @@
     "back": "Geri",
     "retry": "Yeniden dene",
     "signOut": "Çıkış yap",
-    "goHome": "Evime git"
+    "goHome": "Evime git",
+    "cancel": "Vazgeç"
+  },
+  "date": {
+    "today": "bugün",
+    "tomorrow": "yarın"
+  },
+  "weekday": {
+    "long": {
+      "mon": "pazartesi",
+      "tue": "salı",
+      "wed": "çarşamba",
+      "thu": "perşembe",
+      "fri": "cuma",
+      "sat": "cumartesi",
+      "sun": "pazar"
+    },
+    "short": {
+      "mon": "Pzt",
+      "tue": "Sal",
+      "wed": "Çar",
+      "thu": "Per",
+      "fri": "Cum",
+      "sat": "Cmt",
+      "sun": "Paz"
+    }
   },
   "field": {
     "email": {
@@ -47,6 +72,29 @@
       "label": "Davet kodu",
       "hint": "6 karakter. Büyük ya da küçük harf fark etmez.",
       "length": "Kod 6 karakter olmalı."
+    },
+    "taskTitle": {
+      "label": "Ne yapılacak?",
+      "hint": "En fazla 50 karakter.",
+      "required": "Göreve bir ad ver.",
+      "tooLong": "Görev adı en fazla 50 karakter olabilir."
+    },
+    "repeat": {
+      "label": "Ne sıklıkta?"
+    },
+    "weekday": {
+      "label": "Hangi gün?"
+    },
+    "monthDay": {
+      "label": "Ayın hangi günü?",
+      "dayLabel": "Ayın %{day}. günü",
+      "shortMonths": "Bu günün olmadığı aylarda ayın son gününe gelir."
+    },
+    "assignee": {
+      "label": "Kim yapacak?"
+    },
+    "difficulty": {
+      "label": "Ne kadar zor?"
     }
   },
   "signIn": {
@@ -91,17 +139,67 @@
   "today": {
     "empty": {
       "title": "Henüz görev yok",
-      "body": "Ev işleri, yapılacağı gün burada görünür."
+      "body": "Ev işleri, yapılacağı gün burada görünür.",
+      "add": "İlk görevi ekle"
     },
     "invite": {
       "title": "İkinci kişiyi davet et",
       "body": "Davet kodun Ev sekmesinde."
+    },
+    "remaining": "Kalan iş: %{count}",
+    "nothing": {
+      "title": "Bugün yapılacak iş yok",
+      "next": "Sıradaki: %{task}, %{date}"
     }
   },
   "tasks": {
     "empty": {
       "body": "Evin bütün görevleri burada durur."
     }
+  },
+  "task": {
+    "add": "Görev ekle",
+    "edit": "Görevi düzenle",
+    "repeat": {
+      "daily": "Her gün",
+      "weekly": "Haftada bir",
+      "monthly": "Ayda bir",
+      "asNeeded": "Gerektiğinde",
+      "weeklyOn": "Haftada bir, %{day}",
+      "monthlyOn": "Ayda bir, ayın %{day}. günü"
+    },
+    "next": "Sıradaki gün: %{date}",
+    "overdue": "Gecikti: %{date}",
+    "assignee": {
+      "together": "Birlikte",
+      "me": "Ben",
+      "you": "Sen",
+      "togetherLater": "İkinci kişi katılınca ikinizin olur."
+    },
+    "difficulty": {
+      "easy": "Kolay",
+      "medium": "Orta",
+      "hard": "Zor"
+    },
+    "added": "Eklendi. İlk gün: %{date}.",
+    "saved": "Kaydedildi. Sıradaki gün: %{date}.",
+    "savedAsNeeded": "Kaydedildi."
+  },
+  "taskForm": {
+    "addTitle": "Yeni görev",
+    "editTitle": "Görevi düzenle",
+    "add": "Görevi ekle",
+    "adding": "Görev ekleniyor",
+    "save": "Kaydet",
+    "saving": "Kaydediliyor",
+    "ruleChange": "Yeni gün düzeni bugünden başlar."
+  },
+  "taskDelete": {
+    "action": "Görevi sil",
+    "confirmTitle": "Görev silinsin mi?",
+    "confirmBody": "%{task} bütün listelerden kalkar. Bu işlem geri alınamaz.",
+    "deleting": "Görev siliniyor",
+    "done": "Görev silindi."
   },
   "home": {
     "type": {
@@ -149,6 +247,8 @@
     "offline": "İnternet bağlantısı yok. Bağlanıp yeniden dene.",
     "unexpected": "Bir sorun oluştu. Yeniden dene.",
     "renewHomeFull": "İkinci kişi eve katılmış. Yeni koda gerek kalmadı.",
-    "deleteHomeFull": "İkinci kişi eve katıldığı için ev silinmedi."
+    "deleteHomeFull": "İkinci kişi eve katıldığı için ev silinmedi.",
+    "taskDeleted": "Bu görev silinmiş.",
+    "memberLeft": "Diğer kişi evden ayrılmış. Seçimini kontrol et."
   }
 }

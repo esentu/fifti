@@ -8,11 +8,11 @@ import { MessageBox } from './message-box';
 
 type Home = ReturnType<typeof useHome>;
 
-/** Aşağı çekince ev bilgisini yeniler. Kalan özellikleri `ScrollView` verir. */
+/** Aşağı çekince yeniler. Kalan özellikleri `ScrollView` verir. */
 export function HomeRefreshControl({
   home,
   ...props
-}: { home: Home } & Omit<RefreshControlProps, 'refreshing'>) {
+}: { home: Pick<Home, 'pulling' | 'refresh'> } & Omit<RefreshControlProps, 'refreshing'>) {
   const colors = useColors();
   return (
     <RefreshControl

@@ -1,0 +1,56 @@
+import { isAuthRetryableFetchError, type SupabaseClient } from '@supabase/supabase-js';
+
+import { dropSessionOf, getSupabase } from './supabase';
+
+export type RequestFailure = 'offline' | 'unexpected';
+
+export type Failed<E extends string> = { ok: false; error: E };
+
+/** Oturum yenileme bağlantı yokken yarım dakika sürebilir; en çok bu kadar beklenir. */
+const SESSION_TIMEOUT_MS = 10_000;
+
+/** İstekten önce oturumu hazırlar; böylece hatası gösterilmiş bir istek sonradan gitmez. */
+async function sessionFailure(supabase: SupabaseClient): Promise<RequestFailure | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), SESSION_TIMEOUT_MS);
+  });
+  const result = await Promise.race([supabase.auth.getSession(), timeout]).finally(() =>
+    clearTimeout(timer),
+  );
+
+  if (!result) return 'offline';
+  if (result.data.session) return null;
+  return isAuthRetryableFetchError(result.error) && result.error.status === 0
+    ? 'offline'
+    : 'unexpected';
+}
+
+/**
+ * Sunucu fonksiyonunu çağırır. Beklenen hatalar sunucunun verdiği adla, ulaşılamayan sunucu
+ * 'offline', kalan her şey 'unexpected' olarak döner; hiçbir durumda exception çıkmaz.
+ */
+export async function callFunction<Result extends { ok: true } | Failed<string>>(
+  name: string,
+  args?: Record<string, string | number | null>,
+): Promise<Result | Failed<RequestFailure>> {
+  const supabase = getSupabase();
+  try {
+    const failure = await sessionFailure(supabase);
+    if (failure) return { ok: false, error: failure };
+
+    // Zincire süzgeç ya da sütun seçimi eklenmez; join_household öyle isteği reddeder.
+    const { data, error, status } = await supabase.rpc(name, args);
+    if (!error) return data as Result;
+
+    // Hesap silinmiş: oturum kapanır ve giriş ekranı açılır. 401'deki 42501 bunu göstermez;
+    // istek oturum belgesi olmadan gitmiştir.
+    if (status === 403 && error.code === '42501') await dropSessionOf(supabase);
+    return { ok: false, error: status === 0 ? 'offline' : 'unexpected' };
+  } catch {
+    return { ok: false, error: 'unexpected' };
+  }
+}
+
+export const toRequestFailure = (error: string): RequestFailure =>
+  error === 'offline' ? 'offline' : 'unexpected';

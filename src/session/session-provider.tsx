@@ -11,7 +11,8 @@ import {
 import { AppState } from 'react-native';
 
 import { toAuthFailure, type AuthFailure } from '@/lib/auth-errors';
-import type { Household, RequestFailure } from '@/lib/household';
+import type { RequestFailure } from '@/lib/call-function';
+import type { Household } from '@/lib/household';
 import { endSession, getSupabase, onSessionLost } from '@/lib/supabase';
 import { normalizeName } from '@/lib/validation';
 
