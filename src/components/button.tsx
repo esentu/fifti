@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { radius, size, spacing, useColors, type ThemeColors } from '@/theme';
+import { size, spacing, useColors, type ThemeColors } from '@/theme';
 
 import { AppText } from './app-text';
 
@@ -93,7 +93,8 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
+    // Normal yazıda tam yuvarlaktır. Büyük yazıda üç satıra inen metin köşelerden taşmasın diye artmaz.
+    borderRadius: size.control / 2,
     borderWidth: size.outline,
   },
   centered: { textAlign: 'center' },
