@@ -21,22 +21,28 @@ function kimlik() {
 function cagir(ad, girdi) {
   return istek('/rest/v1/rpc/' + ad, girdi, output.es.belge);
 }
-
-if (ISLEM === 'katil') {
-  var kisi = istek('/auth/v1/token?grant_type=password', { email: EPOSTA, password: SIFRE });
-  var kod = istek('/rest/v1/rpc/get_my_household', {}, kisi.access_token).household.invite.code;
-  var es = istek('/auth/v1/signup', {
-    email: 'es-' + EPOSTA,
-    password: SIFRE,
-    data: { display_name: 'Ortak' },
-  });
-  output.es = { belge: es.access_token };
+/** Evdeki kişinin güncel koduyla eve girer. */
+function gir() {
+  var kod = istek('/rest/v1/rpc/get_my_household', {}, output.es.evSahibi).household.invite.code;
   var ev = cagir('join_household', { p_code: kod }).household;
   output.es.ev = ev.id;
   output.es.uye = ev.members.filter(function (uye) {
     return uye.is_me;
   })[0].member_id;
 }
+
+if (ISLEM === 'katil') {
+  var kisi = istek('/auth/v1/token?grant_type=password', { email: EPOSTA, password: SIFRE });
+  var es = istek('/auth/v1/signup', {
+    email: 'es-' + EPOSTA,
+    password: SIFRE,
+    data: { display_name: 'Ortak' },
+  });
+  output.es = { belge: es.access_token, evSahibi: kisi.access_token };
+  gir();
+}
+// Ayrıldıktan sonra; önce ekrandan "Kodu yenile"ye basılmış olmalı.
+if (ISLEM === 'don') gir();
 if (ISLEM === 'gider') {
   cagir('create_expense', {
     p_household_id: output.es.ev,
@@ -45,6 +51,7 @@ if (ISLEM === 'gider') {
     p_spent_on: cagir('get_expenses', {}).today,
     p_payer: output.es.uye,
     p_request_id: kimlik(),
+    p_note: typeof NOT === 'undefined' ? null : NOT,
   });
 }
 if (ISLEM === 'butce') {

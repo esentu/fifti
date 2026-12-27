@@ -145,9 +145,10 @@ flowchart TD
   classDef bos fill:none,stroke:none
 ```
 
-- Ev, görevler ve giderler kalan kişide kalır. Ayrılana verilmiş görevler "Birlikte" olur. Yaptığı işlerin ve ödediği giderlerin kaydı kalır, adının yerinde "Evden ayrılan kişi" yazar.
+- Ev, görevler, giderler ve bütçe kalan kişide kalır. Ayrılana verilmiş görevler "Birlikte" olur. Yaptığı işlerin ve ödediği giderlerin kaydı kalır, adının yerinde "Evden ayrılan kişi" yazar.
 - Kalan kişi davet kodunu "Süresi doldu" olarak görür. Birini çağırmak için "Kodu yenile"ye basması gerekir.
 - Ayrılan kişi yeni kodla aynı eve dönerse kayıtlarda adı yeniden görünür.
+- Dönen ya da sonradan katılan kişi, evin eski giderlerini, notlarını ve bütçesini de görür.
 
 ### Ev silme
 
@@ -159,7 +160,7 @@ flowchart TD
   B -->|Vazgeç| C["Hiçbir şey değişmez"]
   B -->|Evi sil| D{"Bu sırada ikinci<br/>kişi katılmış mı?"}
   D -->|Evet| E["Ev silinmez, iki<br/>kişilik ev görünür"]
-  D -->|Hayır| F["Ev, kod, görevler<br/>ve giderler silinir"]
+  D -->|Hayır| F["Ev, kod, görevler,<br/>giderler ve bütçe<br/>silinir"]
   F --> G["Ev seçimi açılır"]
   G ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
   classDef bos fill:none,stroke:none
@@ -570,7 +571,7 @@ Sözleşme: [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
 | Bağlantı hatası, bekleme süresi | [call-function.ts](../src/lib/call-function.ts), [fetch-with-timeout.ts](../src/lib/fetch-with-timeout.ts) | E8 ve E9, [hesap-ve-ev.md](specs/hesap-ve-ev.md) | [fetch-with-timeout-test.ts](../src/lib/__tests__/fetch-with-timeout-test.ts) |
 | Kim neyi görebilir (RLS, yetkiler) | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql), [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql), [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql) | G.3, G.7, G.10 | [01_sema_test.sql](../supabase/tests/01_sema_test.sql), [03_yalitim_test.sql](../supabase/tests/03_yalitim_test.sql), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql) |
 | PR'da çalışan kontroller | [ci.yml](../.github/workflows/ci.yml), [veritabani.yml](../.github/workflows/veritabani.yml) | [CLAUDE.md](../CLAUDE.md) | - |
-| Simülatörde baştan sona deneme | [ev-akisi.yaml](../e2e/ev-akisi.yaml), [gorev-akisi.yaml](../e2e/gorev-akisi.yaml), [gider-akisi.yaml](../e2e/gider-akisi.yaml), [butce-akisi.yaml](../e2e/butce-akisi.yaml), [ayrilma-akisi.yaml](../e2e/ayrilma-akisi.yaml) | [e2e/README.md](../e2e/README.md) | - |
+| Simülatörde baştan sona deneme | [ev-akisi.yaml](../e2e/ev-akisi.yaml), [gorev-akisi.yaml](../e2e/gorev-akisi.yaml), [gider-akisi.yaml](../e2e/gider-akisi.yaml), [butce-akisi.yaml](../e2e/butce-akisi.yaml), [ayrilma-akisi.yaml](../e2e/ayrilma-akisi.yaml), [ev-arkadasi-akisi.yaml](../e2e/ev-arkadasi-akisi.yaml) | [e2e/README.md](../e2e/README.md) | - |
 
 ### Aynı kural birden çok yerde
 
