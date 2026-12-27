@@ -7,13 +7,13 @@ Son güncelleme: 2026-12-27. CTO, sohbeti kapatmadan önce bu dosyayı güncelle
 - **Sprint 3'ün (ortak giderler) özellikleri `main`'de:** gider ekranları, aylık bütçe, canlı görünme. qa'nın uçtan uca denemesi geçti (#70). Kurallar (`docs/specs/giderler.md`) ve sunucu (`docs/api/gider-fonksiyonlari.md`) da `main`'de.
 
 ## Sıradaki işler
-1. **#92** Katılma korumasını buluttaki PostgREST 17.2 ile de denemek.
-2. **Sprint 4** kurucularla seçilecek. `docs/plan.md` sırasında katkı / bütçe ekranı var. Onay gelmeden başlanmaz.
+1. **Sprint 4: katkı / bütçe ekranı** (kurucu onayı 2026-12-27). Sıra: product kapsamı, designer tasarımı, kurucunun tasarım onayı, sonra kod. Tasarım onaylanmadan kod başlamaz.
+2. Ev arkadaşı bölüşümü Sprint 4'te yok, ayrı bir sprintte yapılacak.
 
 ## Kuruculardan beklenen
 - Sprint 2 deneme listesi: #33'teki 10 adımlık yorum. Sonuç gelince #33 kapanır.
 - Sprint 3 deneme listesi: #70'teki 10 adımlık yorum. Sonuç gelince #70 kapanır.
-- Sprint 4'ün kapsamı.
+- Sprint 4 tasarımının onayı (tasarım hazır olunca sorulacak).
 
 ## Yayından önce
 - #40 Android, bağlantısız kullanım, ekran okuyucu. #45 hesap silme (önce #80).
