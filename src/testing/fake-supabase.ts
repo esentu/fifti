@@ -67,6 +67,11 @@ type FakeExpense = {
   payer: string;
   deleted: boolean;
 };
+type FakeBudget = {
+  /** Yazılmış isteklerin kimlikleri; bütçe kaldırılınca da kalır. */
+  requestIds: string[];
+  amount: number | null;
+};
 type Failure = { status: number; body: object };
 
 /** Sunucunun günü: cumartesi */
@@ -83,6 +88,8 @@ export const server = {
   completions: [] as FakeCompletion[],
   /** Eklenme sırasıyla */
   expenses: [] as FakeExpense[],
+  /** Evin kimliğiyle */
+  budgets: new Map<string, FakeBudget>(),
   today: TODAY,
   timezone: 'Europe/Istanbul',
   /** Günün bitişi; verilmezse altı saat sonrası */
@@ -109,6 +116,7 @@ export const server = {
     this.tasks.length = 0;
     this.completions.length = 0;
     this.expenses.length = 0;
+    this.budgets.clear();
     live.reset();
     this.today = TODAY;
     this.dayEndsAt = null;
@@ -209,6 +217,10 @@ export const server = {
     };
     this.expenses.push(expense);
     return expense;
+  },
+  setBudget(homeId: string, amount: number | null) {
+    const requestIds = this.budgets.get(homeId)?.requestIds ?? [];
+    this.budgets.set(homeId, { requestIds, amount });
   },
   count(path: string) {
     return this.requests.filter((request) => request.path.includes(path)).length;
@@ -359,6 +371,10 @@ function callFunction(name: string, args: any, userId: string): object {
         .filter(({ spent_on: day }) => monthOf(day) === month)
         .reverse()
         .sort((a, b) => b.spent_on.localeCompare(a.spent_on));
+      const total = shown.reduce((sum, { amount }) => sum + amount, 0);
+      // Geçmiş ayda "bütçe yok" ile aynı yanıt gelir (H18.5).
+      const budget =
+        month === currentMonth ? (server.budgets.get(mine.id)?.amount ?? null) : null;
       return {
         ok: true,
         household_id: mine.id,
@@ -370,9 +386,9 @@ function callFunction(name: string, args: any, userId: string): object {
         current_month: currentMonth,
         month,
         has_expenses: all.length > 0,
-        total: shown.reduce((sum, { amount }) => sum + amount, 0),
-        budget: null,
-        remaining: null,
+        total,
+        budget,
+        remaining: budget === null ? null : budget - total,
         expenses: shown.map(expenseView),
       };
     }
@@ -410,6 +426,17 @@ function callFunction(name: string, args: any, userId: string): object {
       if (!ownExpense) return fail('not_found');
       ownExpense.deleted = true;
       return { ok: true };
+    case 'set_budget':
+    case 'remove_budget': {
+      if (!mine || mine.id !== args.p_household_id) return fail('not_member');
+      const amount = name === 'set_budget' ? args.p_amount : null;
+      if (!server.budgets.get(mine.id)?.requestIds.includes(args.p_request_id)) {
+        if (name === 'set_budget' && !(amount >= 1 && amount <= 1e9)) return fail('invalid_input');
+        server.setBudget(mine.id, amount);
+        server.budgets.get(mine.id)!.requestIds.push(args.p_request_id);
+      }
+      return { ok: true, budget: server.budgets.get(mine.id)!.amount };
+    }
     case 'get_tasks':
       if (!mine) return fail('no_household');
       return {
@@ -608,7 +635,7 @@ const handle = async (input: any, init: any): Promise<Response> => {
       if (name.endsWith('_task') || name === 'undo_completion') {
         live.announce(membersOf(), 'tasks_changed');
       }
-      if (/_expense$/.test(name)) live.announce(membersOf(), 'expenses_changed');
+      if (/_(expense|budget)$/.test(name)) live.announce(membersOf(), 'expenses_changed');
       if (/^(create|join)_household$/.test(name)) live.announce(membersOf(), 'household_changed');
       // Evi olmasa da kişinin kendi telefonlarına gider.
       if (name === 'update_display_name') {

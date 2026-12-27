@@ -70,6 +70,8 @@ flowchart TD
   G["Giderler:<br/>bakılan ay"] -->|ekle ya da düzenle| F["Gider formu"]
   G <-->|önceki ve sonraki ay| O["Başka bir ay"]
   F -->|biter ya da<br/>vazgeçilir| G
+  G -->|belirle ya da değiştir,<br/>yalnızca bu ayda| P["Aylık bütçe"]
+  P -->|biter ya da<br/>vazgeçilir| G
 ```
 
 ```mermaid
@@ -323,7 +325,29 @@ flowchart TD
 - İki kişi de her gideri düzenler ve siler. Farklı alanları değiştirirlerse ikisinin yazdığı da kalır; aynı alanda son kaydedilen geçerlidir.
 - Günü başka aya alınan gider o aya geçer. Bakılan ay değişmez, giderin hangi aya geçtiği yazar.
 - Ödeyen evden ayrıldıysa "Evden ayrılan kişi" yazar; ona dokunmadan öbür alanlar değiştirilebilir. Silme geri alınamaz.
-- Eşin eklediği gider sekme açılınca ya da aşağı çekince görünür; kendiliğinden görünmesi #69'da.
+
+### Aylık bütçe
+
+```mermaid
+flowchart TD
+  A["Giderler:<br/>Aylık bütçe belirle"] --> B["Tutarı yaz, Kaydet"]
+  B --> C{"Ayın toplamı<br/>bütçeyi buldu mu?"}
+  C -->|Hayır| D["Kalan yazar"]
+  C -->|Tam bitti| E["Bütçenin tamamı<br/>kullanıldı."]
+  C -->|Aştı| F["Ne kadar üzerinde<br/>olduğu yazar"]
+```
+
+- İsteğe bağlıdır ve evindir; iki kişi de belirler, değiştirir, "Bütçeyi kaldır" ile kaldırır. Değişene kadar her ay aynıdır, artan sonraki aya geçmez.
+- Yalnızca içinde bulunulan ayda görünür. Geçmiş ayda yalnızca toplam vardır.
+- Bitince ya da aşılınca renk değişmez, gider eklemek engellenmez.
+- İki kişi değiştirirse son kaydedilen geçerlidir. Yanıtı kaybolan istek yinelenince eşin arada yazdığı kalır; tutar değiştirildiyse yeni tutar yazılır.
+- Ev arkadaşı evinde kartın altında giderlerin kişiler arasında bölüşülmediği yazar.
+
+### Eşin telefonunda
+
+- Eklenen, değişen, silinen gider ve bütçe öbür telefonda 5 saniye içinde kendiliğinden görünür. Eş ayrılınca, dönünce ya da adını değiştirince satırlardaki ad da yenilenir.
+- Açık formda yazılanlar değişmez. Kaydedince yalnızca kişinin değiştirdiği alanlar yazılır.
+- Haber kaçarsa sekme açılınca, uygulama öne gelince, bağlantı dönünce ya da aşağı çekince güncellenir.
 
 ---
 
@@ -389,8 +413,6 @@ erDiagram
 - Görevin durumu (`overdue`, `due`, `done` ...) saklanmaz; `private.tasks_json` her okumada hesaplar.
 
 ### Gider ve bütçe
-
-Bütçenin ekranı #69'da.
 
 ```mermaid
 erDiagram
@@ -473,9 +495,9 @@ Her kişinin kendi kanalı vardır (`user:` ve hesap kimliği). Alıcıları her
 | `household_members` ekleme, silme | `notify_household_changed` | `household_changed` | Evdekiler ve çıkan kişi |
 | `profiles` içinde ad | `notify_name_changed` | `household_changed` | Kişi ve ev arkadaşı |
 
-- `tasks_changed` gelince `get_tasks`, `household_changed` gelince `get_my_household` ve `get_tasks` çağrılır. Evi olmayan kişide `get_my_household`, "Fifti ayarları" açıkken ayrıca `profiles` okunur.
-- `expenses_changed` haberini uygulama henüz dinlemiyor (#69); tanımadığı haberi yok sayar. `get_expenses` şimdilik "Giderler" açılınca, ay değişince, aşağı çekilince ve kayıttan sonra çağrılır.
-- Haber kaçabilir. Bu yüzden sekme açılınca, uygulama öne gelince, aşağı çekilince ve kanal yeniden kurulunca da okunur; `day_ends_at` anında `get_tasks` yeniden istenir.
+- `tasks_changed` gelince `get_tasks`, `expenses_changed` gelince `get_expenses`, `household_changed` gelince `get_my_household` ile ikisi birden çağrılır. 200 ms içinde gelenler birleşir. Evi olmayan kişide `get_my_household`, "Fifti ayarları" açıkken ayrıca `profiles` okunur.
+- "Giderler" bu oturumda hiç açılmadıysa `get_expenses` haberle çağrılmaz; ilk okuma sekme açılınca yapılır. Yalnızca bakılan ay okunur, öbür aylar açılınca yenilenir.
+- Haber kaçabilir. Bu yüzden sekme açılınca, uygulama öne gelince, aşağı çekilince ve kanal yeniden kurulunca da okunur; `day_ends_at` anında `get_tasks` ve `get_expenses` yeniden istenir ([use-new-day.ts](../src/hooks/use-new-day.ts)).
 - Evi olmayan kişide ev, haber ya da kanal gelince okunur; okuma başarısızsa aralıklarla yeniden denenir. Arka planda durur, yarıda kalan deneme öne gelince kanal kurulamasa da sürer.
 
 ---
@@ -523,7 +545,7 @@ Satırı bul, soldan sağa ilerle. "Sunucu" sütunundaki fonksiyonun güncel hâ
 
 ### Giderler ve bütçe
 
-Bütçe ve canlı haber satırlarının uygulama sütunu #69 ile dolacak. Sözleşme: [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
+Sözleşme: [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
 
 | Ne | Uygulama | Sunucu | Spec ve tasarım | Test |
 | --- | --- | --- | --- | --- |
@@ -533,8 +555,8 @@ Bütçe ve canlı haber satırlarının uygulama sütunu #69 ile dolacak. Sözle
 | Kategoriler | [expenses.ts](../src/lib/expenses.ts), [option-grid.tsx](../src/components/option-grid.tsx) | `expenses_category_valid` | H15.5 | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
 | Tarih sınırı (12 ay) | [expense-date-field.tsx](../src/components/expense-date-field.tsx), [local-date.ts](../src/lib/local-date.ts) | `earliest_expense_date` | H15.7, [gider-formu.md](design/gider-formu.md) | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
 | Ödeyen: üye, ortak hesap, ayrılan | [expense-form.tsx](../app/%28has-home%29/expense-form.tsx), [use-paid-by.ts](../src/i18n/use-paid-by.ts) | `resolve_payer`, `expense_json`, `person_json` | H19.4 | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql) |
-| Bütçe ve kalan | - | `set_budget`, `remove_budget`, `write_budget`, `get_expenses` | H18 | [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
-| Canlı haber | - | `notify_expenses_changed` | H19.1 | [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
+| Bütçe ve kalan | [budget-form.tsx](../app/%28has-home%29/budget-form.tsx), [budget-saver.ts](../src/lib/budget-saver.ts) (yineleme), [expense-summary.tsx](../src/components/expense-summary.tsx), [use-expenses.ts](../src/hooks/use-expenses.ts) | `set_budget`, `remove_budget`, `write_budget`, `get_expenses` | H18, [butce.md](design/butce.md) | [budget-test.tsx](../src/__tests__/budget-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
+| Canlı haber, öne gelince yenileme | [live-updates.ts](../src/lib/live-updates.ts), [use-expenses.ts](../src/hooks/use-expenses.ts), [use-app-return.ts](../src/hooks/use-app-return.ts), [use-new-day.ts](../src/hooks/use-new-day.ts) | `notify_expenses_changed` | H16.8, H19.1, H19.2 | [live-test.tsx](../src/__tests__/live-test.tsx), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 
 ### Her yeri ilgilendirenler
 
@@ -548,7 +570,7 @@ Bütçe ve canlı haber satırlarının uygulama sütunu #69 ile dolacak. Sözle
 | Bağlantı hatası, bekleme süresi | [call-function.ts](../src/lib/call-function.ts), [fetch-with-timeout.ts](../src/lib/fetch-with-timeout.ts) | E8 ve E9, [hesap-ve-ev.md](specs/hesap-ve-ev.md) | [fetch-with-timeout-test.ts](../src/lib/__tests__/fetch-with-timeout-test.ts) |
 | Kim neyi görebilir (RLS, yetkiler) | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql), [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql), [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql) | G.3, G.7, G.10 | [01_sema_test.sql](../supabase/tests/01_sema_test.sql), [03_yalitim_test.sql](../supabase/tests/03_yalitim_test.sql), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql) |
 | PR'da çalışan kontroller | [ci.yml](../.github/workflows/ci.yml), [veritabani.yml](../.github/workflows/veritabani.yml) | [CLAUDE.md](../CLAUDE.md) | - |
-| Simülatörde baştan sona deneme | [ev-akisi.yaml](../e2e/ev-akisi.yaml), [gorev-akisi.yaml](../e2e/gorev-akisi.yaml), [gider-akisi.yaml](../e2e/gider-akisi.yaml), [ayrilma-akisi.yaml](../e2e/ayrilma-akisi.yaml) | [e2e/README.md](../e2e/README.md) | - |
+| Simülatörde baştan sona deneme | [ev-akisi.yaml](../e2e/ev-akisi.yaml), [gorev-akisi.yaml](../e2e/gorev-akisi.yaml), [gider-akisi.yaml](../e2e/gider-akisi.yaml), [butce-akisi.yaml](../e2e/butce-akisi.yaml), [ayrilma-akisi.yaml](../e2e/ayrilma-akisi.yaml) | [e2e/README.md](../e2e/README.md) | - |
 
 ### Aynı kural birden çok yerde
 
@@ -565,7 +587,7 @@ Bunlardan biri değişirse hepsi birlikte değişir; ekrandaki yazıda sayı ge�
 | Şifre en az 8 | [validation.ts](../src/lib/validation.ts) | [config.toml](../supabase/config.toml) (yerel); buluttaki değer Supabase panelinde |
 | Geri alma 24 saat | Yalnızca yazılar | `undo_completion`, `completion_json` |
 | Gider 0,01 - 1.000.000,00 TL | [money.ts](../src/lib/money.ts) | `expenses_amount_range` |
-| Bütçe en çok 10.000.000,00 TL | #69 | `budgets_amount_range` |
+| Bütçe 0,01 - 10.000.000,00 TL | [money.ts](../src/lib/money.ts) | `budgets_amount_range` |
 | Gider notu en çok 50 karakter | [validation.ts](../src/lib/validation.ts) | `expenses_note_length`, `clean_note` |
 | Gider kategorileri | [expenses.ts](../src/lib/expenses.ts) | `expenses_category_valid` |
 | 12 ay geriye gidebilme | Sunucudan gelir; ilk yanıttan önce [use-expenses.ts](../src/hooks/use-expenses.ts) | `earliest_expense_date`, `get_expenses` |

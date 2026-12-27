@@ -1,0 +1,119 @@
+# Bütçe belirle, eşin değişikliklerini dokunmadan gör, değiştir, kaldır. Eş parcalar/es.js ile
+# yerel API'yi kullanır; değişikliği 5 saniye içinde kendiliğinden görünmelidir (H19.1).
+# Tutarla "TL" arasındaki bölünmez boşluk "." ile aranır.
+appId: host.exp.Exponent
+name: Bütçe akışı
+---
+- runFlow: parcalar/hesap-ve-ev.yaml
+
+# Bütçe yok
+- tapOn: 'Giderler'
+- assertVisible: 'Henüz gider yok'
+- assertNotVisible: 'Giderler kişiler arasında bölüşülmez.*'
+- takeScreenshot: 01-butce-yok
+
+# Boş form gönderilmez, sonra kaydedilir
+- tapOn: 'Aylık bütçe belirle'
+- assertVisible: 'Aylık bütçe'
+- assertNotVisible: 'Bütçeyi kaldır'
+- tapOn: 'Kaydet'
+- assertVisible: 'Bütçeyi yaz\.'
+- takeScreenshot: 02-bos-form
+- tapOn: 'Bir ay için ne kadar\?'
+- inputText: '500'
+- takeScreenshot: 03-klavye
+- tapOn: 'Kaydet'
+- extendedWaitUntil:
+    visible: 'Bütçe kaydedildi\.'
+    timeout: 20000
+- assertVisible: 'Kalan, 500,00.TL'
+- assertVisible: 'Bütçe, 500,00.TL'
+- takeScreenshot: 04-kaydedildi
+
+# Eş katılır ve gider ekler; ekrana dokunulmaz
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: katil }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gider, KURUS: '12050' }
+- extendedWaitUntil:
+    visible: 'Market, 120,50.TL, .*, Ortak ödedi'
+    timeout: 5000
+- assertVisible: 'Kalan, 379,50.TL'
+- takeScreenshot: 05-esin-gideri
+
+# Açık gider formunda yazılan, eşin değişikliğiyle silinmez
+- tapOn: 'Gider ekle'
+- assertVisible: 'Yeni gider'
+- inputText: '77'
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: butce, KURUS: '10000' }
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible: '77'
+- takeScreenshot: 06-form-durur
+- tapOn: 'Vazgeç'
+- extendedWaitUntil:
+    visible: 'Bu ay bütçenin 20,50.TL üzerinde\.'
+    timeout: 5000
+- assertVisible: 'Bütçe, 100,00.TL'
+- takeScreenshot: 07-asildi
+
+# Tam bitti
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: butce, KURUS: '12050' }
+- extendedWaitUntil:
+    visible: 'Bütçenin tamamı kullanıldı\.'
+    timeout: 5000
+- takeScreenshot: 08-bitti
+
+# Geçmiş ayda yalnızca toplam
+- tapOn: 'Önceki ay'
+- assertVisible: 'Bu ayda gider yok'
+- assertNotVisible: 'Aylık bütçe belirle'
+- assertNotVisible: 'Bütçeyi değiştir'
+- assertNotVisible: 'Bütçe, .*'
+- takeScreenshot: 09-gecmis-ay
+- tapOn: 'Bu aya dön'
+
+# Uygulama arkadayken eklenen, öne gelince görünür
+- pressKey: Home
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gider, KURUS: '4000' }
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'Market, 40,00.TL, .*, Ortak ödedi'
+    timeout: 10000
+
+# Eşin adı değişir, sonra eş ayrılır
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: ad }
+- extendedWaitUntil:
+    visible: 'Market, 40,00.TL, .*, Yeniad ödedi'
+    timeout: 5000
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: ayril }
+- extendedWaitUntil:
+    visible: 'Market, 40,00.TL, .*, Evden ayrılan kişi ödedi'
+    timeout: 5000
+- assertNotVisible: '.*Yeniad.*'
+- takeScreenshot: 10-es-ayrildi
+
+# Değiştir ve kaldır
+- tapOn: 'Bütçeyi değiştir'
+- assertVisible: 'Giderler ve toplam kalır\.'
+- takeScreenshot: 11-degistir
+- tapOn: 'Bütçeyi kaldır'
+- extendedWaitUntil:
+    visible: 'Bütçe kaldırıldı\.'
+    timeout: 20000
+- assertVisible: 'Aylık bütçe belirle'
+- assertVisible: 'Market, 120,50.TL, .*'
+- takeScreenshot: 12-kaldirildi

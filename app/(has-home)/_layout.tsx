@@ -26,6 +26,7 @@ export default function HasHomeLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="task-form" />
             <Stack.Screen name="expense-form" />
+            <Stack.Screen name="budget-form" />
           </Stack>
         </ExpensesContext>
       </TasksContext>

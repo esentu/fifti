@@ -71,8 +71,9 @@ export type ExpenseMonth = {
   /** Evde herhangi bir ayda gider var */
   has_expenses: boolean;
   total: Kurus;
-  /** Yalnızca içinde bulunulan ayda dolu olabilir (#69). */
+  /** Yalnızca içinde bulunulan ayda dolu olabilir; geçmiş aydaki null "bütçe yok" demek değildir. */
   budget: Kurus | null;
+  /** Aşılınca eksi */
   remaining: Kurus | null;
   /** Yeniden eskiye, aynı günde son eklenen üstte */
   expenses: Expense[];
@@ -167,6 +168,26 @@ export const updateExpense = (expenseId: string, changes: ExpenseChanges, reques
 export const deleteExpense = (expenseId: string) =>
   call<{ ok: true }>('delete_expense', { p_expense_id: expenseId });
 
+/** Başarıda dönen bütçe günceldir; yinelenen istekte eşin yazdığı olabilir (H18.7). */
+export const setBudget = (householdId: string, amount: Kurus, requestId: string) =>
+  call<{ ok: true; budget: Kurus | null }>('set_budget', {
+    p_household_id: householdId,
+    p_amount: amount,
+    p_request_id: requestId,
+  });
+
+export const removeBudget = (householdId: string, requestId: string) =>
+  call<{ ok: true; budget: Kurus | null }>('remove_budget', {
+    p_household_id: householdId,
+    p_request_id: requestId,
+  });
+
+export const withBudget = (list: ExpenseMonth, budget: Kurus | null): ExpenseMonth => ({
+  ...list,
+  budget,
+  remaining: budget === null ? null : budget - list.total,
+});
+
 /**
  * Kaydedilen ya da silinen gideri aya işler; ay yeniden okunana kadar bu görünür. Yeni gelen gider
  * kendi gününün en üstüne girer.
@@ -187,13 +208,8 @@ export function patchMonth(
     }
   }
   const total = expenses.reduce((sum, { amount }) => sum + amount, 0);
-  return {
-    ...list,
-    expenses,
-    total,
-    remaining: list.budget === null ? null : list.budget - total,
-    has_expenses: list.has_expenses || !!expense,
-  };
+  const has_expenses = list.has_expenses || !!expense;
+  return withBudget({ ...list, expenses, total, has_expenses }, list.budget);
 }
 
 /** Ardışık giderleri gün gün toplar; sıra sunucununkidir. */

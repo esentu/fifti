@@ -25,7 +25,6 @@ Ekran tek soruya cevap verir: bu ay evde ne harcadık? Kim ne kadar ödedi sorus
 - **Çubuk:** 8px yüksek, `radius.pill`; zemin `divider`, dolu kısım `primary`. Kullanılan payı gösterir, dolunca dolu kalır. Süstür; aynı bilgi altında yazar.
 - **Bitince ve aşılınca hiçbir renk değişmez.** Kırmızı, sarı, uyarı işareti, mesaj kutusu, kişi adı ve öğüt yoktur. Gider ekleme açık kalır.
 - **Ev arkadaşı evinde** kartın en altında, her ayda `expenses.notSplit` (`caption`, `textMuted`). Öbür evlerde yoktur (H20.2).
-- #67'de kartta yalnızca toplam vardır; bütçe düğmesi #69 ile gelir.
 
 ### Liste kartı
 Giderler güne göre toplanır, en yeni gün üsttedir. Gün adı (`captionStrong`, `textMuted`, başlık rolü): "26 Aralık Cumartesi". Aynı günde son eklenen üsttedir. Günün toplamı yazmaz.

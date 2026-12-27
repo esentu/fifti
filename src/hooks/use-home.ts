@@ -1,6 +1,5 @@
 import { useFocusEffect } from 'expo-router';
 import { createContext, use, useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
 
 import type { TranslationKey } from '@/i18n';
 import {
@@ -11,6 +10,8 @@ import {
   type Household,
 } from '@/lib/household';
 import { useHousehold } from '@/session/use-household';
+
+import { useAppReturn } from './use-app-return';
 
 /** Aynı anda tek mesaj görünür; `place` hangi bölümde durduğunu söyler. */
 export type HomeMessage = {
@@ -259,17 +260,7 @@ export function useHomeState() {
     };
   });
 
-  useEffect(() => {
-    // iOS'ta paylaşım menüsü uygulamayı yalnızca "inactive" yapar; o zaman yenilenmez.
-    let wasInBackground = false;
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'background') wasInBackground = true;
-      if (state !== 'active' || !wasInBackground) return;
-      wasInBackground = false;
-      refreshQuietly.current();
-    });
-    return () => subscription.remove();
-  }, []);
+  useAppReturn(refreshQuietly);
 
   return {
     household,

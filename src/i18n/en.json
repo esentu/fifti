@@ -124,6 +124,11 @@
       "label": "Note",
       "hint": "Optional, up to 50 characters. Everyone in the home can see it, including anyone who joins later.",
       "tooLong": "A note can be up to 50 characters."
+    },
+    "budget": {
+      "label": "How much for a month?",
+      "required": "Enter the budget.",
+      "tooSmall": "The budget needs to be at least %{min}. If you don't want one, you can remove it."
     }
   },
   "signIn": {
@@ -361,7 +366,8 @@
     },
     "emptyMonth": {
       "title": "No expenses in this month"
-    }
+    },
+    "notSplit": "Expenses aren't split between people; only the home total is shown."
   },
   "expense": {
     "add": "Add expense",
@@ -407,5 +413,22 @@
     "confirmBody": "%{category}, %{amount}. It will be removed from the list and the total. This can't be undone.",
     "deleting": "Deleting the expense",
     "done": "Expense deleted."
+  },
+  "budget": {
+    "set": "Set a monthly budget",
+    "change": "Change budget",
+    "amount": "Budget",
+    "left": "Left",
+    "usedUp": "The whole budget has been used.",
+    "over": "This month is %{amount} over the budget.",
+    "title": "Monthly budget",
+    "subtitle": "Your home's shared budget. It stays the same every month until you change it.",
+    "save": "Save",
+    "saving": "Saving the budget",
+    "remove": "Remove budget",
+    "removeHint": "Your expenses and total stay.",
+    "removing": "Removing the budget",
+    "saved": "Budget saved.",
+    "removed": "Budget removed."
   }
 }

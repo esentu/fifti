@@ -124,6 +124,11 @@
       "label": "Not",
       "hint": "İstersen ekle, en fazla 50 karakter. Evdeki herkes görür, sonradan katılan da.",
       "tooLong": "Not en fazla 50 karakter olabilir."
+    },
+    "budget": {
+      "label": "Bir ay için ne kadar?",
+      "required": "Bütçeyi yaz.",
+      "tooSmall": "Bütçe en az %{min} olmalı. İstemiyorsan bütçeyi kaldırabilirsin."
     }
   },
   "signIn": {
@@ -361,7 +366,8 @@
     },
     "emptyMonth": {
       "title": "Bu ayda gider yok"
-    }
+    },
+    "notSplit": "Giderler kişiler arasında bölüşülmez; yalnızca evin toplamı görünür."
   },
   "expense": {
     "add": "Gider ekle",
@@ -407,5 +413,22 @@
     "confirmBody": "%{category}, %{amount}. Listeden ve toplamdan çıkar. Bu işlem geri alınamaz.",
     "deleting": "Gider siliniyor",
     "done": "Gider silindi."
+  },
+  "budget": {
+    "set": "Aylık bütçe belirle",
+    "change": "Bütçeyi değiştir",
+    "amount": "Bütçe",
+    "left": "Kalan",
+    "usedUp": "Bütçenin tamamı kullanıldı.",
+    "over": "Bu ay bütçenin %{amount} üzerinde.",
+    "title": "Aylık bütçe",
+    "subtitle": "Evin ortak bütçesi. Değiştirene kadar her ay aynı kalır.",
+    "save": "Kaydet",
+    "saving": "Bütçe kaydediliyor",
+    "remove": "Bütçeyi kaldır",
+    "removeHint": "Giderler ve toplam kalır.",
+    "removing": "Bütçe kaldırılıyor",
+    "saved": "Bütçe kaydedildi.",
+    "removed": "Bütçe kaldırıldı."
   }
 }
