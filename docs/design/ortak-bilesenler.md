@@ -64,7 +64,7 @@ Kısa seçenekler için yan yana tek seçim.
 - Kapsayıcı `radiogroup`, kutular `radio`, `accessibilityState={{ checked }}`.
 
 ## Ay satırı
-"Giderler"de ve gider formunun "Başka gün" bölümünde aylar arasında gezdirir.
+"Giderler"de, "Ayın özeti"nde ve gider formunun "Başka gün" bölümünde aylar arasında gezdirir.
 - Solda "‹", ortada ay adı (`heading`, ortalı): "Aralık 2026" / "December 2026", sağda "›". Düğmeler 44x44, `link` renginde.
 - Gidilecek ay yoksa düğme yerinde kalır, `textMuted` olur ve kapanır.
 - Ay adı düğmelerin arasında iki satıra inebilir, kelime bölünmez.

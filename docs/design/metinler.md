@@ -317,6 +317,19 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `budget.saved` | Bütçe kaydedildi. | Budget saved. |  |
 | `budget.removed` | Bütçe kaldırıldı. | Budget removed. |  |
 
+## Ayın özeti
+
+Toplam, kategori ve boş ay metinleri "Giderler" ve "Gider formu" bölümlerindeki anahtarlardır.
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `summary.title` | Ayın özeti | Month summary | "Giderler"deki giriş ve ekran başlığı (H21) |
+| `summary.chores` | Evde tamamlanan işler | Chores done at home | H23.1; kartın adı |
+| `summary.choresCount.one` | %{count} iş | %{count} chore | H23.6; sayı 1 |
+| `summary.choresCount.other` | %{count} iş | %{count} chores | H23.6; sayı 2 ve üstü |
+| `summary.noChores` | Bu ayda tamamlanan iş yok | No chores completed in this month | H23.5; sayı 0, geçmiş ayda da |
+| `summary.notUpdated` | Özet güncellenemedi. Ekranda son alınan bilgiler var. | Couldn't update the summary. You're seeing the last information we received. | H24.4; E8 ve E9'da, bilgi ekrandayken |
+
 ## Ev ekranı
 
 | Anahtar | TR | EN | Not |

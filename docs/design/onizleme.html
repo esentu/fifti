@@ -135,6 +135,10 @@ body.big .head, body.big .bar { flex-wrap: wrap; }
 .arrow.off { color: var(--textMuted); }
 .meter { height: 8px; border-radius: 999px; background: var(--divider); overflow: hidden; margin: 12px 0; }
 .meter i { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+.cat { margin-top: 16px; }
+.cat .meter { margin: 4px 0 0; }
+.cat .meter i { min-width: 8px; }
+.card.entry { min-height: 52px; justify-content: space-between; }
 .kv { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
 .exp { display: flex; align-items: center; gap: 12px; padding: 8px 0; min-height: 44px; }
 .exp + .exp { border-top: 1px solid var(--divider); }
@@ -387,6 +391,12 @@ const TEXTS = {
   "error.lastMember": ["Evde artık yalnızca sen varsın. Çıkmak istersen evi silebilirsin.", "You're the only one left in this home. To leave, you can delete it."],
   "tab.expenses": ["Giderler", "Expenses"],
   "error.expenseDeleted": ["Bu gider silinmiş.", "This expense has been deleted."],
+  "summary.title": ["Ayın özeti", "Month summary"],
+  "summary.chores": ["Evde tamamlanan işler", "Chores done at home"],
+  "summary.choresCount.one": ["%{count} iş", "%{count} chore"],
+  "summary.choresCount.other": ["%{count} iş", "%{count} chores"],
+  "summary.noChores": ["Bu ayda tamamlanan iş yok", "No chores completed in this month"],
+  "summary.notUpdated": ["Özet güncellenemedi. Ekranda son alınan bilgiler var.", "Couldn't update the summary. You're seeing the last information we received."],
   "expenses.previousMonth": ["Önceki ay", "Previous month"],
   "expenses.nextMonth": ["Sonraki ay", "Next month"],
   "expenses.backToThisMonth": ["Bu aya dön", "Back to this month"],
@@ -632,7 +642,19 @@ const dayName = (name) => `<h5 class="t-strong muted day">${name}</h5>`;
 const decList = () => { const x = spend(); return `<div class="card">${dayName(x.d26)}${spent('groceries', 124550, 'me')}${spent('diningOut', 48000, 'other', x.cake)}${dayName(x.d25)}${spent('bills', 87625, 'shared', x.gas)}${dayName(x.d20)}${spent('household', 219825, 'other', x.long)}</div>`; };
 const expenses = ({ month, first, last = true, back, sum, list, top, topKind, topVars, action, noAdd, empty, loading } = {}) => `<div class="stack"><div class="head">${title('tab.expenses')}${noAdd ? '' : link('expense.add')}</div>
   <div>${months(month ?? spend().now, { first, last })}${back ? `<div class="center">${link('expenses.backToThisMonth')}</div>` : ''}</div>${top ? boxWith(top, topVars, topKind, action) : ''}
-  ${loading ? `<div style="display:flex;justify-content:center;padding:32px">${spin}</div>` : ''}${sum || list || empty ? `<div class="stack16">${sum ?? ''}${empty ?? ''}${list ?? ''}</div>` : ''}</div>${tabs('expenses')}`;
+  ${loading ? `<div style="display:flex;justify-content:center;padding:32px">${spin}</div>` : ''}${!loading ? `<div class="stack16">${sum ?? ''}${entry()}${empty ?? ''}${list ?? ''}</div>` : ''}</div>${tabs('expenses')}`;
+const entry = () => `<div class="card tap entry"><span class="t-label">${t('summary.title')}</span><span class="t-heading muted">›</span></div>`;
+// Sıra: büyük tutardan küçüğe, eşitse CATEGORIES sırası. Toplam, satırların toplamıdır.
+const moneyCard = (rows, { flat, state, error } = {}) => { const total = rows.reduce((sum, [, v]) => sum + v, 0);
+  const sorted = [...rows].sort((a, b) => b[1] - a[1] || CATEGORIES.indexOf(a[0]) - CATEGORIES.indexOf(b[0]));
+  const note = flat ? `<p class="t-cap muted" style="margin-top:16px">${t('expenses.notSplit')}</p>` : '';
+  return `<div class="card"><p class="t-cap muted">${t('expenses.total')}</p>${state ? part(state, error) : rows.length ? `<p class="${total >= 1e9 ? 't-heading' : 't-title'}">${money(total)}</p>
+  ${sorted.map(([k, v]) => `<div class="cat"><div class="kv"><span class="t-body">${t(`expense.category.${k}`)}</span><span class="t-label">${money(v)}</span></div><div class="meter"><i style="width:${v / total * 100}%"></i></div></div>`).join('')}${note}` : `<p class="t-body">${t('expenses.emptyMonth.title')}</p>${note}`}</div>`; };
+const part = (state, error = 'error.unexpected') => state === 'loading' ? `<div style="display:flex;justify-content:center;padding:16px">${spin}</div>` : `<div style="margin-top:8px">${box(error, 'bad', 'common.retry')}</div>`;
+const choresCard = (count, { state, error } = {}) => `<div class="card"><p class="t-cap muted">${t('summary.chores')}</p>${state ? part(state, error) : count ? `<p class="t-title">${t(`summary.choresCount.${count === 1 ? 'one' : 'other'}`, { count })}</p>` : `<p class="t-body">${t('summary.noChores')}</p>`}</div>`;
+const DECEMBER = [['groceries', 124550], ['bills', 87625], ['diningOut', 48000], ['household', 219825]];
+const NOVEMBER = [['rent', 2500000], ['children', 175000]];
+const monthSummary = ({ past, top, cards = [] } = {}) => `${back()}<div class="stack">${title('summary.title')}<div>${months(past ? spend().past : spend().now, { last: !past })}${past ? `<div class="center">${link('expenses.backToThisMonth')}</div>` : ''}</div>${top ? box(top, 'bad', 'common.retry') : ''}${cards.length ? `<div class="stack16">${cards.join('')}</div>` : ''}</div>`;
 const words = (html) => html.replace('class="chips"', 'class="chips words"');
 const amountField = (label, { value = '', error, understood, vars } = {}) => `<div class="stack8"><p class="t-label">${t(label)}</p><div class="input money${error ? ' bad' : value ? '' : ' focus'}">${value ? `<span>${value}</span>` : error ? '<span></span>' : '<span class="caret"></span>'}<span class="muted" style="font-weight:400">TL</span></div>
   ${error ? `<p class="t-cap err">${t(error, vars)}</p>` : `<p class="t-cap muted">${understood ? t('field.amount.understood', { amount: money(understood) }) : t('field.amount.hint')}</p>`}</div>`;
@@ -734,6 +756,19 @@ const screens = () => {
       ['Bağlantı yok, ay ekranda', expenses({ top: 'error.offline', action: 'common.retry', sum: summary(total, { budget: 2000000 }), list: decList() })],
       ['Yükleniyor', expenses({ noAdd: true, loading: true })],
       ['Bağlantı yok, ay alınmadı', expenses({ noAdd: true, top: 'error.offline', action: 'common.retry' })],
+    ]],
+    ['ayin-ozeti', 'Ayın özeti', [
+      ['Dolu', monthSummary({ cards: [moneyCard(DECEMBER), choresCard(42)] })],
+      ['Geçmiş ay, tek iş', monthSummary({ past: true, cards: [moneyCard(NOVEMBER), choresCard(1)] })],
+      ['Boş ay', monthSummary({ cards: [moneyCard([]), choresCard(0)] })],
+      ['Yükleniyor', monthSummary({ cards: [moneyCard([], { state: 'loading' }), choresCard(0, { state: 'loading' })] })],
+      ['Yalnızca işler okunamadı (E9)', monthSummary({ cards: [moneyCard(DECEMBER), choresCard(0, { state: 'error' })] })],
+      ['Yalnızca giderler okunamadı (E9)', monthSummary({ cards: [moneyCard([], { state: 'error' }), choresCard(42)] })],
+      ['Bağlantı yok, ay alınmadı (E8)', monthSummary({ top: 'error.offline' })],
+      ['Bağlantı yok, bilgi ekranda', monthSummary({ top: 'summary.notUpdated', cards: [moneyCard(DECEMBER), choresCard(42)] })],
+      ['Ev arkadaşı evi', monthSummary({ cards: [moneyCard(DECEMBER, { flat: true }), choresCard(42)] })],
+      ['Dokuz kategori, büyük tutar', monthSummary({ cards: [moneyCard(CATEGORIES.map((k, i) => [k, [150000000, 1600000000, 90000000, 45000000, 220000000, 45000000, 30000000, 19999950, 50][i]])), choresCard(1250)] })],
+      ['İş sayısı olmadan (AS-13, C)', monthSummary({ cards: [moneyCard(DECEMBER)] })],
     ]],
     ['gider-formu', 'Gider formu', [
       ['Yeni gider', expenseForm()],

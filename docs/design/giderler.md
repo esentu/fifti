@@ -9,7 +9,8 @@ Ekran tek soruya cevap verir: bu ay evde ne harcadık? Kim ne kadar ödedi sorus
 2. **Ay satırı** (`ortak-bilesenler.md`): solda "‹", ortada ay adı (`heading`, ortalı), sağda "›". Düğmeler 44x44, `link` renginde. Gidilecek ay yoksa düğme yerinde kalır, `textMuted` olur ve kapanır. Geçmiş ayda altında ortalı metin düğmesi `expenses.backToThisMonth`.
 3. Mesaj kutusu yeri
 4. **Özet kartı**
-5. **Liste kartı** ya da boş durum kartı
+5. **Giriş satırı:** `summary.title`, "Ayın özeti"ni bakılan ayla açar. Görünümü ve ne zaman göründüğü `ayin-ozeti.md` içinde (#97)
+6. **Liste kartı** ya da boş durum kartı
 
 ### Özet kartı
 
@@ -56,13 +57,13 @@ Giderler güne göre toplanır, en yeni gün üsttedir. Gün adı (`captionStron
 - Listede yıl yazmaz, ay adında zaten vardır. Formda ve mesajlarda gün bu yıldan değilse yıl da yazar: "26 Aralık 2025 Cuma" / "Friday, December 26, 2025".
 
 ## Durumlar
-- **Uygulama açılınca** içinde bulunulan ay görünür. Sekme değişip dönülünce kişinin baktığı ay kalır.
+- **Uygulama açılınca** içinde bulunulan ay görünür. Sekme değişip dönülünce kişinin baktığı ay kalır. "Ayın özeti"nden dönülünce orada en son bakılan ay açıktır.
 - **Yükleniyor:** Başlık ve ay satırı görünür, altında dönen gösterge. Toplam 0,00 TL ya da boş durum bir an bile görünmez. Daha önce açılmış aya dönünce eldeki liste hemen görünür, arkada yenilenir.
 - **`expense.add`:** Bugünün tarihi sunucudan ilk kez gelene kadar görünmez.
 - **Bağlantı yok, ay hiç alınmadı:** Mesaj kutusunda E8 ya da E9, düğmesi `common.retry`. Özet ve boş durum görünmez; ay satırı çalışır.
 - **Bağlantı yok, ay ekranda:** Liste ve toplam kalır, üstte mesaj kutusu ve `common.retry`.
 - **Yenileme:** Aşağı çekme. Diğer telefondaki değişiklik kendiliğinden gelir (H19.1).
-- **Hiç gider yok:** Özet kartının altında boş durum kartı: `expenses.empty.title`, `expenses.empty.body`, ana düğme `expenses.empty.add`. Başlık satırındaki `expense.add` görünmez.
+- **Hiç gider yok:** Giriş satırının altında boş durum kartı: `expenses.empty.title`, `expenses.empty.body`, ana düğme `expenses.empty.add`. Başlık satırındaki `expense.add` görünmez.
 - **Bu ayda yok, başka ayda var:** Kart, düğmesiz: `expenses.emptyMonth.title`. Açıklaması yoktur.
 - **Ay değişti (H16.8):** İçinde bulunulan aya bakan ekran yeni aya geçer; geçmiş aya bakan yerinde kalır.
 - **Gider bu sırada silinmiş (E16):** Hata kutusu üstte, liste yenilenmiş.
