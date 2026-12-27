@@ -1,10 +1,10 @@
-import { useImperativeHandle, useRef, type ComponentRef, type Ref } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import type { Ref } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, size, spacing, useColors } from '@/theme';
 
 import { AppText } from './app-text';
-import { useRevealField } from './screen';
+import { useGroupFocus } from './use-group-focus';
 
 type ChoiceListProps<Value extends string> = {
   label: string;
@@ -30,21 +30,11 @@ export function ChoiceList<Value extends string>({
   ref,
 }: ChoiceListProps<Value>) {
   const colors = useColors();
-  const reveal = useRevealField();
-  const container = useRef<ComponentRef<typeof View>>(null);
-  const firstRow = useRef<ComponentRef<typeof View>>(null);
-
-  // Hatada liste görünür yere kayar, ekran okuyucu odağı ilk satıra gelir.
-  useImperativeHandle(ref, () => ({
-    focus: () => {
-      reveal(container.current);
-      if (firstRow.current) AccessibilityInfo.sendAccessibilityEvent(firstRow.current, 'focus');
-    },
-  }));
+  const { group, first } = useGroupFocus(ref);
 
   return (
     <View
-      ref={container}
+      ref={group}
       collapsable={false}
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
@@ -57,7 +47,7 @@ export function ChoiceList<Value extends string>({
         return (
           <Pressable
             key={option.value}
-            ref={index === 0 ? firstRow : undefined}
+            ref={index === 0 ? first : undefined}
             accessibilityRole="radio"
             accessibilityLabel={option.label}
             accessibilityHint={option.hint}

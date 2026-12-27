@@ -4,7 +4,7 @@ import { dropSessionOf, getSupabase } from './supabase';
 
 export type RequestFailure = 'offline' | 'unexpected';
 
-export type FunctionArgs = Record<string, string | number | boolean | null>;
+export type FunctionArgs = Record<string, string | number | boolean | object | null>;
 
 export type Failed<E extends string> = { ok: false; error: E };
 

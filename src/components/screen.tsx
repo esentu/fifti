@@ -29,7 +29,8 @@ import { LARGE_TEXT, size, spacing, useColors } from '@/theme';
 type Field = ComponentRef<typeof View> | null;
 
 type Reveal = {
-  reveal: (field: Field) => void;
+  /** `showsEnd`: alan sığmıyorsa üstü yerine sonu görünür. */
+  reveal: (field: Field, options?: { showsEnd?: boolean }) => void;
   follow: (field: Field) => void;
   unfollow: (field: Field) => void;
 };
@@ -74,15 +75,21 @@ export function Screen({ children, centered, refreshControl, footer }: ScreenPro
   useScrollToTop(scroll);
   const followed = useRef<Field>(null);
 
-  const reveal = useCallback((field: Field) => {
+  const reveal = useCallback<Reveal['reveal']>((field, { showsEnd = false } = {}) => {
     const keyboardTop = Keyboard.metrics()?.screenY ?? Infinity;
     scroll.current?.measureInWindow((_x, top, _width, height) => {
       const bottom = Math.min(top + height, keyboardTop);
       field?.measureInWindow((_fieldX, y, _fieldWidth, fieldHeight) => {
         const below = y + fieldHeight + spacing.md - bottom;
         const above = top + spacing.md - y;
-        // Alan sığmıyorsa üstü görünür.
-        const shift = above > 0 ? -above : Math.max(0, Math.min(below, -above));
+        const tooTall = below + above > 0;
+        const shift =
+          tooTall && showsEnd
+            ? below
+            : // Alan sığmıyorsa üstü görünür.
+              above > 0
+              ? -above
+              : Math.max(0, Math.min(below, -above));
         if (shift !== 0) scroll.current?.scrollTo({ y: Math.max(0, scrollY.current + shift) });
       });
     });

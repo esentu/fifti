@@ -3,6 +3,7 @@ import type { TranslationKey } from '@/i18n';
 const MEMBER_NAME_MAX = 20;
 const HOME_NAME_MAX = 30;
 const TASK_TITLE_MAX = 50;
+const NOTE_MAX = 50;
 const CODE_LENGTH = 6;
 const PASSWORD_MIN = 8;
 
@@ -34,6 +35,16 @@ export const validateHomeName = (name: string): TranslationKey | undefined =>
 
 export const validateTaskTitle = (title: string): TranslationKey | undefined =>
   validateName('taskTitle', TASK_TITLE_MAX, title);
+
+/** Sunucuya gönderilecek not; görünen karakteri olmayan not yoktur (sunucuda `clean_note`). */
+export function normalizeNote(note: string): string | null {
+  const normalized = normalizeName(note);
+  return normalized.replace(INVISIBLE, '') ? normalized : null;
+}
+
+export function validateNote(note: string): TranslationKey | undefined {
+  if (countCharacters(normalizeNote(note) ?? '') > NOTE_MAX) return 'field.note.tooLong';
+}
 
 /**
  * Kenar boşluğu atılmış, büyük harfli kod. Yalnızca a-z çevrilir; sonuç telefonun diline bağlı

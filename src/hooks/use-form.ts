@@ -14,6 +14,11 @@ const FIELD_ORDER: FieldName[] = [
   'code',
   'taskTitle',
   'assignee',
+  'amount',
+  'category',
+  'payer',
+  'expenseDate',
+  'note',
 ];
 
 const firstError = (errors: FieldErrors) => FIELD_ORDER.find((name) => errors[name]);
@@ -21,9 +26,12 @@ const firstError = (errors: FieldErrors) => FIELD_ORDER.find((name) => errors[na
 /**
  * Formların ortak davranışı: alan hataları, tek istek, istek hatası.
  * `Failure`, mesaj kutusunda gösterilecek hataların adlarıdır. `staysOpen`: başarıdan sonra ekran
- * kapanmaz, form yeniden kullanılır.
+ * kapanmaz, form yeniden kullanılır. `errorValues`: hata metinlerindeki `%{...}` yerlerine gelenler.
  */
-export function useForm<Failure extends string>({ staysOpen = false } = {}) {
+export function useForm<Failure extends string>({
+  staysOpen = false,
+  errorValues,
+}: { staysOpen?: boolean; errorValues?: Record<string, string> } = {}) {
   const { t } = useTranslation();
   const inputs = useRef<Partial<Record<FieldName, { focus(): void } | null>>>({});
   // Durum bir sonraki çizimde değişir; hızlı ikinci dokunuşu bu engeller.
@@ -34,18 +42,17 @@ export function useForm<Failure extends string>({ staysOpen = false } = {}) {
   const [failure, setFailure] = useState<Failure | 'unexpected' | null>(null);
 
   useEffect(() => {
-    // Odak çizimden sonra verilir; istek sürerken kapanan alan odak alamaz.
-    if (!fieldToFocus.current) return;
-    inputs.current[fieldToFocus.current]?.focus();
+    // Çizimden sonra: istek sürerken kapanan alan odak alamaz, duyuru da ekrandaki metni okur.
+    const name = fieldToFocus.current;
+    if (!name) return;
     fieldToFocus.current = undefined;
+    if (fieldErrors[name]) announce(t(fieldErrors[name], errorValues));
+    inputs.current[name]?.focus();
   });
 
   const showFieldErrors = (errors: FieldErrors) => {
     setFieldErrors(errors);
-    const first = firstError(errors);
-    if (!first) return;
-    fieldToFocus.current = first;
-    announce(t(errors[first]!));
+    fieldToFocus.current = firstError(errors);
   };
 
   const submit = async (
@@ -77,7 +84,7 @@ export function useForm<Failure extends string>({ staysOpen = false } = {}) {
       ref: (input: { focus(): void } | null) => {
         inputs.current[name] = input;
       },
-      error: error && t(error),
+      error: error && t(error, errorValues),
       announceError: firstError(fieldErrors) === name,
       disabled: busy,
     };

@@ -8,6 +8,11 @@ export type FieldName =
   | 'homeType'
   | 'code'
   | 'taskTitle'
-  | 'assignee';
+  | 'assignee'
+  | 'amount'
+  | 'category'
+  | 'payer'
+  | 'expenseDate'
+  | 'note';
 
 export type FieldErrors = Partial<Record<FieldName, TranslationKey>>;
