@@ -568,6 +568,23 @@ describe('ekleme', () => {
     gone(fill(tr.expense.added, { date: TODAY_LONG }));
   });
 
+  test('istek sürerken geri kaydırılan formun geç yanıtı yalnızca listeye işlenir', async () => {
+    const { app } = await openAdd();
+    await typeAmount('100');
+    await choose(tr.expense.category.groceries);
+    const release = hold();
+    await press(tr.expenseForm.add);
+    // Geri hareketi "Vazgeç"in işlevini çağırmaz; ekran yalnızca kapanır.
+    await act(async () => router.back());
+    await seeTitle(tr.tab.expenses);
+    await release();
+    await wait(50);
+    expect(app.getPathname()).toBe('/expenses');
+    expect(rows()).toHaveLength(1);
+    expect(server.expenses).toHaveLength(1);
+    gone(fill(tr.expense.added, { date: TODAY_LONG }));
+  });
+
   test('bilgi mesajı sekme değişince kalkar', async () => {
     await openAdd();
     await typeAmount('100');
@@ -684,6 +701,37 @@ describe('düzenleme', () => {
     await wait(50);
     expect(radio(tr.expense.payer.former)).toBeChecked();
     expect(screen.queryByRole('radio', { name: 'Can' })).toBeNull();
+  });
+
+  test('ödeyen değişikliğinin yanıtı kaybolunca ayrılan kişi yeniden seçilemez', async () => {
+    const { can } = await openExpenses();
+    server.addExpense(server.households[0].id, { payer: can });
+    server.leave(can);
+    await pressTab(tr.tab.today);
+    await pressTab(tr.tab.expenses);
+    await wait(50);
+    await fireEvent.press(screen.getByHintText(tr.expense.edit));
+    await seeTitle(tr.expenseForm.editTitle);
+    await wait(50);
+
+    // Kaydetmeden önce geri dönülebilir.
+    await choose(tr.expense.payer.me);
+    await choose(tr.expense.payer.former);
+    expect(radio(tr.expense.payer.former)).toBeChecked();
+
+    server.lostReplies.add('update_expense');
+    await choose(tr.expense.payer.shared);
+    await press(tr.expenseForm.save);
+    await see(tr.error.offline);
+    expect(screen.queryByRole('radio', { name: tr.expense.payer.former })).toBeNull();
+    expect(radio(tr.expense.payer.shared)).toBeChecked();
+
+    server.lostReplies.clear();
+    await choose(tr.expense.payer.me);
+    await press(tr.expenseForm.save);
+    await see(tr.expense.paidBy.me);
+    expect(server.expenses).toHaveLength(1);
+    gone(tr.expense.paidBy.former);
   });
 
   test('H17.3: ödeyen olarak yeni seçilen eş ayrıldıysa E14, gider değişmez', async () => {
