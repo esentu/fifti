@@ -14,7 +14,7 @@ Odak tutardadır. Bütçe varsa tutar yazılı gelir.
 ## Durumlar
 - **Alan hatası:** `field.budget.required`; yazım ve sınır hataları `field.amount.*`. 0 yazılırsa `field.budget.tooSmall`: kaldırma düğmesini söyler.
 - **Yükleniyor:** Basılan düğme; etiketi `budget.saving` ya da `budget.removing`. Öbür düğme ve alan kapanır.
-- **Başarılı:** Ekran kapanır; "Giderler"de `budget.saved` ya da `budget.removed`.
+- **Başarılı:** Ekran kapanır; "Giderler"de `budget.saved` ya da `budget.removed`. Yinelenen istekte mesaj sunucudaki bütçeye göre seçilir (H18.7).
 - **Kaldırma onay sormaz:** Gider silinmez, bütçe yeniden yazılabilir.
 - **E8, E9:** Alt çubukta; yazılan kalır.
 - **Diğer kişi bu sırada değiştirdiyse:** Açık alan değişmez; kaydedilirse son kaydedilen geçerli olur.

@@ -7,7 +7,7 @@ import { AccessibilityInfo, Alert } from 'react-native';
 import en from '@/i18n/en.json';
 import tr from '@/i18n/tr.json';
 import { getSupabase } from '@/lib/supabase';
-import { forgetSection, placeSection } from '@/testing/fake-scroll';
+import { forgetSection, placeSection, revealedSection } from '@/testing/fake-scroll';
 import { fakeFetch, server, storeSession } from '@/testing/fake-supabase';
 
 jest.mock('expo-localization', () => ({ useLocales: jest.fn(), useCalendars: () => [] }));
@@ -880,6 +880,9 @@ describe('silme', () => {
     await see(tr.error.offline);
     // Bölümün sonu (700), 16 boşlukla 600'e çıkar.
     expect(scrolledTo()).toBe(300 + 116);
+    const section = within(revealedSection());
+    expect(section.getByText(tr.error.offline)).toBeTruthy();
+    expect(section.getByRole('button', { name: tr.expenseDelete.action })).toBeTruthy();
   });
 
   test('silinirken kaydedilemez', async () => {

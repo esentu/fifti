@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { useLocales } from 'expo-localization';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -8,7 +8,7 @@ import en from '@/i18n/en.json';
 import tr from '@/i18n/tr.json';
 import { getSupabase } from '@/lib/supabase';
 import { live } from '@/testing/fake-socket';
-import { forgetSection, placeSection } from '@/testing/fake-scroll';
+import { forgetSection, placeSection, revealedSection } from '@/testing/fake-scroll';
 import { fakeFetch, server, storeSession } from '@/testing/fake-supabase';
 
 jest.mock('expo-localization', () => ({
@@ -679,6 +679,9 @@ test('#84: silme hatası ve düğmesi alt çubuğun arkasında kalmaz', async ()
   await see(tr.error.offline);
   // Bölümün sonu (700), 16 boşlukla 600'e çıkar.
   expect(scrolledTo()).toBe(300 + 116);
+  const section = within(revealedSection());
+  expect(section.getByText(tr.error.offline)).toBeTruthy();
+  expect(section.getByRole('button', { name: tr.taskDelete.action })).toBeTruthy();
 });
 
 test.each<[string, () => Promise<void>, string]>([
@@ -698,6 +701,43 @@ test.each<[string, () => Promise<void>, string]>([
   await see(message);
   expect(scrolledTo()).toBe(300 - 16);
 });
+
+test.each<[string, () => Promise<void>, string, string[]]>([
+  [
+    'kayıt',
+    async () => {
+      await typeTitle('Ütü');
+      await press(tr.taskForm.save);
+    },
+    fill(tr.task.saved, { date: tr.date.today }),
+    ['Ütü'],
+  ],
+  [
+    'silme',
+    async () => {
+      await press(tr.taskDelete.action);
+      await answerAlert(tr.taskDelete.action);
+    },
+    tr.taskDelete.done,
+    [],
+  ],
+])(
+  '#90: vazgeçilen formun geç gelen %s yanıtı listeye işlenir, ekran yerinde kalır',
+  async (_name, send, message, titles) => {
+    const { app } = await openEdit({ title: 'Eski iş' });
+    const release = hold();
+    await send();
+    await press(tr.common.cancel);
+    await seeTitle(tr.tab.tasks);
+    const scrolledTo = await placeSection({ scrolledBy: 1_000, top: -700, height: 60 });
+    await release();
+    await wait(50);
+    expect(app.getPathname()).toBe('/tasks');
+    expect(rows().map((label) => label.split(',')[0])).toEqual(titles);
+    expect(scrolledTo()).toBeUndefined();
+    gone(message);
+  },
+);
 
 describe('son tamamlama', () => {
   const undoLabel = fill(tr.task.undoLabel, { task: 'Çamaşır' });
