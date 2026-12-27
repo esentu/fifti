@@ -5,6 +5,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentRef,
@@ -24,12 +25,28 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { size, spacing, useColors } from '@/theme';
 
-type RevealField = (field: ComponentRef<typeof View> | null) => void;
+type Field = ComponentRef<typeof View> | null;
 
-const RevealFieldContext = createContext<RevealField>(() => {});
+type Reveal = {
+  reveal: (field: Field) => void;
+  follow: (field: Field) => void;
+  unfollow: (field: Field) => void;
+};
 
-/** Verilen alanı yardım ya da hata metniyle birlikte ekranın görünen kısmına kaydırır. */
-export const useRevealField = () => use(RevealFieldContext);
+const RevealContext = createContext<Reveal>({
+  reveal: () => {},
+  follow: () => {},
+  unfollow: () => {},
+});
+
+/** Verilen bölümü bir kez ekranın görünen kısmına kaydırır. */
+export const useRevealField = () => use(RevealContext).reveal;
+
+/**
+ * Odaktaki alanı yardım ya da hata metniyle birlikte görünür tutar: klavye sonradan açılınca yeniden
+ * kaydırır. Odak gidince `unfollow` çağrılır; yoksa klavye başka ekranda açılınca da kayardı.
+ */
+export const useFollowField = () => use(RevealContext);
 
 type ScreenProps = {
   children: ReactNode;
@@ -49,13 +66,13 @@ export function Screen({ children, centered, refreshControl, footer }: ScreenPro
   const scrollY = useRef(0);
   // Seçili sekmeye yeniden dokununca; sekme dışındaki ekranlarda etkisizdir.
   useScrollToTop(scroll);
-  const focusedField = useRef<ComponentRef<typeof View> | null>(null);
+  const followed = useRef<Field>(null);
 
-  const scrollToField = useCallback(() => {
+  const reveal = useCallback((field: Field) => {
     const keyboardTop = Keyboard.metrics()?.screenY ?? Infinity;
     scroll.current?.measureInWindow((_x, top, _width, height) => {
       const bottom = Math.min(top + height, keyboardTop);
-      focusedField.current?.measureInWindow((_fieldX, y, _fieldWidth, fieldHeight) => {
+      field?.measureInWindow((_fieldX, y, _fieldWidth, fieldHeight) => {
         const below = y + fieldHeight + spacing.md - bottom;
         const above = top + spacing.md - y;
         // Alan sığmıyorsa üstü görünür.
@@ -65,18 +82,25 @@ export function Screen({ children, centered, refreshControl, footer }: ScreenPro
     });
   }, []);
 
-  const reveal = useCallback<RevealField>(
-    (field) => {
-      focusedField.current = field;
-      scrollToField();
-    },
-    [scrollToField],
+  const revealing = useMemo<Reveal>(
+    () => ({
+      reveal,
+      follow(field) {
+        followed.current = field;
+        reveal(field);
+      },
+      unfollow(field) {
+        // Odak başka alana geçtiyse yeni alan izlenmeye devam eder.
+        if (followed.current === field) followed.current = null;
+      },
+    }),
+    [reveal],
   );
 
   useEffect(() => {
-    const subscription = Keyboard.addListener('keyboardDidShow', scrollToField);
+    const subscription = Keyboard.addListener('keyboardDidShow', () => reveal(followed.current));
     return () => subscription.remove();
-  }, [scrollToField]);
+  }, [reveal]);
 
   return (
     <KeyboardAvoidingView
@@ -102,9 +126,9 @@ export function Screen({ children, centered, refreshControl, footer }: ScreenPro
             paddingRight: insets.right + spacing.lg,
           },
         ]}>
-        <RevealFieldContext value={reveal}>
+        <RevealContext value={revealing}>
           <View style={styles.column}>{children}</View>
-        </RevealFieldContext>
+        </RevealContext>
       </ScrollView>
       {footer && <Footer>{footer}</Footer>}
     </KeyboardAvoidingView>
