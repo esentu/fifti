@@ -824,6 +824,45 @@ describe('giderler', () => {
     await see('Şubat 2027');
   });
 
+  test('#87: sekme açıkken ev doğrudan değişince yeni evin giderleri yüklenir', async () => {
+    const home = await openExpenses();
+    // Aynı hesapla başka telefondan evden ayrılıp yenisine geçilir.
+    server.leave(ADA);
+    const next = server.addHousehold([ADA], { name: 'Yeni ev' });
+    server.addExpense(next.id, { amount: 2500 });
+    live.announce([ADA], 'household_changed');
+    await wait(FIVE_SECONDS);
+    expect(screen.getAllByText(tl('25,00')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Can ödedi')).toBeNull();
+    expect(screen.queryByLabelText(tr.common.loading)).toBeNull();
+
+    // Sonraki haberler de yeni evi okutur.
+    server.addExpense(next.id, { amount: 1000 });
+    server.addExpense(home.id, { amount: 9900 });
+    live.announce([ADA], 'expenses_changed');
+    await wait(FIVE_SECONDS);
+    expect(screen.getByText(tl('35,00'))).toBeTruthy();
+  });
+
+  test('#87: önce başlamış okumanın geç yanıtı yeni bütçeyi eskitmez', async () => {
+    const home = await openExpenses();
+    const budget = (amount: string) =>
+      screen.queryByLabelText(`${tr.budget.amount}, ${tl(amount)}`);
+    server.setBudget(home.id, 20000);
+    const release = holdReply('get_expenses');
+    live.announce([ADA], 'expenses_changed');
+    await wait(1_000);
+    // Yalnızca ilk okumanın yanıtı bekler.
+    globalThis.fetch = fakeFetch as typeof fetch;
+    server.setBudget(home.id, 30000);
+    live.announce([ADA], 'expenses_changed');
+    await waitFor(() => expect(budget('300,00')).toBeTruthy());
+    await release();
+    await wait(50);
+    expect(budget('300,00')).toBeTruthy();
+    expect(budget('200,00')).toBeNull();
+  });
+
   test('açık gider formunda yazılanlar canlı haberle değişmez; dokunulmayan alan eşinki kalır', async () => {
     await openExpenses();
     await fireEvent.press(screen.getByHintText(tr.expense.edit));

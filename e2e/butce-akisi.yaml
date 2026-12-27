@@ -1,4 +1,4 @@
-# Bütçe belirle, eşin değişikliklerini dokunmadan gör, değiştir, kaldır. Eş parcalar/es.js ile
+# Bütçe belirle, eşin değişikliklerini dokunmadan gör, kaldır. Eş parcalar/es.js ile
 # yerel API'yi kullanır; değişikliği 5 saniye içinde kendiliğinden görünmelidir (H19.1).
 # Tutarla "TL" arasındaki bölünmez boşluk "." ile aranır.
 appId: host.exp.Exponent
@@ -106,7 +106,7 @@ name: Bütçe akışı
 - assertNotVisible: '.*Yeniad.*'
 - takeScreenshot: 10-es-ayrildi
 
-# Değiştir ve kaldır
+# Formdan kaldır
 - tapOn: 'Bütçeyi değiştir'
 - assertVisible: 'Giderler ve toplam kalır\.'
 - takeScreenshot: 11-degistir

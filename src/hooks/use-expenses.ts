@@ -1,5 +1,13 @@
 import { useFocusEffect } from 'expo-router';
-import { createContext, use, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import type { RequestFailure } from '@/lib/call-function';
 import {
@@ -144,10 +152,11 @@ export function useExpensesState(
   };
 
   // Formun isteği sürerken ekran yeniden çizilir; hep son çizimdeki işlevler çağrılır.
+  // `useLayoutEffect`: ev değişince sekmenin etkisi `useEffect`ten önce çalışır ve eski evi okurdu.
   const readLatest = useRef(read);
   const refreshQuietly = useRef(async () => {});
   const clearNotice = useRef(() => {});
-  useEffect(() => {
+  useLayoutEffect(() => {
     currentHome.current = homeId;
     readLatest.current = read;
     refreshQuietly.current = () => read('quiet', viewed);
