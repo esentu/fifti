@@ -5,7 +5,7 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 - Dil: sade, sıcak, "sen". Hata metni kişiyi suçlamaz, ne yapılacağını söyler.
 - `%{ad}` yerine değer gelir. Türkçede değere ek getirilmez (`%{home}'i` gibi), çünkü ek ada göre değişir.
 - `\n` satır sonudur.
-- E1-E11 numaraları `docs/specs/hesap-ve-ev.md`, E12-E14 `gorevler-ve-bugun.md`, E15 `evden-ayrilma.md` içindedir.
+- E1-E11 numaraları `docs/specs/hesap-ve-ev.md`, E12-E14 `gorevler-ve-bugun.md`, E15 `evden-ayrilma.md`, E16 `giderler.md` içindedir.
 
 ## Açılış ve ortak
 
@@ -107,6 +107,7 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | --- | --- | --- | --- |
 | `tab.today` | Bugün | Today | Ekran başlığı da aynı anahtarı kullanır |
 | `tab.tasks` | Görevler | Tasks | Aynı |
+| `tab.expenses` | Giderler | Expenses | Aynı |
 | `tab.home` | Ev | Home |  |
 
 ## Bugün
@@ -217,6 +218,105 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `taskDelete.deleting` | Görev siliniyor | Deleting the task | Yalnızca ekran okuyucu |
 | `taskDelete.done` | Görev silindi. | Task deleted. |  |
 
+## Giderler
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `expenses.previousMonth` | Önceki ay | Previous month | Yalnızca ekran okuyucu |
+| `expenses.nextMonth` | Sonraki ay | Next month | Yalnızca ekran okuyucu |
+| `expenses.backToThisMonth` | Bu aya dön | Back to this month | Geçmiş ayda |
+| `expenses.total` | Evin toplamı | Home total | H16.5 |
+| `expenses.notSplit` | Giderler kişiler arasında bölüşülmez; yalnızca evin toplamı görünür. | Expenses aren't split between people; only the home total is shown. | H20.2; yalnızca ev arkadaşı evinde (#69) |
+| `expenses.empty.title` | Henüz gider yok | No expenses yet | H16.7 |
+| `expenses.empty.body` | Ev için harcadıklarınızı yazın, ayın toplamını birlikte görün. Fifti yalnızca kaydeder, para taşımaz. | Write down what you spend on your home and see the month's total together. Fifti only keeps a record; it never moves money. | H16.7 |
+| `expenses.empty.add` | İlk gideri ekle | Add your first expense |  |
+| `expenses.emptyMonth.title` | Bu ayda gider yok | No expenses in this month | H16.7; içinde bulunulan ayda da geçmiş ayda da |
+| `expense.add` | Gider ekle | Add expense | Başlık satırındaki düğme |
+| `expense.edit` | Gideri düzenle | Edit expense | Satırın ekran okuyucu ipucu |
+| `expense.paidBy.me` | Sen ödedin | Paid by you |  |
+| `expense.paidBy.other` | %{name} ödedi | Paid by %{name} |  |
+| `expense.paidBy.shared` | Ortak hesaptan ödendi | Paid from the joint account |  |
+| `expense.paidBy.former` | Evden ayrılan kişi ödedi | Paid by someone who left the home | H19.4 |
+| `expense.added` | Eklendi: %{date}. | Added: %{date}. | H15.9 |
+| `expense.saved` | Kaydedildi. | Saved. |  |
+| `expense.savedMoved` | Kaydedildi. Bu gider artık şu ayda: %{month}. | Saved. This expense is now in %{month}. | H17.2; "Kasım 2026" / "November 2026" |
+
+## Gider formu
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `expenseForm.addTitle` | Yeni gider | New expense |  |
+| `expenseForm.editTitle` | Gideri düzenle | Edit expense |  |
+| `expenseForm.add` | Gideri ekle | Add expense |  |
+| `expenseForm.adding` | Gider ekleniyor | Adding the expense | Yalnızca ekran okuyucu |
+| `expenseForm.save` | Kaydet | Save |  |
+| `expenseForm.saving` | Kaydediliyor | Saving | Yalnızca ekran okuyucu |
+| `field.amount.label` | Tutar | Amount |  |
+| `field.amount.hint` | Örnek: 1250,50 | Example: 1250.50 | Virgül ve nokta iki dilde de anlaşılır (H15.4) |
+| `field.amount.understood` | Kaydedilecek tutar: %{amount} | Will be saved as: %{amount} | H15.4; yazım anlaşılınca yardımın yerinde |
+| `field.amount.required` | Tutarı yaz. | Enter the amount. | H15.3 |
+| `field.amount.invalid` | Bu tutarı anlayamadık. Örnek: 1250,50 | We couldn't read this amount. Example: 1250.50 | H15.4 |
+| `field.amount.tooSmall` | Tutar en az %{min} olmalı. | The amount needs to be at least %{min}. | H15.3; 0,01 TL |
+| `field.amount.tooLarge` | Tutar en çok %{max} olabilir. | The amount can be up to %{max}. | H15.3: 1.000.000,00 TL; bütçede 10.000.000,00 TL |
+| `field.category.label` | Ne için? | What was it for? |  |
+| `field.category.required` | Bir kategori seç. | Choose a category. | H15.2 |
+| `expense.category.groceries` | Market | Groceries |  |
+| `expense.category.rent` | Kira ve aidat | Rent and fees |  |
+| `expense.category.bills` | Faturalar | Bills |  |
+| `expense.category.diningOut` | Yeme içme | Eating out |  |
+| `expense.category.household` | Ev ihtiyaçları | Household items |  |
+| `expense.category.transport` | Ulaşım | Transport |  |
+| `expense.category.children` | Çocuk | Children |  |
+| `expense.category.fun` | Eğlence | Fun |  |
+| `expense.category.other` | Diğer | Other |  |
+| `field.payer.label` | Kim ödedi? | Who paid? | G.9: geçmiş zaman |
+| `expense.payer.me` | Ben | Me | Formda |
+| `expense.payer.shared` | Ortak hesap | Joint account | Formda |
+| `expense.payer.sharedHint` | Evin ortak parasından ödendiyse. | If it came from money you share. |  |
+| `expense.payer.former` | Evden ayrılan kişi | Someone who left the home | Yalnızca eski giderde (H19.4) |
+| `field.expenseDate.label` | Ne zaman? | When? |  |
+| `date.todayOption` | Bugün | Today | Tarih kutusu |
+| `date.yesterdayOption` | Dün | Yesterday | Aynı |
+| `date.otherOption` | Başka gün | Another day | Aynı |
+| `field.expenseDate.hint` | Bugüne kadarki günleri seçebilirsin. | You can choose any day up to today. | "Başka gün" açıkken |
+| `field.expenseDate.outOfRange` | %{date} ile bugün arasında bir gün seç. | Choose a day between %{date} and today. | H15.7; en eski gün, yılıyla |
+| `field.note.label` | Not | Note |  |
+| `field.note.hint` | İstersen ekle, en fazla 50 karakter. Evdeki herkes görür, sonradan katılan da. | Optional, up to 50 characters. Everyone in the home can see it, including anyone who joins later. | H15.6, H19.8; hata varken de görünür |
+| `field.note.tooLong` | Not en fazla 50 karakter olabilir. | A note can be up to 50 characters. | H15.6 |
+
+## Gider silme
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `expenseDelete.action` | Gideri sil | Delete expense |  |
+| `expenseDelete.confirmTitle` | Gider silinsin mi? | Delete this expense? |  |
+| `expenseDelete.confirmBody` | %{category}, %{amount}. Listeden ve toplamdan çıkar. Bu işlem geri alınamaz. | %{category}, %{amount}. It will be removed from the list and the total. This can't be undone. | H17.5 |
+| `expenseDelete.deleting` | Gider siliniyor | Deleting the expense | Yalnızca ekran okuyucu |
+| `expenseDelete.done` | Gider silindi. | Expense deleted. |  |
+
+## Bütçe
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `budget.set` | Aylık bütçe belirle | Set a monthly budget | Bütçe yokken |
+| `budget.change` | Bütçeyi değiştir | Change budget |  |
+| `budget.amount` | Bütçe | Budget | Satır adı, yanında tutar |
+| `budget.left` | Kalan | Left | Aynı (H18.3) |
+| `budget.usedUp` | Bütçenin tamamı kullanıldı. | The whole budget has been used. | H18.6 |
+| `budget.over` | Bu ay bütçenin %{amount} üzerinde. | This month is %{amount} over the budget. | H18.6 |
+| `budget.title` | Aylık bütçe | Monthly budget |  |
+| `budget.subtitle` | Evin ortak bütçesi. Değiştirene kadar her ay aynı kalır. | Your home's shared budget. It stays the same every month until you change it. | H18.4 |
+| `field.budget.label` | Bir ay için ne kadar? | How much for a month? |  |
+| `field.budget.required` | Bütçeyi yaz. | Enter the budget. |  |
+| `field.budget.tooSmall` | Bütçe en az %{min} olmalı. İstemiyorsan bütçeyi kaldırabilirsin. | The budget needs to be at least %{min}. If you don't want one, you can remove it. | H18.2; bütçe yokken `field.amount.tooSmall` |
+| `budget.save` | Kaydet | Save |  |
+| `budget.saving` | Bütçe kaydediliyor | Saving the budget | Yalnızca ekran okuyucu |
+| `budget.remove` | Bütçeyi kaldır | Remove budget | H18.2 |
+| `budget.removeHint` | Giderler ve toplam kalır. | Your expenses and total stay. |  |
+| `budget.removing` | Bütçe kaldırılıyor | Removing the budget | Yalnızca ekran okuyucu |
+| `budget.saved` | Bütçe kaydedildi. | Budget saved. |  |
+| `budget.removed` | Bütçe kaldırıldı. | Budget removed. |  |
+
 ## Ev ekranı
 
 | Anahtar | TR | EN | Not |
@@ -247,7 +347,7 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | --- | --- | --- | --- |
 | `homeDelete.action` | Evi sil | Delete home |  |
 | `homeDelete.confirmTitle` | Ev silinsin mi? | Delete this home? |  |
-| `homeDelete.confirmBody` | %{home}, davet kodu ve bütün görevler silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin. | %{home}, its invite code and all its tasks will be deleted. This can't be undone. You keep your account and can set up or join another home. | H13.4 |
+| `homeDelete.confirmBody` | %{home}, davet kodu, bütün görevler, giderler ve bütçe silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin. | %{home}, its invite code, all its tasks, expenses and budget will be deleted. This can't be undone. You keep your account and can set up or join another home. | H13.4, H19.7 (#67) |
 | `homeDelete.cancel` | Vazgeç | Cancel |  |
 | `homeDelete.confirm` | Evi sil | Delete home |  |
 | `homeDelete.deleting` | Ev siliniyor | Deleting your home | Yalnızca ekran okuyucu |
@@ -260,13 +360,13 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `home.invite.full` | Eviniz tamam, ikiniz de buradasınız. Yeni koda gerek yok. | Your home is complete, you're both here. No new code needed. | H13.2 |
 | `home.manage` | Evi yönet | Manage home |  |
 | `homeLeave.action` | Evden ayrıl | Leave home |  |
-| `homeLeave.hint` | Diğer kişi ve görevler evde kalır. | The other person and the tasks stay. |  |
+| `homeLeave.hint` | Diğer kişi, görevler ve giderler evde kalır. | The other person, the tasks and the expenses stay. | H19.7 (#67) |
 | `homeLeave.closed` | Şu an evde tek kişisin. Çıkmak istersen evi silebilirsin. | You're the only one here right now. To leave, you can delete the home. | H13.2 |
 | `homeLeave.confirmTitle` | Evden ayrılmak istiyor musun? | Leave this home? |  |
-| `homeLeave.confirmBody` | %{name} ve görevler evde kalır. Sen bu evi artık göremezsin; dönmek istersen yeni bir davet kodu gerekir. Hesabın açık kalır. | %{name} and the tasks stay. You won't be able to see this home anymore; to come back, you'll need a new invite code. You keep your account. | H14.1 |
+| `homeLeave.confirmBody` | %{name}, görevler ve giderler evde kalır. Sen bu evi artık göremezsin; dönmek istersen yeni bir davet kodu gerekir. Hesabın açık kalır. | %{name}, the tasks and the expenses stay. You won't be able to see this home anymore; to come back, you'll need a new invite code. You keep your account. | H14.1, H19.7 (#67) |
 | `homeLeave.leaving` | Evden ayrılıyorsun | Leaving the home | Yalnızca ekran okuyucu |
 | `homeLeave.done` | Evden ayrıldın. | You left the home. | Ev seçimi ekranında bilgi |
-| `homeDelete.hint` | Ev ve bütün görevler kalıcı olarak silinir. | The home and all its tasks are deleted for good. |  |
+| `homeDelete.hint` | Ev, bütün görevler ve giderler kalıcı olarak silinir. | The home, all its tasks and all its expenses are deleted for good. | H19.7 (#67) |
 | `homeDelete.closed` | Evde iki kişi varken ev silinemez. İstersen evden ayrılabilirsin. | A home with two people can't be deleted. You can leave it instead. | H13.2 |
 
 ## Fifti ayarları
@@ -306,3 +406,4 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `error.undoExpired` | Bu iş tamamlanalı 24 saatten uzun oldu, artık geri alınamaz. | This was completed more than 24 hours ago, so it can't be undone. | E13 |
 | `error.memberLeft` | Diğer kişi evden ayrılmış. Seçimini kontrol et. | The other person has left the home. Check your choice. | E14 |
 | `error.lastMember` | Evde artık yalnızca sen varsın. Çıkmak istersen evi silebilirsin. | You're the only one left in this home. To leave, you can delete it. | E15 |
+| `error.expenseDeleted` | Bu gider silinmiş. | This expense has been deleted. | E16 |

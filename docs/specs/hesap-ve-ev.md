@@ -168,8 +168,8 @@ Kurucular 2026-12-26'da onayladı; gerekçeler `docs/decisions.md` içinde. Eski
 | E-posta doğrulaması. Açılınca Supabase kayıtlı e-posta için hata döndürmez, E1 bu hâliyle gösterilemez; H1.1, H1.4, H2.2, E1 ve E2 yeniden ele alınır | Yayından önce, e-posta servisiyle | V-1, V-5 |
 | Evden ayrılma ve kalan verinin ne olacağı. O zamana kadar iki üyeli evden çıkılamaz; yanlış eve katılan kişi için de çözüm yoktur | Sprint 2, `evden-ayrilma.md` | AS-5 |
 | Uygulama içinden hesap silme; son üye hesabını silince ev de silinir | Yayından önce, ayrı hikâyeyle; Sprint 2'den ertelendi (`evden-ayrilma.md`) | AS-7 |
-| Ev silmenin geri alınamamasına yeniden bakma | Görevler için bakıldı: geri alınamaz kalır (H13.4); giderler gelince yeniden | S-3 |
+| Ev silmenin geri alınamamasına yeniden bakma | Görevler için bakıldı: geri alınamaz kalır (H13.4). Giderler için bakıldı: yine geri alınamaz (`giderler.md`, H19.7) | S-3 |
 | Gerçek zamanlı eşitleme | Sprint 2, `gorevler-ve-bugun.md` (H12.5) | AS-6 |
 | Uygulama içinde dil seçimi | Sprint 2 (#37) | AS-8 |
-| Ev adı ve ev tipini değiştirme | Giderlerle; ev tipi para modunu etkiler | AS-9 |
+| Ev adı ve ev tipini değiştirme | Bölüşmeyle; ev tipi para modunu etkiler | AS-9 |
 | Apple ve Google ile giriş; zorunlu ada yeniden bakılır | Sonraki bir sprint | |
