@@ -1,4 +1,5 @@
 # Yeni hesap açar ve "Deneme Evi"ni kurar; "Bugün"de biter. Öbür akışlar runFlow ile kullanır.
+# EV_TIPI verilmezse "Çift" evi kurulur.
 appId: host.exp.Exponent
 ---
 - launchApp:
@@ -35,7 +36,7 @@ appId: host.exp.Exponent
 - tapOn: 'Evin adı'
 - inputText: 'Deneme Evi'
 - pressKey: Enter
-- tapOn: 'Çift'
+- tapOn: "${typeof EV_TIPI === 'undefined' ? 'Çift' : EV_TIPI}"
 - tapOn: 'Evi kur'
 - extendedWaitUntil:
     visible:

@@ -1,0 +1,109 @@
+# Ev arkadaşı evinde giderler: eş gider ekler, ayrılır, döner; sonra ev silinir. Kayıt evde kalır,
+# yalnızca ad değişir (H19.4, H19.8, H20). Eş parcalar/es.js ile yerel API'yi kullanır.
+appId: host.exp.Exponent
+name: Ev arkadaşı akışı
+---
+- runFlow:
+    file: parcalar/hesap-ve-ev.yaml
+    env: { EV_TIPI: 'Ev arkadaşı' }
+
+# Bölüşme olmadığı tek cümleyle yazar
+- tapOn: 'Giderler'
+- assertVisible: 'Henüz gider yok'
+- assertVisible: 'Giderler kişiler arasında bölüşülmez; yalnızca evin toplamı görünür\.'
+- takeScreenshot: 01-ev-arkadasi
+
+# Eş notlu gider ve bütçe yazar
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: katil }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gider, KURUS: '2000', NOT: 'Su' }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: butce, KURUS: '50000' }
+- extendedWaitUntil:
+    visible: 'Market, 20,00.TL, .*, Ortak ödedi, Su'
+    timeout: 5000
+- extendedWaitUntil:
+    visible: 'Kalan, 480,00.TL'
+    timeout: 5000
+
+# Eş ayrılır: gider, toplam ve bütçe kalır, ad kalkar
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: ayril }
+- extendedWaitUntil:
+    visible: 'Market, 20,00.TL, .*, Evden ayrılan kişi ödedi, Su'
+    timeout: 5000
+- assertVisible: 'Kalan, 480,00.TL'
+- takeScreenshot: 02-ayrildi
+
+# Ayrılan kişi yeni giderde seçilemez
+- tapOn: 'Gider ekle'
+- assertVisible: 'Yeni gider'
+- scroll
+- assertVisible: 'Kim ödedi\?'
+- assertVisible: 'Ortak hesap.*'
+- assertNotVisible: 'Ortak|Evden ayrılan kişi'
+- scrollUntilVisible:
+    element: 'Vazgeç'
+    direction: UP
+- tapOn: 'Vazgeç'
+
+# Yeni kodla döner: eski giderinde adı yeniden yazar
+- tapOn: 'Ev'
+- scrollUntilVisible:
+    element: 'Kodu yenile'
+- tapOn: 'Kodu yenile'
+- extendedWaitUntil:
+    visible: 'Yeni kodun hazır\.'
+    timeout: 20000
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: don }
+- tapOn: 'Giderler'
+- extendedWaitUntil:
+    visible: 'Market, 20,00.TL, .*, Ortak ödedi, Su'
+    timeout: 5000
+- assertVisible: 'Kalan, 480,00.TL'
+- takeScreenshot: 03-dondu
+
+# Ev silinince giderler ve bütçe de gider
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: ayril }
+- extendedWaitUntil:
+    visible: 'Market, 20,00.TL, .*, Evden ayrılan kişi ödedi, Su'
+    timeout: 5000
+- tapOn: 'Ev'
+- scrollUntilVisible:
+    element: 'Evi sil'
+- tapOn: 'Evi sil'
+- assertVisible: 'Deneme Evi, davet kodu, bütün görevler, giderler ve bütçe silinir\..*'
+- takeScreenshot: 04-silme-onayi
+- tapOn:
+    text: 'Evi sil'
+    rightOf: 'Vazgeç'
+- extendedWaitUntil:
+    visible: 'Ev silindi\.'
+    timeout: 20000
+- tapOn: 'Ev kur.*'
+- tapOn: 'Evin adı'
+- inputText: 'Yeni Ev'
+- pressKey: Enter
+- tapOn: 'Çift'
+- tapOn: 'Evi kur'
+- extendedWaitUntil:
+    visible:
+      text: 'Bugün'
+      selected: true
+    timeout: 20000
+- tapOn: 'Giderler'
+- extendedWaitUntil:
+    visible: 'Henüz gider yok'
+    timeout: 20000
+- assertVisible: 'Aylık bütçe belirle'
+- assertNotVisible: 'Giderler kişiler arasında bölüşülmez.*'
+- takeScreenshot: 05-yeni-ev
