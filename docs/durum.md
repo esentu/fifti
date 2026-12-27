@@ -7,9 +7,8 @@ Son güncelleme: 2026-12-27. CTO, sohbeti kapatmadan önce bu dosyayı güncelle
 - **Sprint 3'ün (ortak giderler) özellikleri `main`'de:** gider ekranları, aylık bütçe, canlı görünme. qa'nın uçtan uca denemesi geçti (#70). Kurallar (`docs/specs/giderler.md`) ve sunucu (`docs/api/gider-fonksiyonlari.md`) da `main`'de.
 
 ## Sıradaki işler
-1. **#90** Görev formunda geç yanıtın listeyi kaydırması ve küçük belge eksikleri.
-2. **#9** Bulut tarafı kontrolleri.
-3. **Sprint 4** kurucularla seçilecek. `docs/plan.md` sırasında katkı / bütçe ekranı var.
+1. **#92** Katılma korumasını buluttaki PostgREST 17.2 ile de denemek.
+2. **Sprint 4** kurucularla seçilecek. `docs/plan.md` sırasında katkı / bütçe ekranı var. Onay gelmeden başlanmaz.
 
 ## Kuruculardan beklenen
 - Sprint 2 deneme listesi: #33'teki 10 adımlık yorum. Sonuç gelince #33 kapanır.
@@ -17,7 +16,7 @@ Son güncelleme: 2026-12-27. CTO, sohbeti kapatmadan önce bu dosyayı güncelle
 - Sprint 4'ün kapsamı.
 
 ## Yayından önce
-- #40 Android, bağlantısız kullanım, ekran okuyucu. #45 hesap silme (önce #80). #9'da yalnızca bulut tarafı denetimleri kaldı.
+- #40 Android, bağlantısız kullanım, ekran okuyucu. #45 hesap silme (önce #80).
 - "Şifremi unuttum" için e-posta servisi: maliyeti kuruculara sorulacak. `docs/launch-checklist.md`.
 
 ## Çalışırken bilinmesi gerekenler
