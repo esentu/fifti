@@ -22,7 +22,7 @@ Hepsi en az 44px yüksek ve geniş; `label` yazı stili, `accessibilityRole="but
 
 | Tür | Görünüm | Kullanım |
 | --- | --- | --- |
-| Ana | Zemin `primary`, yazı `onPrimary`, `radius.pill`, tam genişlik, `minHeight` 52. Basılıyken `primaryPressed` | Ekrandaki asıl iş; ekran başına en çok bir |
+| Ana | Zemin `primary`, yazı `onPrimary`, köşe sabit 26px (`size.control / 2`; büyük yazıda satırlar köşeden taşmasın diye artmaz), tam genişlik, `minHeight` 52. Basılıyken `primaryPressed` | Ekrandaki asıl iş; ekran başına en çok bir |
 | İkincil | Zemin `surface`, kenarlık `outline`, yazı `text`, ölçüler aynı | İkinci seçenek |
 | Metin | Zeminsiz, yazı `link` | Geri, çıkış, ekranlar arası geçiş |
 | Silme | Zeminsiz, yazı `danger` | `homeDelete.action`, `homeLeave.action`, `taskDelete.action`, `expenseDelete.action` |
