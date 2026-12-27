@@ -284,12 +284,12 @@ esit "tx=rollback denemeyi geri almaz" 2 "$(deneme)"
 # İstemci sonucu süzerek yanlış kodu hataya düşürebilseydi hem sonucu öğrenir
 # hem de denemeyi geri aldırırdı. Yanlış ve doğru kod aynı yanıtı almalı.
 sql 'truncate private.join_attempts'
-sizinti() { # açıklama, sorgu, Accept
+sizinti() { # açıklama, sorgu, Accept, [beklenen durum], [Prefer]
   local yanlis dogru
-  yanlis="$(cagir "$C" "join_household?$2" '{"p_code":"ZZZZZZ"}' -H "Accept: $3") $(cat "$yanit")"
-  dogru="$(cagir "$C" "join_household?$2" "{\"p_code\":\"$KOD_A\"}" -H "Accept: $3") $(cat "$yanit")"
+  yanlis="$(cagir "$C" "join_household?$2" '{"p_code":"ZZZZZZ"}' -H "Accept: $3" -H "Prefer: ${5:-}") $(cat "$yanit")"
+  dogru="$(cagir "$C" "join_household?$2" "{\"p_code\":\"$KOD_A\"}" -H "Accept: $3" -H "Prefer: ${5:-}") $(cat "$yanit")"
   esit "$1: yanıt sonucu ele vermez" "$yanlis" "$dogru"
-  esit "$1: istek reddedilir" 400 "${dogru%% *}"
+  esit "$1: durum kodu" "${4:-400}" "${dogru%% *}"
 }
 TEK='application/vnd.pgrst.object+json'
 sizinti "satır süzgeci" 'pgrst_scalar-%3E%3Eok=eq.true' "$TEK"
@@ -297,11 +297,17 @@ sizinti "sütun dönüşümü" 'select=pgrst_scalar:pgrst_scalar-%3E%3Eerror::in
 sizinti "yıldızla birlikte dönüşüm" 'select=*,x:pgrst_scalar-%3E%3Eerror::int' application/json
 sizinti "sıralama" 'order=pgrst_scalar-%3E%3Eerror' application/json
 sizinti "taklit metin" "select=x:pgrst_scalar-%3E%3E%22FROM%20(SELECT%20pgrst_source.*%20FROM%20pgrst_source)%20_postgrest_t%22" application/json
+sizinti "etkilenen satır sınırı" '' "$TEK" 400 'handling=strict, max-affected=0'
+sizinti "sıfır satır" 'limit=0' application/json 200 # Fonksiyon hiç çalışmaz.
 esit "süzgeçli isteklerle eve girilmedi" 1 "$(sql "select count(*) from public.household_members where household_id = '$EV_A'")"
 # İstemci kitaplığının ekleyebileceği zararsız biçimler çalışmaya devam eder.
 esit "tek nesne isteği çalışır" 200 "$(cagir "$C" join_household '{"p_code":"ZZZZZZ"}' -H "Accept: $TEK")"
 esit "select=* çalışır" 200 "$(cagir "$C" 'join_household?select=*' '{"p_code":"ZZZZZZ"}')"
 esit "ikisi de sayılır" 2 "$(deneme)"
+cagir "$C" 'join_household?offset=1' '{"p_code":"ZZZZZZ"}' >/dev/null
+cagir "$C" join_household '{"p_code":"ZZZZZZ"}' -H 'Prefer: count=exact' >/dev/null
+esit "satır atlama ve satır sayısı isteği de sayılır" 4 "$(deneme)"
+esit "GET ile katılma denenemez" 405 "$(istek GET '/rest/v1/rpc/join_household?p_code=ZZZZZZ' "$C" '')"
 
 paralel() { # istek sayısı, jwt'ler; istekleri aynı anda gönderir, sonuçları sayar
   local adet=$1 i
