@@ -52,7 +52,7 @@ Evin bir üyesi olarak yaptığımız harcamayı hızlıca yazmak istiyorum ki a
 - **H15.7** Tarih en geç bugün, en eski 12 ay önceki ayın ilk günüdür. Örnek: 26 Aralık 2026'da en eski tarih 1 Aralık 2025'tir. İleri tarih seçilemez. Sunucu iki sınırı da denetler ve ayrı bir hata adıyla reddeder; hata tarih alanının altında görünür (ör. form açıkken yıl ya da ay değişti).
 - **H15.8** Ödeyen olarak diğer üye de seçilebilir. Tek üyeli evde kişinin kendisi ve "Ortak hesap" vardır.
 - **H15.9** Kaydedince giderin hangi güne yazıldığı söylenir ve o ay açılır; geçmiş aya yazılan gider kaybolmuş görünmez.
-- **H15.10** Düğmeye art arda basmak ya da yanıtı kaybolan isteği yinelemek ikinci gider oluşturmaz. Sunucu istek kimliğine öbür denetimlerden önce bakar: kaydedilmiş isteğin yinelemesi, arada ay değişse ya da ödeyen ayrılsa bile hatasız sonuçlanır. Gider bu arada silindiyse E16 döner, yeniden oluşmaz. Yanıt beklenirken form değiştirildiyse tek gider kalır ve son yazılanları taşır. Aynı bilgilerle ayrıca eklenen gider ise ikinci kayıttır; iki kez alışveriş yapılmış olabilir.
+- **H15.10** Düğmeye art arda basmak ya da yanıtı kaybolan isteği yinelemek ikinci gider oluşturmaz. Sunucu önce üyeliğe ve hedef eve, sonra istek kimliğine, en son tarih, ödeyen ve tutar gibi alanlara bakar; evden ayrılan kişi eski isteğini yineleyip gideri okuyamaz. Kaydedilmiş isteğin yinelemesi, arada ay değişse ya da ödeyen ayrılsa bile hatasız sonuçlanır. Gider bu arada silindiyse E16 döner, yeniden oluşmaz. Yanıt beklenirken form değiştirildiyse tek gider kalır ve son yazılanları taşır: ekleme aynı kimlikle yinelenir, yineleme yazma yapmaz, fark ardından düzenleme isteğiyle yazılır. Aynı bilgilerle ayrıca eklenen gider ise ikinci kayıttır; iki kez alışveriş yapılmış olabilir.
 
 ### H16. Ayın giderlerini görme
 Evin bir üyesi olarak ayın giderlerini ve toplamını görmek istiyorum ki durumu ikimiz de bilelim.
@@ -81,7 +81,7 @@ Evin bir üyesi olarak yanlış yazılan gideri düzeltmek istiyorum ki toplam d
 | Gideri ödeyen eş ayrıldı | Yalnızca tutar | Kaydedilir, ödeyen "Evden ayrılan kişi" |
 | Ödeyen olarak yeni seçilen eş ayrıldı | Ödeyen | E14, gider değişmez |
 
-- **H17.4** İki kişi aynı alanı değiştirirse son kaydedilen geçerli olur, iki telefon da onu gösterir. Yanıtı kaybolan düzenleme yinelenince yeni bir yazma olmaz, giderin güncel hâli döner.
+- **H17.4** İki kişi aynı alanı değiştirirse son kaydedilen geçerli olur, iki telefon da onu gösterir. Yanıtı kaybolan düzenleme yinelenince yeni bir yazma olmaz, giderin güncel hâli döner. İçerik değiştiyse uygulama yeni istek kimliği üretir; bütçede de böyledir (H18.7).
 - **H17.5** Silme onay ister ve geri alınamayacağını söyler. Silinen gider listeden ve toplamdan çıkar. Tutarı, kategorisi, tarihi, ödeyeni ve notu sunucudan da silinir; yalnızca kaydın ve isteğin kimliği kalır.
 - **H17.6** Bu sırada diğer kişinin sildiği gider kaydedilmek istenirse E16 görünür, gider yeniden oluşmaz ve liste yenilenir. Zaten silinmiş gideri silmek hata vermez.
 
