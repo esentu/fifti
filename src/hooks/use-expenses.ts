@@ -2,12 +2,22 @@ import { useFocusEffect } from 'expo-router';
 import { createContext, use, useCallback, useEffect, useRef, useState } from 'react';
 
 import type { RequestFailure } from '@/lib/call-function';
-import { getExpenses, patchMonth, type Expense, type ExpenseMonth } from '@/lib/expenses';
+import {
+  getExpenses,
+  patchMonth,
+  withBudget,
+  type Expense,
+  type ExpenseMonth,
+} from '@/lib/expenses';
+import { onLiveChange } from '@/lib/live-updates';
 import { addMonths, monthOf, type LocalDate } from '@/lib/local-date';
+import type { Kurus } from '@/lib/money';
 
+import { useAppReturn } from './use-app-return';
 import type { useHomeState } from './use-home';
+import { useNewDay } from './use-new-day';
 
-/** Gider formunun sonucu; "Giderler"den çıkılana ya da ay değişene kadar görünür. */
+/** Gider ya da bütçe formunun sonucu; "Giderler"den çıkılana ya da ay değişene kadar görünür. */
 export type ExpenseNotice =
   | { kind: 'added'; day: LocalDate }
   | { kind: 'saved' }
@@ -15,7 +25,9 @@ export type ExpenseNotice =
   | { kind: 'moved'; month: LocalDate }
   | { kind: 'deleted' }
   /** Diğer kişi bu sırada silmiş (E16) */
-  | { kind: 'expenseDeleted' };
+  | { kind: 'expenseDeleted' }
+  | { kind: 'budgetSaved' }
+  | { kind: 'budgetRemoved' };
 
 type Stored = {
   homeId: string;
@@ -71,6 +83,8 @@ export function useExpensesState(
   const currentHome = useRef(homeId);
   // Yeni okuma ya da kaydedilen değişiklik, daha önce başlamış okumanın geç yanıtını geçersiz kılar.
   const latestRead = useRef(0);
+  /** Giderleri okunmaya başlanan ev; sekme hiç açılmadıysa haber gelince de okunmaz. */
+  const readHome = useRef<string | null>(null);
 
   const update = (forHome: string, change: (current: Stored) => Partial<Stored>) => {
     if (forHome !== currentHome.current) return;
@@ -99,6 +113,7 @@ export function useExpensesState(
 
   const read = async (reason: 'pull' | 'quiet', of: LocalDate | null) => {
     if (!homeId) return;
+    readHome.current = homeId;
     const run = ++latestRead.current;
     if (reason === 'pull') {
       setPulling(true);
@@ -110,10 +125,15 @@ export function useExpensesState(
 
     if (result.ok && result.household_id === homeId) {
       const { ok: _ok, ...list } = result;
-      update(homeId, ({ months }) => ({
+      update(homeId, ({ months, viewed: shown, latest: before, notice }) => ({
         latest: list,
         months: { ...months, [list.month]: list },
         error: null,
+        // Yeni aya yazılan giderle açılan ay, içinde bulunulan ay olduğu öğrenilince onunla ilerler.
+        viewed: shown === list.current_month ? null : shown,
+        // Ekran kendiliğinden yeni aya geçti; önceki ayda yapılanın bilgisi kalkar.
+        notice:
+          shown === null && before && before.current_month !== list.current_month ? null : notice,
       }));
       return;
     }
@@ -135,6 +155,22 @@ export function useExpensesState(
       if (homeId) update(homeId, () => ({ notice: null }));
     };
   });
+
+  const refreshIfRead = useRef(() => {
+    if (readHome.current && readHome.current === currentHome.current) {
+      void refreshQuietly.current();
+    }
+  });
+  useAppReturn(refreshIfRead);
+  useNewDay(latest, refreshIfRead);
+  // Ev bilgisini aynı haberle use-tasks.ts yeniler.
+  useEffect(
+    () =>
+      onLiveChange((change) => {
+        if (change !== 'tasks') refreshIfRead.current();
+      }),
+    [],
+  );
 
   /** İçinde bulunulan ay null ile saklanır. */
   const asViewed = (target: LocalDate) => (target === currentMonth ? null : target);
@@ -173,6 +209,18 @@ export function useExpensesState(
     else void refreshQuietly.current();
   };
 
+  /** Kaydedilen ya da kaldırılan bütçeyi hemen gösterir, sonra ayı yeniden okur. */
+  const applyBudget = (forHome: string, budget: Kurus | null, notice?: ExpenseNotice) => {
+    update(forHome, ({ months, latest: known, notice: shown }) => {
+      const ofNow = known && months[known.current_month];
+      return {
+        months: ofNow ? { ...months, [ofNow.month]: withBudget(ofNow, budget) } : months,
+        notice: notice ?? shown,
+      };
+    });
+    void refreshQuietly.current();
+  };
+
   const list = (month && current?.months[month]) || null;
 
   return {
@@ -180,6 +228,11 @@ export function useExpensesState(
     month,
     /** Bakılan ayın giderleri; henüz gelmediyse null. */
     list,
+    /**
+     * Bütçe yalnızca içinde bulunulan aydadır (H18.5). Sunucu geçmiş ayda da `budget: null` döner;
+     * ay değişince önceki ayın telefondaki kopyasında ise eski bütçe durur.
+     */
+    showsBudget: !!month && month === currentMonth,
     today,
     currentMonth,
     firstMonth,
@@ -195,6 +248,7 @@ export function useExpensesState(
     clearNotice,
     showMonth,
     apply,
+    applyBudget,
     /** Üyeler ya da giderler ekrandakinden farklı çıktı. */
     refreshAll: () => {
       home.refreshQuietly.current();

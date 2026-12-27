@@ -1,4 +1,4 @@
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, StyleSheet, View } from 'react-native';
 
@@ -15,6 +15,7 @@ import { TextField } from '@/components/text-field';
 import { TopBar } from '@/components/top-bar';
 import { useExpenses, type ExpenseNotice } from '@/hooks/use-expenses';
 import { useForm } from '@/hooks/use-form';
+import { useFormExit } from '@/hooks/use-form-exit';
 import { useHome } from '@/hooks/use-home';
 import { useTranslation } from '@/i18n';
 import type { RequestFailure } from '@/lib/call-function';
@@ -79,7 +80,6 @@ const LIMITS = { min: EXPENSE_MIN, max: EXPENSE_MAX };
 
 function ExpenseForm({ homeId, openedOn, openedEarliest, expense }: ExpenseFormProps) {
   const { t, language } = useTranslation();
-  const router = useRouter();
   const { household } = useHome();
   const expenses = useExpenses();
   const today = expenses.today ?? openedOn;
@@ -107,28 +107,7 @@ function ExpenseForm({ homeId, openedOn, openedEarliest, expense }: ExpenseFormP
 
   const [save] = useState(() => createExpenseSaver(homeId, expense));
   const deleteRunning = useRef(false);
-  // Vazgeçilmiş formun geç gelen yanıtı ekranı bir kez daha kapatmaz.
-  const open = useRef(true);
-  useEffect(() => {
-    open.current = true;
-    return () => {
-      open.current = false;
-    };
-  }, []);
-
-  const close = () => {
-    if (!open.current) return;
-    open.current = false;
-    router.dismissTo('/expenses');
-  };
-
-  // Kişi bu arada başka bir eve geçti; eski evin gideri ekranda kalmaz.
-  const homeChanged = !!household && household.id !== homeId;
-  useEffect(() => {
-    if (!homeChanged || !open.current) return;
-    open.current = false;
-    router.dismissTo('/today');
-  }, [homeChanged, router]);
+  const { open, close } = useFormExit(homeId, '/expenses');
 
   const members = (household?.members ?? []).filter(({ member_id: id }) => id !== leftMember);
   const openedPayer = expense ? payerValue(expense.payer) : null;

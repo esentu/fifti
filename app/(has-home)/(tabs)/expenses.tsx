@@ -87,7 +87,13 @@ export default function ExpensesScreen() {
           action={{ label: t('common.retry'), onPress: refresh }}
         />
       )}
-      {list && <ExpenseSummary list={list} />}
+      {list && (
+        <ExpenseSummary
+          list={list}
+          onBudget={expenses.showsBudget ? () => router.navigate('/budget-form') : undefined}
+          roommates={home.household?.type === 'roommates'}
+        />
+      )}
       {list && list.expenses.length > 0 && (
         <ExpenseList
           expenses={list.expenses}
@@ -111,9 +117,16 @@ export default function ExpensesScreen() {
   );
 }
 
+const plainNotices = {
+  saved: 'expense.saved',
+  deleted: 'expenseDelete.done',
+  budgetSaved: 'budget.saved',
+  budgetRemoved: 'budget.removed',
+} as const;
+
 type NoticeProps = { notice: ExpenseNotice; today: LocalDate };
 
-/** Formun sonucu; liste aşağı kaydırılmışken de görünür (H15.9, H17.2). */
+/** Gider ya da bütçe formunun sonucu; liste aşağı kaydırılmışken de görünür (H15.9, H17.2). */
 function Notice({ notice, today }: NoticeProps) {
   const box = useRef<ComponentRef<typeof View>>(null);
   const reveal = useRevealField();
@@ -150,11 +163,6 @@ function NoticeBox({ notice, today }: NoticeProps) {
         />
       );
     default:
-      return (
-        <MessageBox
-          tone="info"
-          message={t(notice.kind === 'saved' ? 'expense.saved' : 'expenseDelete.done')}
-        />
-      );
+      return <MessageBox tone="info" message={t(plainNotices[notice.kind])} />;
   }
 }

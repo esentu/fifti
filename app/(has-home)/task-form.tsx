@@ -1,5 +1,5 @@
 import { uuid } from 'expo';
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Keyboard, StyleSheet, View } from 'react-native';
 
@@ -16,6 +16,7 @@ import { ScreenTitle } from '@/components/screen-title';
 import { TextField } from '@/components/text-field';
 import { TopBar } from '@/components/top-bar';
 import { useForm } from '@/hooks/use-form';
+import { useFormExit } from '@/hooks/use-form-exit';
 import { useHome } from '@/hooks/use-home';
 import { useTasks, type TaskPlace } from '@/hooks/use-tasks';
 import { useTranslation } from '@/i18n';
@@ -72,7 +73,6 @@ type TaskFormProps = {
 
 function TaskForm({ homeId, today, task, place }: TaskFormProps) {
   const { t } = useTranslation();
-  const router = useRouter();
   const { household } = useHome();
   const tasks = useTasks();
   const form = useForm<RequestFailure>();
@@ -92,28 +92,7 @@ function TaskForm({ homeId, today, task, place }: TaskFormProps) {
   const [requestId] = useState(() => uuid.v4());
   const triedBefore = useRef(false);
   const deleteRunning = useRef(false);
-  // Vazgeçilmiş formun geç gelen yanıtı ekranı bir kez daha kapatmaz.
-  const open = useRef(true);
-  useEffect(() => {
-    open.current = true;
-    return () => {
-      open.current = false;
-    };
-  }, []);
-
-  const close = () => {
-    if (!open.current) return;
-    open.current = false;
-    router.dismissTo(place === 'tasks' ? '/tasks' : '/today');
-  };
-
-  // Kişi bu arada başka bir eve geçti; eski evin görevi ekranda kalmaz.
-  const homeChanged = !!household && household.id !== homeId;
-  useEffect(() => {
-    if (!homeChanged || !open.current) return;
-    open.current = false;
-    router.dismissTo('/today');
-  }, [homeChanged, router]);
+  const { open, close } = useFormExit(homeId, place === 'tasks' ? '/tasks' : '/today');
 
   const members = (household?.members ?? []).filter(({ member_id: id }) => id !== leftMember);
   const alone = members.length === 1;

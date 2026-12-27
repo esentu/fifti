@@ -2,10 +2,13 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 
 import { getSupabase } from './supabase';
 
-// Sözleşme: docs/api/gorev-fonksiyonlari.md, "Canlı bağlantı"
+// Sözleşme: docs/api/gorev-fonksiyonlari.md, "Canlı bağlantı"; gider-fonksiyonlari.md, "Canlı haber"
 
-/** `all`: üyeler de değişmiş olabilir. Haber veri taşımaz; dinleyen, bilgiyi yeniden okur. */
-export type LiveChange = 'tasks' | 'all';
+/**
+ * `all`: üyeler de değişmiş olabilir; görevler ve giderler de okunur. Haber veri taşımaz; dinleyen,
+ * bilgiyi yeniden okur.
+ */
+export type LiveChange = 'tasks' | 'expenses' | 'all';
 
 /** Art arda gelen haberler tek yenileme olur. */
 const MERGE_MS = 200;
@@ -23,16 +26,17 @@ export function onLiveChange(listener: (change: LiveChange) => void) {
 }
 
 let mergeTimer: ReturnType<typeof setTimeout> | undefined;
-let pending: LiveChange = 'tasks';
+const pending = new Set<LiveChange>();
 
 /** Bilgiyi yeniden okutur. Kişinin kendi değişikliğinde de çağrılır; canlı bağlantı kopuk olabilir. */
 export function announceChange(change: LiveChange) {
-  if (change === 'all') pending = 'all';
+  pending.add(change);
   mergeTimer ??= setTimeout(() => {
-    const merged = pending;
+    // `all` öbürlerini de kapsar; aynı bilgi iki kez okunmaz.
+    const merged: LiveChange[] = pending.has('all') ? ['all'] : [...pending];
     mergeTimer = undefined;
-    pending = 'tasks';
-    listeners.forEach((listener) => listener(merged));
+    pending.clear();
+    merged.forEach((one) => listeners.forEach((listener) => listener(one)));
   }, MERGE_MS);
 }
 
@@ -88,6 +92,7 @@ export function openLiveUpdates(): () => void {
         config: { private: true, broadcast: { replication_ready: true } },
       })
       .on('broadcast', { event: 'tasks_changed' }, () => tell('tasks'))
+      .on('broadcast', { event: 'expenses_changed' }, () => tell('expenses'))
       .on('broadcast', { event: 'household_changed' }, () => tell('all'))
       .on('system', {}, ({ status }) => {
         // Haberler bundan sonra ulaşır; bağlantı kurulurken olanlar okunur.
@@ -120,7 +125,7 @@ export function openLiveUpdates(): () => void {
     clearTimeout(stableTimer);
     clearTimeout(mergeTimer);
     mergeTimer = undefined;
-    pending = 'tasks';
+    pending.clear();
     if (!channel) return;
     void client.removeChannel(channel);
     closing = client.realtime.disconnect().catch(() => {});

@@ -2,9 +2,10 @@ import { act, render, screen } from '@testing-library/react-native';
 import { Dimensions, StyleSheet } from 'react-native';
 
 import tr from '@/i18n/tr.json';
-import type { Expense } from '@/lib/expenses';
+import { withBudget, type Expense, type ExpenseMonth } from '@/lib/expenses';
 
 import { ExpenseRow } from '../expense-row';
+import { ExpenseSummary } from '../expense-summary';
 import { OptionGrid } from '../option-grid';
 
 jest.mock('expo-localization', () => ({
@@ -69,4 +70,34 @@ test('tutar yazıya yer bırakmıyorsa alta iner', async () => {
   await phone(1);
   await screen.rerender(<ExpenseRow expense={expense('m'.repeat(50))} onPress={() => {}} />);
   expect(stacked()).toBe(true);
+});
+
+test('özetteki tutar adın yanına sığmıyorsa alta iner, bölünmez', async () => {
+  const month: ExpenseMonth = {
+    household_id: 'ev',
+    timezone: 'Europe/Istanbul',
+    today: '2026-12-26',
+    day_ends_at: '2026-12-26T21:00:00+00:00',
+    earliest_date: '2025-12-01',
+    first_month: '2025-12-01',
+    current_month: '2026-12-01',
+    month: '2026-12-01',
+    has_expenses: false,
+    total: 0,
+    budget: null,
+    remaining: null,
+    expenses: [],
+  };
+  const BUDGET = '10.000.000,00\u00a0TL';
+  const beside = () => {
+    const line = screen.getByLabelText(`${tr.budget.amount}, ${BUDGET}`);
+    return StyleSheet.flatten(line.props.style)?.flexDirection === 'row';
+  };
+  await phone(1, 320);
+  await render(
+    <ExpenseSummary list={withBudget(month, 1_000_000_000)} onBudget={() => {}} roommates />,
+  );
+  expect(beside()).toBe(true);
+  await phone(3.1, 320);
+  expect(beside()).toBe(false);
 });

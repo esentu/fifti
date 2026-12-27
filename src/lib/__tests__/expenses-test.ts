@@ -1,4 +1,4 @@
-import { groupByDay, patchMonth, type Expense, type ExpenseMonth } from '../expenses';
+import { groupByDay, patchMonth, withBudget, type Expense, type ExpenseMonth } from '../expenses';
 
 const expense = (id: string, spent_on: string, amount = 1000): Expense => ({
   id,
@@ -54,6 +54,13 @@ test('silinen gider listeden, toplamdan çıkar; kalan bütçe onunla değişir'
   const removed = patchMonth({ ...list, budget: 5000 }, { removedId: 'b' });
   expect(ids(removed)).toEqual(['c', 'a']);
   expect([removed.total, removed.remaining]).toEqual([2000, 3000]);
+});
+
+test('H18.3, H18.6: kalan bütçe eksi toplamdır, aşılınca eksiye iner; bütçe kalkınca kalan da yoktur', () => {
+  expect(withBudget(list, 5000).remaining).toBe(2000);
+  expect(withBudget(list, 3000).remaining).toBe(0);
+  expect(withBudget(list, 1000).remaining).toBe(-2000);
+  expect(withBudget(withBudget(list, 5000), null)).toMatchObject({ budget: null, remaining: null });
 });
 
 test('giderler gün gün toplanır, sıra değişmez', () => {

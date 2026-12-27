@@ -10,6 +10,10 @@ export const CURRENCY = 'TL';
 export const EXPENSE_MIN: Kurus = 1;
 export const EXPENSE_MAX: Kurus = 100_000_000;
 
+/** Aylık bütçe sınırları (H18.2); sunucuda `budgets_amount_range` */
+export const BUDGET_MIN: Kurus = 1;
+export const BUDGET_MAX: Kurus = 1_000_000_000;
+
 const EDGES = /^(?:\s|TL|₺)+|(?:\s|TL|₺)+$/g;
 const PLAIN = /^(\d+)(?:[.,](\d{1,2}))?$/;
 const DOT_GROUPS = /^(\d{1,3}(?:\.\d{3})+)(?:,(\d{1,2}))?$/;

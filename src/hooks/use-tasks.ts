@@ -1,12 +1,13 @@
 import { useFocusEffect } from 'expo-router';
 import { createContext, use, useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
 
 import type { RequestFailure } from '@/lib/call-function';
 import { onLiveChange } from '@/lib/live-updates';
 import { getTasks, type Task, type TaskList } from '@/lib/tasks';
 
+import { useAppReturn } from './use-app-return';
 import type { useHomeState } from './use-home';
+import { useNewDay } from './use-new-day';
 
 /** Görevlerin göründüğü sekmeler */
 export type TaskPlace = 'today' | 'tasks';
@@ -17,9 +18,6 @@ export type TaskNotice =
   | { place: TaskPlace; kind: 'deleted' }
   | { place: TaskPlace; kind: 'taskDeleted' }
   | { place: TaskPlace; kind: 'memberLeft' };
-
-/** Gün bittiği hâlde yeni günün listesi gelmediyse bu aralıkla yeniden istenir. */
-const NEW_DAY_RETRY_MS = 60_000;
 
 type Stored = {
   homeId: string;
@@ -115,17 +113,11 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
 
   useEffect(() => refreshQuietly.current(), [homeId]);
 
-  useEffect(() => {
-    let wasInBackground = false;
-    const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'background') wasInBackground = true;
-      if (state !== 'active' || !wasInBackground) return;
-      wasInBackground = false;
-      rearrange();
-      refreshQuietly.current();
-    });
-    return () => subscription.remove();
-  }, [rearrange]);
+  const refreshOnReturn = useRef(() => {
+    rearrange();
+    refreshQuietly.current();
+  });
+  useAppReturn(refreshOnReturn);
 
   /** Sunucunun döndürdüğü değişikliği hemen gösterir, sonra listeyi yeniden okur. */
   const apply = (
@@ -148,6 +140,7 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
   useEffect(
     () =>
       onLiveChange((change) => {
+        if (change === 'expenses') return;
         if (change === 'all') refreshHome.current();
         refreshQuietly.current();
       }),
@@ -157,22 +150,7 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
   const current = stored?.homeId === homeId ? stored : null;
   const list = current?.list ?? null;
 
-  // Gün evin saatiyle değişir; yeni günün listesi sunucudan okunur (H11.9).
-  useEffect(() => {
-    if (!list) return;
-    const left = Date.parse(list.day_ends_at) - Date.now();
-    let timer: ReturnType<typeof setTimeout>;
-    // Okuma başarılı olunca liste değişir ve sayaç baştan kurulur; başarısızsa yeniden denenir.
-    // Telefonun saati ileriyse sunucunun günü henüz bitmemiştir, hemen sorulmaz.
-    const readAfter = (ms: number) => {
-      timer = setTimeout(() => {
-        refreshQuietly.current();
-        readAfter(NEW_DAY_RETRY_MS);
-      }, ms);
-    };
-    readAfter(left > 0 ? left : NEW_DAY_RETRY_MS);
-    return () => clearTimeout(timer);
-  }, [list]);
+  useNewDay(list, refreshQuietly);
 
   return {
     list,

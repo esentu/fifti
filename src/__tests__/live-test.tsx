@@ -659,6 +659,220 @@ test.each([
   expect(live.topics()).toEqual([topic(ADA)]);
 });
 
+describe('giderler', () => {
+  const tl = (amount: string) => `${amount}\u00a0TL`;
+  const expenseReads = () => server.count('get_expenses');
+  /** Haberden sonra ekranın yenilenmesi için tanınan süre (H19.1) */
+  const FIVE_SECONDS = 5_000;
+
+  const pullDown = () => {
+    // Önce açılan "Bugün" de çizili durur; sonuncusu "Giderler"inkidir.
+    const controls = screen.container.queryAll(({ type }) => type === 'RCTRefreshControl');
+    return fireEvent(controls.at(-1)!, 'refresh');
+  };
+
+  async function openExpenses() {
+    const home = await openHome();
+    server.addExpense(home.id, { payer: CAN });
+    await pressTab(tr.tab.expenses);
+    await see('Can ödedi');
+    await wait(1_000);
+    return home;
+  }
+
+  test('H19.1: eşin eklediği, değiştirdiği, sildiği gider ve bütçesi kendiliğinden görünür', async () => {
+    const home = await openExpenses();
+    const change = async (run: () => void) => {
+      run();
+      live.announce([ADA, CAN], 'expenses_changed');
+      await wait(FIVE_SECONDS);
+    };
+    await change(() => void server.addExpense(home.id, { amount: 2500, category: 'bills' }));
+    expect(screen.getByText(tl('125,00'))).toBeTruthy();
+    await change(() => void (server.expenses[1].amount = 5000));
+    expect(screen.getByText(tl('150,00'))).toBeTruthy();
+    await change(() => void (server.expenses[1].deleted = true));
+    expect(screen.queryByText(tr.expense.category.bills)).toBeNull();
+    await change(() => server.setBudget(home.id, 100000));
+    expect(screen.getByText(tl('900,00'))).toBeTruthy();
+    await change(() => server.setBudget(home.id, null));
+    expect(screen.queryByText(tr.budget.left)).toBeNull();
+  });
+
+  test('gider haberi yalnızca giderleri okutur; öbürleriyle birleşir', async () => {
+    await openExpenses();
+    let before = { ...reads(), expenses: expenseReads() };
+    const now = () => ({ ...reads(), expenses: expenseReads() });
+    for (let i = 0; i < 3; i++) live.announce([ADA], 'expenses_changed');
+    await wait(1_000);
+    expect(now()).toEqual({ ...before, expenses: before.expenses + 1 });
+
+    before = now();
+    live.announce([ADA], 'expenses_changed');
+    live.announce([ADA], 'tasks_changed');
+    await wait(1_000);
+    expect(now()).toEqual({
+      home: before.home,
+      tasks: before.tasks + 1,
+      expenses: before.expenses + 1,
+    });
+
+    before = now();
+    live.announce([ADA], 'expenses_changed');
+    live.announce([ADA], 'household_changed');
+    await wait(1_000);
+    expect(now()).toEqual({
+      home: before.home + 1,
+      tasks: before.tasks + 1,
+      expenses: before.expenses + 1,
+    });
+
+    before = now();
+    live.announce([ADA], 'tasks_changed');
+    await wait(1_000);
+    expect(now()).toEqual({ ...before, tasks: before.tasks + 1 });
+  });
+
+  test('sekme hiç açılmadıysa giderler okunmaz, açılınca güncel gelir', async () => {
+    const home = await openHome();
+    server.addExpense(home.id);
+    live.announce([ADA], 'expenses_changed');
+    await appState('background');
+    await appState('active');
+    await wait(3_000);
+    expect(expenseReads()).toBe(0);
+    await pressTab(tr.tab.expenses);
+    await see(tr.expense.paidBy.shared);
+  });
+
+  test('H19.4: eş ayrılınca, dönünce ve adını değiştirince satırdaki ad yenilenir', async () => {
+    const home = await openExpenses();
+    await leaveFromElsewhere(CAN);
+    await see(tr.expense.paidBy.former);
+    expect(screen.queryByText('Can ödedi')).toBeNull();
+    home.members.push(CAN);
+    live.announce([ADA, CAN], 'household_changed');
+    await see('Can ödedi');
+    server.accounts.get('can@example.com')!.name = 'Cem';
+    live.announce([ADA, CAN], 'household_changed');
+    await see('Cem ödedi');
+    expect(screen.getAllByText(tl('100,00'))).toHaveLength(2);
+  });
+
+  test('H19.2: bağlantı kopukken yazılan, bağlantı dönünce görünür', async () => {
+    const home = await openExpenses();
+    await act(async () => live.drop());
+    await wait(1_000);
+    server.addExpense(home.id, { amount: 2500 });
+    await wait(5_000);
+    expect(screen.queryByText(tl('125,00'))).toBeNull();
+    live.online = true;
+    await wait(12_000);
+    expect(screen.getByText(tl('125,00'))).toBeTruthy();
+  });
+
+  test('H19.2: canlı bağlantı hiç yokken öne gelince ve aşağı çekince yenilenir', async () => {
+    live.online = false;
+    const home = await openExpenses();
+    server.addExpense(home.id, { amount: 2500 });
+    await appState('inactive');
+    await appState('active');
+    await wait(1_000);
+    expect(screen.queryByText(tl('125,00'))).toBeNull();
+    await appState('background');
+    await appState('active');
+    await see(tl('125,00'));
+
+    server.setBudget(home.id, 100000);
+    await pullDown();
+    await see(tr.budget.left);
+  });
+
+  test('H16.8: gün bitince bu aya bakan ekran ilerler, geçmiş aya bakan yerinde kalır', async () => {
+    const home = server.addHousehold([ADA, CAN]);
+    server.addExpense(home.id, { payer: CAN });
+    server.setBudget(home.id, 100000);
+    server.today = '2026-12-31';
+    server.dayEndsAt = new Date(Date.now() + 60_000).toISOString();
+    await renderRouter('./app');
+    await seeTitle(tr.tab.today);
+    await pressTab(tr.tab.expenses);
+    await see('Aralık 2026');
+    await wait(1_000);
+
+    server.today = '2027-01-01';
+    server.dayEndsAt = new Date(Date.now() + 120_000).toISOString();
+    await wait(61_000);
+    expect(screen.getByText('Ocak 2027')).toBeTruthy();
+    expect(screen.getByText(tr.expenses.emptyMonth.title)).toBeTruthy();
+    expect(screen.getAllByText(tl('1.000,00'))).toHaveLength(2);
+
+    // Telefondaki Aralık kopyası bütçeli gelmişti; yeniden okunmadan da bütçe göstermez (H18.5).
+    const release = holdReply('get_expenses');
+    await press(tr.expenses.previousMonth);
+    expect(screen.getByText('Aralık 2026')).toBeTruthy();
+    expect(screen.getByText('Can ödedi')).toBeTruthy();
+    expect(screen.queryByText(tr.budget.amount)).toBeNull();
+    expect(screen.queryByText(tr.budget.change)).toBeNull();
+    await release();
+
+    server.today = '2027-02-01';
+    server.dayEndsAt = null;
+    await wait(121_000);
+    expect(screen.getByText('Aralık 2026')).toBeTruthy();
+    await press(tr.expenses.backToThisMonth);
+    await see('Şubat 2027');
+  });
+
+  test('açık gider formunda yazılanlar canlı haberle değişmez; dokunulmayan alan eşinki kalır', async () => {
+    await openExpenses();
+    await fireEvent.press(screen.getByHintText(tr.expense.edit));
+    await seeTitle(tr.expenseForm.editTitle);
+    const amount = () => screen.getByLabelText(tr.field.amount.label).props.value;
+    await fireEvent.changeText(screen.getByLabelText(tr.field.note.label), 'Yazdığım');
+    Object.assign(server.expenses[0], { amount: 5000, note: 'Eşin notu', category: 'bills' });
+    const before = expenseReads();
+    live.announce([ADA], 'expenses_changed');
+    live.announce([ADA], 'household_changed');
+    await wait(FIVE_SECONDS);
+    expect(expenseReads()).toBe(before + 1);
+    expect(amount()).toBe('100,00');
+    expect(screen.getByLabelText(tr.field.note.label).props.value).toBe('Yazdığım');
+    expect(screen.getByRole('radio', { name: tr.expense.category.groceries })).toBeChecked();
+    await press(tr.expenseForm.save);
+    await see(tr.expense.saved);
+    expect(server.expenses[0]).toMatchObject({ amount: 5000, note: 'Yazdığım', category: 'bills' });
+  });
+
+  test('gider bu sırada silinse de açık form durur, kaydedince E16 çıkar', async () => {
+    await openExpenses();
+    await fireEvent.press(screen.getByHintText(tr.expense.edit));
+    await seeTitle(tr.expenseForm.editTitle);
+    await fireEvent.changeText(screen.getByLabelText(tr.field.note.label), 'Yazdığım');
+    server.expenses[0].deleted = true;
+    live.announce([ADA], 'expenses_changed');
+    await wait(FIVE_SECONDS);
+    expect(screen.getByLabelText(tr.field.note.label).props.value).toBe('Yazdığım');
+    await press(tr.expenseForm.save);
+    await see(tr.error.expenseDeleted);
+  });
+
+  test('açık bütçe formunda yazılan canlı haberle değişmez', async () => {
+    const home = await openExpenses();
+    await press(tr.budget.set);
+    await seeTitle(tr.budget.title);
+    const field = () => screen.getByLabelText(tr.field.budget.label);
+    await fireEvent.changeText(field(), '750');
+    server.setBudget(home.id, 100000);
+    live.announce([ADA], 'expenses_changed');
+    await wait(FIVE_SECONDS);
+    expect(field().props.value).toBe('750');
+    await press(tr.budget.save);
+    await see(tr.budget.saved);
+    expect(server.budgets.get(home.id)!.amount).toBe(75000);
+  });
+});
+
 describe('ev ekranları kapanırken', () => {
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   /** Onay penceresinin son düğmesi; `times` aynı anda gelen basışlardır. */
