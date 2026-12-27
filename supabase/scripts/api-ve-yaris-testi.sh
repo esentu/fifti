@@ -113,6 +113,36 @@ yaris() { # ilk SQL, ikinci SQL, [ikincisi beklerken ilk işlemin çalıştırac
   echo "$sonuc"
 }
 
+# İki gerçek işlemi yarı yolda buluşturur: başka bir bağlantı bir satırı tutar,
+# ilk işlem orada bekler, ikincisi de beklemeye başlayınca satır bırakılır.
+# Çıktı ve dosyalar yaris ile aynı.
+arada() { # tutulan satırın SQL'i, ilk SQL, ikinci SQL
+  local boru tutan ilk ikinci sonuc=f
+  boru=$gecici/boru
+  mkfifo "$boru"
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -qAtX <"$boru" >"$gecici/tutan" 2>&1 &
+  tutan=$!
+  exec 3>"$boru"
+  rm "$boru"
+  echo "begin; $1; set application_name = 'tutan-hazir';" >&3
+  if [ "$(bekle "select 1 from pg_stat_activity where application_name = 'tutan-hazir'" "$tutan")" = t ]; then
+    PGAPPNAME=ilk psql "$DB_URL" -qAtX -c "$2" >"$gecici/ilk" 2>&1 3>&- &
+    ilk=$!
+    sonuc=$(bekle "select 1 from pg_stat_activity where application_name = 'ilk' and wait_event_type = 'Lock'" "$ilk")
+    PGAPPNAME=ikinci psql "$DB_URL" -qAtX -c "$3" >"$gecici/ikinci" 2>&1 3>&- &
+    ikinci=$!
+    [ "$(bekle "select 1 from pg_stat_activity where application_name = 'ikinci' and wait_event_type = 'Lock'" "$ikinci")" = t ] || sonuc=f
+    echo "commit;" >&3
+    exec 3>&-
+    wait "$ilk" || true
+    wait "$ikinci" || true
+  else
+    exec 3>&-
+  fi
+  wait "$tutan" || true
+  echo "$sonuc"
+}
+
 # Kontrol: birbirini beklemeyen iki işlem çakışma sayılmamalı.
 esit "çakışmayan işlemler ayırt ediliyor" f "$(yaris "select 1" "select 1")"
 
@@ -647,7 +677,7 @@ gider
 cakisti "önce gider yazma, sonra ayrılma" "$(gekle "$P1" $R2 "$M2")" "$(ayril "$P2")"
 esit "giderler evde kalır" "ok ok 2 200" "$(sonuc ilk) $(sonuc ikinci) $(giderler)"
 
-# Evden ayrılmış ödeyenin hesabını silmek evi kilitlemez; bağ geri yazılmamalı.
+# Evden ayrılmış ödeyenin hesabı silinince bağ geri yazılmamalı.
 gider
 sql "$(ayril "$P2")" >/dev/null
 cakisti "ayrılmış ödeyenin hesabı silinirken düzenleme" "$(hesapsil "$P2")" "$(gduzenle "$P1" '{"amount": 150}' $R2)"
@@ -675,6 +705,47 @@ gider
 sql "$(ayril "$P2")" >/dev/null
 cakisti "önce ev silme, sonra gider ekleme" "$(evsil "$P1")" "$(gekle "$P1" $R2 shared)"
 esit "ekleyen not_member alır, gider kalmaz" "ok not_member 0 0" "$(sonuc ilk) $(sonuc ikinci) $(giderler)"
+
+echo "# Ev silme ve ayrılmış kişinin hesap silmesi"
+# İkisi de aynı giderlere ve kayıtlara dokunur, ama ters sırada (#77).
+hatasiz() { cat "$gecici/ilk" "$gecici/ikinci" | grep ERROR || echo yok; }
+kalan() { sql "select (select count(*) from public.households) + (select count(*) from private.expenses)
+  + (select count(*) from private.task_completions) + (select count(*) from auth.users where id = '$P2')"; }
+ayrilmis() { # P2 bir işi yapmış, bir gideri ödemiş ve evden ayrılmış
+  gider
+  sql "$(yap "$P2" false $R2)" >/dev/null
+  sql "$(ayril "$P2")" >/dev/null
+}
+
+ayrilmis
+esit "ev silme gideri beklerken hesap silme: gerçekten çakıştı" t \
+  "$(arada "select 1 from private.expenses for update" "$(evsil "$P1")" "$(hesapsil "$P2")")"
+esit "ikisi de tamamlanır, deadlock olmaz" "yok ok 0" "$(hatasiz) $(sonuc ilk) $(kalan)"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
+ayrilmis
+esit "hesap silme gideri beklerken ev silme: gerçekten çakıştı" t \
+  "$(arada "select 1 from private.expenses for update" "$(hesapsil "$P2")" "$(evsil "$P1")")"
+esit "ikisi de tamamlanır, deadlock olmaz" "yok ok 0" "$(hatasiz) $(sonuc ikinci) $(kalan)"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
+# Son üyenin hesabı silinince ev de silinir; aynı sıra orada da geçerli.
+ayrilmis
+esit "son üyenin hesap silmesi gideri beklerken: gerçekten çakıştı" t \
+  "$(arada "select 1 from private.expenses for update" "$(hesapsil "$P1")" "$(hesapsil "$P2")")"
+esit "iki hesap ve ev silinir, deadlock olmaz" "yok 0" "$(hatasiz) $(kalan)"
+oturum hale >/dev/null; P1=$(kimlik hale); oturum ilker >/dev/null; P2=$(kimlik ilker)
+
+# Gider olmadan: ilk iş birlikte, ikincisi yalnızca P2 tarafından yapılmış.
+gorev daily
+sql "$(yap "$P1" true $R1)" >/dev/null
+sql "$(kisi "$P1" "create_task('$EV', 'Cam', 'easy', 'daily', '$R2')")" >/dev/null
+sql "$(kisi "$P2" "complete_task((select id from private.tasks where title = 'Cam'), private.household_today('$EV'), false, '$R2')")" >/dev/null
+sql "$(ayril "$P2")" >/dev/null
+esit "ev silme kaydı beklerken hesap silme: gerçekten çakıştı" t \
+  "$(arada "select 1 from private.task_completions where together for update" "$(evsil "$P1")" "$(hesapsil "$P2")")"
+esit "giderler olmadan da deadlock olmaz" "yok ok 0" "$(hatasiz) $(sonuc ilk) $(kalan)"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
 
 echo "# Karışık yük"
 # Üç kişi aynı evde rastgele sırayla işlem yapar. Beklenen hatalar serbest;
