@@ -27,4 +27,4 @@ Bu listedeki her ücretli ya da hukuki adım kurucuların onayıyla yapılır.
 - [ ] Canlı Supabase projesi, RLS politikaları gözden geçirildi
 - [ ] Yedekleme planı
 - [ ] Hata takibi ve analitik canlıda çalışıyor
-- [ ] Kodla katılma canlı projede denendi. Supabase ya da PostgREST sürümü her yükseldiğinde yeniden denenir: `join_household` 400 verirse `private.require_plain_join_request` yeni sorgu biçimine uydurulur. Geri dönüş yolu: katılma isteği sonuç vermez, sonuç ikinci bir istekle okunur (`docs/api/ev-fonksiyonlari.md`)
+- [ ] Kodla katılma canlı projede denendi. Supabase ya da PostgREST sürümü her yükseldiğinde CI'daki `POSTGREST_SURUMU` (`.github/workflows/veritabani.yml`) buluttakiyle eşitlenir ve katılma yeniden denenir: `join_household` 400 verirse `private.require_plain_join_request` yeni sorgu biçimine uydurulur. Geri dönüş yolu: katılma isteği sonuç vermez, sonuç ikinci bir istekle okunur (`docs/api/ev-fonksiyonlari.md`)

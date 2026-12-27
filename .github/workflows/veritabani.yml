@@ -20,6 +20,10 @@ jobs:
     name: Veritabanı testleri
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      # Buluttaki PostgREST sürümü. CLI kendi varsayılanını açar, o da farklı olabilir.
+      # join_household koruması PostgREST'in ürettiği SQL'e bağlı; bulut yükselince güncellenir.
+      POSTGREST_SURUMU: '17.2'
     steps:
       # Eylemler tam commit SHA'sına sabitlenir; sürüm yanındaki yorumdadır.
       - name: Kodu al
@@ -42,11 +46,23 @@ jobs:
         with:
           version: 3.8.0
 
+      - name: PostgREST'i buluttaki sürüme sabitle
+        run: |
+          mkdir -p supabase/.temp
+          printf 'v%s' "$POSTGREST_SURUMU" > supabase/.temp/rest-version
+
       # Çıktı gizlenir: yerel anahtarlar herkesçe bilinir ama kayda düşmesin.
       # Hata iletileri stderr'e yazıldığı için görünür kalır.
       - name: Yerel Supabase'i başlat ve migration'ları uygula
         id: baslat
         run: supabase start > /dev/null
+
+      # CLI istenen sürümü bulamazsa kendi varsayılanıyla açar; testler yanlış sürümde geçmesin.
+      - name: Çalışan PostgREST sürümünü doğrula
+        run: |
+          calisan=$(docker exec supabase_rest_fifti postgrest --version)
+          echo "$calisan"
+          [ "$calisan" = "PostgREST $POSTGREST_SURUMU" ]
 
       - name: pgTAP testleri
         run: supabase test db
