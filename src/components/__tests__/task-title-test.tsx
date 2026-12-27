@@ -38,9 +38,9 @@ const completion: Completion = {
 };
 const actions = { completeState: () => undefined, undoState: () => undefined } as never;
 
-const phone = (fontScale: number) =>
+const phone = (fontScale: number, width = 375) =>
   act(async () =>
-    Dimensions.set({ window: { width: 375, height: 667, scale: 2, fontScale } } as never),
+    Dimensions.set({ window: { width, height: 667, scale: 2, fontScale } } as never),
   );
 const limit = (text: string) => screen.getByText(text, { includeHiddenElements: true }).props.maxFontSizeMultiplier;
 
@@ -63,6 +63,16 @@ test.each([
   expect(limit(TITLE) * 112).toBeLessThan(space);
   expect(limit(TITLE)).toBeGreaterThan(1.3);
   expect(limit(sign)).toBe(1.5);
+});
+
+test('Bugün: "Geri al"a ayrılan yer dar ekranda görev adını bölmez', async () => {
+  await phone(1.3, 320);
+  await render(todayRow(task));
+  // Yalnızca "⋯" sayılsaydı 1,15 olurdu; "Geri al" ondan geniştir.
+  expect(limit(TITLE)).toBeLessThan(1.1);
+  // Yazı büyükken "Geri al" alta iner, yeri başlığa kalır.
+  await phone(1.4, 320);
+  expect(limit(TITLE)).toBeGreaterThan(1.1);
 });
 
 test('Bugün: iş tamamlanınca görev adının boyu değişmez', async () => {

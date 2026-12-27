@@ -478,6 +478,25 @@ test('bırakılan deneme yoksa öne gelince ev yalnızca canlı bağlantıyla ok
   expect(server.count('get_my_household')).toBe(before);
 });
 
+test('bırakılan deneme öne gelince bir kez sürer, sonraki geçişlerde yinelenmez', async () => {
+  await renderRouter('./app');
+  await seeTitle(tr.homeChoice.title);
+  await wait(1_000);
+  server.failures.set('/get_my_household', { status: 503, body: { message: 'ham' } });
+  live.announce([ADA], 'household_changed');
+  await wait(1_000);
+  live.online = false;
+  await appState('background');
+  server.failures.clear();
+  const before = server.count('get_my_household');
+  for (let i = 0; i < 3; i++) {
+    await appState('active');
+    await wait(1_000);
+    await appState('background');
+  }
+  expect(server.count('get_my_household')).toBe(before + 1);
+});
+
 test.each([
   ['kart', tr.homeChoice.createTitle, tr.homeCreate.title],
   ['ayarlar', tr.settings.title, tr.settings.title],
