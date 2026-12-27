@@ -328,6 +328,13 @@ Toplam, kategori ve boş ay metinleri "Giderler" ve "Gider formu" bölümlerinde
 | `summary.choresCount.one` | %{count} iş | %{count} chore | H23.6; sayı 1 |
 | `summary.choresCount.other` | %{count} iş | %{count} chores | H23.6; sayı 2 ve üstü |
 | `summary.noChores` | Bu ayda tamamlanan iş yok | No chores completed in this month | H23.5; sayı 0, geçmiş ayda da |
+| `summary.race.title` | İş yarışı | Chore race | Yarış görünümünün adı |
+| `summary.race.leading` | %{name} önde | %{name} is in the lead | H23.7; içinde bulunulan ay |
+| `summary.race.finishedAhead` | %{name} ayı önde bitirdi | %{name} finished the month ahead | Bitmiş ay |
+| `summary.race.tied` | Şu an berabere | It's a tie right now | İçinde bulunulan ay |
+| `summary.race.finishedTied` | Ay berabere bitti | The month ended in a tie | Bitmiş ay |
+| `summary.race.together` | Birlikte yaptığınız işler ikinize de sayılır. | Chores you did together count for both of you. | H23.5; yalnızca öyle iş varsa |
+| `summary.race.former` | Evin toplamında, evden ayrılan birinin yaptığı işler de var. | The home total also includes chores done by someone who left the home. | H23.6 |
 | `summary.notUpdated` | Özet güncellenemedi. Ekranda son alınan bilgiler var. | Couldn't update the summary. You're seeing the last information we received. | H24.4; E8 ve E9'da, bilgi ekrandayken |
 
 ## Ev ekranı
@@ -390,6 +397,15 @@ Toplam, kategori ve boş ay metinleri "Giderler" ve "Gider formu" bölümlerinde
 | `settings.name.save` | Kaydet | Save | Alanın metinleri kayıttaki `field.memberName` |
 | `settings.name.saving` | Kaydediliyor | Saving | Yalnızca ekran okuyucu |
 | `settings.name.saved` | Adın kaydedildi. | Your name was saved. | Bilgi kutusu |
+| `settings.home.title` | Ev ayarı | Home setting | Oyunlaştırma bölümünün başlığı; evi olmayan kişide yok |
+| `settings.home.subtitle` | Evin ortak ayarı. Değiştirirsen evdeki herkeste değişir. | Shared by your home. If you change it, it changes for everyone at home. | H25.2 |
+| `settings.game.label` | Oyunlaştırma | Game mode | H25.1 |
+| `settings.game.on` | Açık | On |  |
+| `settings.game.onHint` | Ayın özetinde kimin kaç iş tamamladığı yarış olarak görünür. | The month summary shows how many chores each person completed, as a race. |  |
+| `settings.game.off` | Kapalı | Off |  |
+| `settings.game.offHint` | Ayın özetinde yalnızca evin toplam iş sayısı görünür. | The month summary shows only your home's total number of chores. |  |
+| `settings.game.single` | Yarış, ikinci kişi katılınca görünür. | The race appears once the second person joins. | H25.8; yalnızca tek üyeliyken |
+| `settings.game.saving` | Oyunlaştırma kaydediliyor | Saving game mode | Yalnızca ekran okuyucu |
 | `settings.phone` | Bu telefon | This phone | Görünüm ve dil bölümünün başlığı |
 | `settings.subtitle` | Yalnızca bu telefondaki Fifti'yi değiştirir. | These only change Fifti on this phone. | Yalnızca görünüm ve dilin üstünde; ad her yerde değişir (#51) |
 | `settings.sameAsPhone` | Telefonla aynı | Same as phone | Görünüm ve dil |

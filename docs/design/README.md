@@ -19,8 +19,8 @@ Kod okumadan bakmak için `onizleme.html` dosyasını tarayıcıda aç: bütün 
 | `giderler.md` | Ayın giderleri, toplam, bütçeden kalan |
 | `gider-formu.md` | Gider ekleme, düzenleme, silme |
 | `butce.md` | Aylık bütçe |
-| `ayin-ozeti.md` | Ayın kategori toplamları ve evde tamamlanan iş sayısı |
+| `ayin-ozeti.md` | Ayın kategori toplamları ve evde tamamlanan işler (yarış ya da ortak) |
 | `ev-ekrani.md` | Tek üye, iki üye, davet kodu, evden ayrılma, ev silme |
-| `ayarlar.md` | Fifti ayarları: ad, görünüm ve dil |
+| `ayarlar.md` | Fifti ayarları: ad, oyunlaştırma, görünüm ve dil |
 
 Önizleme tarifleri özetler; ikisi ayrışırsa tarif ve `src/theme/` geçerlidir. Token ya da metin değişince `onizleme.html` de güncellenir.

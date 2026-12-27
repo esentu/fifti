@@ -135,6 +135,15 @@ body.big .head, body.big .bar { flex-wrap: wrap; }
 .arrow.off { color: var(--textMuted); }
 .meter { height: 8px; border-radius: 999px; background: var(--divider); overflow: hidden; margin: 12px 0; }
 .meter i { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+.lane { position: relative; height: 24px; margin-top: 4px; }
+.lane::before { content: ""; position: absolute; left: 0; right: 0; top: 8px; height: 8px; border-radius: 999px; background: var(--divider); }
+.lane i { position: absolute; left: 0; top: 8px; height: 8px; border-radius: 999px 0 0 999px; }
+.lane .half { position: absolute; top: 0; margin: 0; }
+.lead { background: var(--highlightSurface); border-radius: 12px; padding: 8px 16px; margin-top: 4px; overflow-wrap: anywhere; }
+.whole { white-space: nowrap; }
+.racer .kv { align-items: center; }
+.racer .kv > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.racer .kv > :last-child { white-space: nowrap; }
 .cat { margin-top: 16px; }
 .cat .meter { margin: 4px 0 0; }
 .cat .meter i { min-width: 8px; }
@@ -396,6 +405,22 @@ const TEXTS = {
   "summary.choresCount.one": ["%{count} iş", "%{count} chore"],
   "summary.choresCount.other": ["%{count} iş", "%{count} chores"],
   "summary.noChores": ["Bu ayda tamamlanan iş yok", "No chores completed in this month"],
+  "summary.race.title": ["İş yarışı", "Chore race"],
+  "summary.race.leading": ["%{name} önde", "%{name} is in the lead"],
+  "summary.race.finishedAhead": ["%{name} ayı önde bitirdi", "%{name} finished the month ahead"],
+  "summary.race.tied": ["Şu an berabere", "It's a tie right now"],
+  "summary.race.finishedTied": ["Ay berabere bitti", "The month ended in a tie"],
+  "summary.race.together": ["Birlikte yaptığınız işler ikinize de sayılır.", "Chores you did together count for both of you."],
+  "summary.race.former": ["Evin toplamında, evden ayrılan birinin yaptığı işler de var.", "The home total also includes chores done by someone who left the home."],
+  "settings.home.title": ["Ev ayarı", "Home setting"],
+  "settings.home.subtitle": ["Evin ortak ayarı. Değiştirirsen evdeki herkeste değişir.", "Shared by your home. If you change it, it changes for everyone at home."],
+  "settings.game.label": ["Oyunlaştırma", "Game mode"],
+  "settings.game.on": ["Açık", "On"],
+  "settings.game.onHint": ["Ayın özetinde kimin kaç iş tamamladığı yarış olarak görünür.", "The month summary shows how many chores each person completed, as a race."],
+  "settings.game.off": ["Kapalı", "Off"],
+  "settings.game.offHint": ["Ayın özetinde yalnızca evin toplam iş sayısı görünür.", "The month summary shows only your home's total number of chores."],
+  "settings.game.single": ["Yarış, ikinci kişi katılınca görünür.", "The race appears once the second person joins."],
+  "settings.game.saving": ["Oyunlaştırma kaydediliyor", "Saving game mode"],
   "summary.notUpdated": ["Özet güncellenemedi. Ekranda son alınan bilgiler var.", "Couldn't update the summary. You're seeing the last information we received."],
   "expenses.previousMonth": ["Önceki ay", "Previous month"],
   "expenses.nextMonth": ["Sonraki ay", "Next month"],
@@ -618,8 +643,11 @@ const form = ({ name = '', repeat = 1, error, edit, single, last, busy, bottom, 
   ${edit ? `<div class="card stack16"><h5 class="t-heading">${t('taskForm.last.title')}</h5>${lastCard}</div><div class="btn del" style="margin-top:32px">${t('taskDelete.action')}</div>` : ''}</div>
   <div class="footer stack16">${bottom ? box(bottom) : ''}${main(edit ? 'taskForm.save' : 'taskForm.add', busy)}</div>
   ${dialog ? `<div class="veil"><div class="dialog stack8"><h5 class="t-heading">${t('taskDelete.confirmTitle')}</h5><p class="t-body">${t('taskDelete.confirmBody', { task: name })}</p><div>${link('common.cancel')}<span class="txt err">${t('taskDelete.action')}</span></div></div></div>` : ''}`; };
-const settings = (look = 0, language = 0, { name = 'Ada', message } = {}) => { const group = (label, keys, on) => `<div class="stack8"><p class="t-label">${t(label)}</p>${keys.map((k, i) => `<div class="opt${i === on ? ' on' : ''}"><i></i>${t(k)}</div>`).join('')}</div>`;
-  return `${back()}<div class="stack">${title('settings.title')}${field('memberName', { value: name, hint: 'field.memberName.hint' })}${message ?? ''}${main('settings.name.save')}<div class="stack8" style="border-top:1px solid var(--divider);padding-top:24px"><h5 class="t-heading">${t('settings.phone')}</h5><p class="t-body muted">${t('settings.subtitle')}</p></div>
+const gameSetting = ({ on, busy, error, single } = {}) => { const row = (key, picked) => `<div class="opt${picked ? ' on' : ''}" style="padding-top:8px;padding-bottom:8px">${picked && busy ? spin.replace('class="spin"', 'class="spin" style="flex:none"') : '<i style="flex:none"></i>'}<div><p>${t(`settings.game.${key}`)}</p><p class="t-cap muted">${t(`settings.game.${key}Hint`)}</p></div></div>`;
+  return `<div class="stack8" style="border-top:1px solid var(--divider);padding-top:24px"><h5 class="t-heading">${t('settings.home.title')}</h5><p class="t-body muted">${t('settings.home.subtitle')}</p></div>
+  <div class="stack8"><p class="t-label">${t('settings.game.label')}</p>${row('on', on)}${row('off', !on)}${single ? `<p class="t-cap muted">${t('settings.game.single')}</p>` : ''}${error ? box(error, 'bad', 'common.retry') : ''}</div>`; };
+const settings = (look = 0, language = 0, { name = 'Ada', message, game = {} } = {}) => { const group = (label, keys, on) => `<div class="stack8"><p class="t-label">${t(label)}</p>${keys.map((k, i) => `<div class="opt${i === on ? ' on' : ''}"><i></i>${t(k)}</div>`).join('')}</div>`;
+  return `${back()}<div class="stack">${title('settings.title')}${field('memberName', { value: name, hint: 'field.memberName.hint' })}${message ?? ''}${main('settings.name.save')}${game ? gameSetting(game) : ''}<div class="stack8" style="border-top:1px solid var(--divider);padding-top:24px"><h5 class="t-heading">${t('settings.phone')}</h5><p class="t-body muted">${t('settings.subtitle')}</p></div>
   ${group('settings.appearance.label', ['settings.sameAsPhone', 'settings.appearance.light', 'settings.appearance.dark'], look)}${group('settings.language.label', ['settings.sameAsPhone', 'settings.language.tr', 'settings.language.en'], language)}</div>`; };
 const emptyCard = (body) => `<div class="card empty">${logo(56)}<div class="stack8"><h5 class="t-heading">${t('today.empty.title')}</h5><p class="t-body muted">${t(body)}</p></div></div>`;
 const inviteLink = () => `<div class="card tap"><div style="flex:1"><h5 class="t-heading">${t('today.invite.title')}</h5><p class="t-body muted">${t('today.invite.body')}</p></div><span class="t-heading muted">›</span></div>`;
@@ -645,13 +673,23 @@ const expenses = ({ month, first, last = true, back, sum, list, top, topKind, to
   ${loading ? `<div style="display:flex;justify-content:center;padding:32px">${spin}</div>` : ''}${!loading ? `<div class="stack16">${sum ?? ''}${entry()}${empty ?? ''}${list ?? ''}</div>` : ''}</div>${tabs('expenses')}`;
 const entry = () => `<div class="card tap entry"><span class="t-label">${t('summary.title')}</span><span class="t-heading muted">›</span></div>`;
 // Sıra: büyük tutardan küçüğe, eşitse CATEGORIES sırası. Toplam, satırların toplamıdır.
+const whole = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, lang === 'tr' ? '.' : ',');
 const moneyCard = (rows, { flat, state, error } = {}) => { const total = rows.reduce((sum, [, v]) => sum + v, 0);
   const sorted = [...rows].sort((a, b) => b[1] - a[1] || CATEGORIES.indexOf(a[0]) - CATEGORIES.indexOf(b[0]));
   const note = flat ? `<p class="t-cap muted" style="margin-top:16px">${t('expenses.notSplit')}</p>` : '';
   return `<div class="card"><p class="t-cap muted">${t('expenses.total')}</p>${state ? part(state, error) : rows.length ? `<p class="${total >= 1e9 ? 't-heading' : 't-title'}">${money(total)}</p>
   ${sorted.map(([k, v]) => `<div class="cat"><div class="kv"><span class="t-body">${t(`expense.category.${k}`)}</span><span class="t-label">${money(v)}</span></div><div class="meter"><i style="width:${v / total * 100}%"></i></div></div>`).join('')}${note}` : `<p class="t-body">${t('expenses.emptyMonth.title')}</p>${note}`}</div>`; };
 const part = (state, error = 'error.unexpected') => state === 'loading' ? `<div style="display:flex;justify-content:center;padding:16px">${spin}</div>` : `<div style="margin-top:8px">${box(error, 'bad', 'common.retry')}</div>`;
-const choresCard = (count, { state, error } = {}) => `<div class="card"><p class="t-cap muted">${t('summary.chores')}</p>${state ? part(state, error) : count ? `<p class="t-title">${t(`summary.choresCount.${count === 1 ? 'one' : 'other'}`, { count })}</p>` : `<p class="t-body">${t('summary.noChores')}</p>`}</div>`;
+const choresCard = (count, { state, error } = {}) => `<div class="card"><p class="t-cap muted">${t('summary.chores')}</p>${state ? part(state, error) : count ? `<p class="t-title">${t(`summary.choresCount.${count === 1 ? 'one' : 'other'}`, { count: whole(count) })}</p>` : `<p class="t-body">${t('summary.noChores')}</p>`}</div>`;
+// Birlikte yapılan iş iki kişiye de, evin toplamına bir kez yazılır (H23.4). a: evi kuran, b: katılan; "sen" b'dir.
+const raceCard = ({ a = 10, b = 7, both = 5, former = 0, done, names = ['Deniz', 'Ada'] } = {}) => {
+  const people = [{ name: names[0], n: a + both, side: 'a' }, { name: names[1], n: b + both, side: 'b', me: true }].sort((x, y) => y.n - x.n);
+  const [first, second] = people, tie = first.n === second.n, count = (n) => t(`summary.choresCount.${n === 1 ? 'one' : 'other'}`, { count: whole(n) });
+  const status = tie ? t(done ? 'summary.race.finishedTied' : 'summary.race.tied') : t(done ? 'summary.race.finishedAhead' : 'summary.race.leading', { name: first.name });
+  const lane = ({ name, n, side, me }) => { const part = n / first.n; return `<div class="racer"><div class="kv"><span class="t-label">${esc(name)}${me ? ` <span class="muted" style="font-weight:400">${t('home.you')}</span>` : ''}</span><span class="t-heading">${count(n)}</span></div>
+    <div class="lane"><i style="width:calc((100% - 12px) * ${part});background:var(--${side === 'a' ? 'coral' : 'blue'})"></i><span class="half ${side}" style="left:calc((100% - 12px) * ${part})"></span></div></div>`; };
+  return `<div class="card stack16"><div><p class="t-cap muted">${t('summary.race.title')}</p><p class="lead t-label">${status}</p></div>${people.map(lane).join('')}
+  <div style="border-top:1px solid var(--divider);padding-top:16px"><div class="kv"><span class="t-cap muted">${t('summary.chores')}</span><span class="t-label whole">${count(a + b + both + former)}</span></div>${both ? `<p class="t-cap muted" style="margin-top:4px">${t('summary.race.together')}</p>` : ''}${former ? `<p class="t-cap muted" style="margin-top:4px">${t('summary.race.former')}</p>` : ''}</div></div>`; };
 const DECEMBER = [['groceries', 124550], ['bills', 87625], ['diningOut', 48000], ['household', 219825]];
 const NOVEMBER = [['rent', 2500000], ['children', 175000]];
 const monthSummary = ({ past, top, cards = [] } = {}) => `${back()}<div class="stack">${title('summary.title')}<div>${months(past ? spend().past : spend().now, { last: !past })}${past ? `<div class="center">${link('expenses.backToThisMonth')}</div>` : ''}</div>${top ? box(top, 'bad', 'common.retry') : ''}${cards.length ? `<div class="stack16">${cards.join('')}</div>` : ''}</div>`;
@@ -758,17 +796,20 @@ const screens = () => {
       ['Bağlantı yok, ay alınmadı', expenses({ noAdd: true, top: 'error.offline', action: 'common.retry' })],
     ]],
     ['ayin-ozeti', 'Ayın özeti', [
-      ['Dolu', monthSummary({ cards: [moneyCard(DECEMBER), choresCard(42)] })],
+      ['Yarış: biri önde', monthSummary({ cards: [moneyCard(DECEMBER), raceCard()] })],
+      ['Yarış: eşitlik', monthSummary({ cards: [moneyCard(DECEMBER), raceCard({ a: 8, b: 8 })] })],
+      ['Yarış: bitmiş ay, evden ayrılan biri de iş yapmış', monthSummary({ past: true, cards: [moneyCard(NOVEMBER), raceCard({ a: 4, b: 9, both: 0, former: 3, done: true })] })],
+      ['Yarış: uzun ad, biri 0', monthSummary({ cards: [moneyCard(DECEMBER), raceCard({ a: 1250, b: 0, both: 0, names: ['Abdurrahmangazioğlu', 'Ada'] })] })],
+      ['Ortak (oyunlaştırma kapalı)', monthSummary({ cards: [moneyCard(DECEMBER), choresCard(22)] })],
       ['Geçmiş ay, tek iş', monthSummary({ past: true, cards: [moneyCard(NOVEMBER), choresCard(1)] })],
       ['Boş ay', monthSummary({ cards: [moneyCard([]), choresCard(0)] })],
       ['Yükleniyor', monthSummary({ cards: [moneyCard([], { state: 'loading' }), choresCard(0, { state: 'loading' })] })],
       ['Yalnızca işler okunamadı (E9)', monthSummary({ cards: [moneyCard(DECEMBER), choresCard(0, { state: 'error' })] })],
-      ['Yalnızca giderler okunamadı (E9)', monthSummary({ cards: [moneyCard([], { state: 'error' }), choresCard(42)] })],
+      ['Yalnızca giderler okunamadı (E9)', monthSummary({ cards: [moneyCard([], { state: 'error' }), choresCard(22)] })],
       ['Bağlantı yok, ay alınmadı (E8)', monthSummary({ top: 'error.offline' })],
-      ['Bağlantı yok, bilgi ekranda', monthSummary({ top: 'summary.notUpdated', cards: [moneyCard(DECEMBER), choresCard(42)] })],
-      ['Ev arkadaşı evi', monthSummary({ cards: [moneyCard(DECEMBER, { flat: true }), choresCard(42)] })],
+      ['Bağlantı yok, bilgi ekranda', monthSummary({ top: 'summary.notUpdated', cards: [moneyCard(DECEMBER), choresCard(22)] })],
+      ['Ev arkadaşı evi', monthSummary({ cards: [moneyCard(DECEMBER, { flat: true }), choresCard(22)] })],
       ['Dokuz kategori, büyük tutar', monthSummary({ cards: [moneyCard(CATEGORIES.map((k, i) => [k, [150000000, 1600000000, 90000000, 45000000, 220000000, 45000000, 30000000, 19999950, 50][i]])), choresCard(1250)] })],
-      ['İş sayısı olmadan (AS-13, C)', monthSummary({ cards: [moneyCard(DECEMBER)] })],
     ]],
     ['gider-formu', 'Gider formu', [
       ['Yeni gider', expenseForm()],
@@ -787,7 +828,7 @@ const screens = () => {
       ['0 yazılmış', budgetForm({ has: true, amount: { value: '0', error: 'field.budget.tooSmall', vars: { min: money(1) } } })],
       ['Kaydedilemedi (E8)', budgetForm({ has: true, amount: { value: money0(2500000), understood: 2500000 }, bottom: 'error.offline' })],
     ]],
-    ['ayarlar', 'Fifti ayarları', [['Varsayılan', settings()], ['Koyu ve English seçili', settings(2, 2)], ['Ad kaydedildi', settings(0, 0, { message: box('settings.name.saved', 'info') })], ['Ad kaydedilemedi', settings(0, 0, { message: box('error.offline', 'bad', 'common.retry') })]]],
+    ['ayarlar', 'Fifti ayarları', [['Varsayılan', settings()], ['Koyu ve English seçili', settings(2, 2)], ['Ad kaydedildi', settings(0, 0, { message: box('settings.name.saved', 'info') })], ['Ad kaydedilemedi', settings(0, 0, { message: box('error.offline', 'bad', 'common.retry') })], ['Oyunlaştırma açık', settings(0, 0, { game: { on: true } })], ['Oyunlaştırma kaydediliyor', settings(0, 0, { game: { on: true, busy: true } })], ['Oyunlaştırma kaydedilemedi', settings(0, 0, { game: { error: 'error.offline' } })], ['Tek üyeli ev, oyunlaştırma açık', settings(0, 0, { game: { on: true, single: true } })], ['Evi olmayan kişi', settings(0, 0, { game: null })]]],
     ['ev-ekrani', 'Ev ekranı', [
       ['Tek üye', homeTab()],
       ['Kod yenilendi', homeTab({ renewed: true })],

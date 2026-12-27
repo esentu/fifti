@@ -1,8 +1,8 @@
 # Ayın özeti
 
-"Giderler"den açılır: evin bir aydaki harcaması kategorilere göre ve evde tamamlanan iş sayısı. Hikâyeler: H21-H24 (`docs/specs/katki-ve-butce.md`). Tasarım işi: #97. Kullanan işler: #99, #100.
+"Giderler"den açılır: evin bir aydaki harcaması kategorilere göre ve evde tamamlanan işler. Hikâyeler: H21-H25 (`docs/specs/katki-ve-butce.md`). Tasarım işi: #97. Kullanan işler: #99, #100.
 
-Ekran iki soruya cevap verir: para nereye gitti, evde ne kadar iş bitti? Kimin ödediğine ve kimin yaptığına cevap vermez. Kişi adı, üye işareti, pay, fark, yüzde, uyarı rengi ve öğüt hiçbir durumda yoktur.
+Ekran iki soruya cevap verir: para nereye gitti, evde ne kadar iş bitti? Kimin ödediğine hiçbir durumda cevap vermez. Kimin kaç iş yaptığı yalnızca evin oyunlaştırma ayarı açıkken, iş kartında yarış olarak görünür. Aradaki fark, yüzde, uyarı rengi ve öğüt hiçbir durumda yoktur.
 
 **Ad:** TR "Ayın özeti", EN "Month summary".
 
@@ -39,27 +39,69 @@ Yığın ekranıdır: alt menüsü yoktur, geri düğmesi ve geri hareketi çal�
 - Satırlar dokunulmaz; "›" yoktur.
 
 ### İş kartı
+İki görünümü vardır. Hangisinin çıkacağı H23.1'dedir:
+
+| Durum | Görünüm |
+| --- | --- |
+| Oyunlaştırma kapalı | Ortak |
+| Açık, iki üye | Yarış |
+| Açık, tek üye | Ortak; davet ya da ikinci kişi sözü yok |
+| Açık, bakılan ay iki üyeden birinin katıldığı aydan önce | Ortak, açıklamasız |
+
+Ayar "Fifti ayarları"ndadır (`ayarlar.md`); bu ekranda ayara giden düğme yoktur.
+
+**Ortak görünüm**
 1. `summary.chores` (`caption`, `textMuted`)
-2. `summary.choresCount` (`title`): "42 iş" / "42 chores". Sayı 0 ise yerinde `summary.noChores` (`body`)
+2. `summary.choresCount` (`title`): "22 iş" / "22 chores". Toplam 0 ise yerinde `summary.noChores` (`body`)
 
-Sayı tek başına durur: hedef, önceki ay, geciken iş, puan ya da açıklama yoktur. Metinde "bu ay" geçmez; geçmiş ayda da doğru okunur.
+Metinde "bu ay" geçmez; geçmiş ayda da doğru okunur.
 
-**AS-13:** Kart en alttadır ve ekranın başka hiçbir yeri ona başvurmaz. C seçilirse kart, `summary.chores*` ve `summary.noChores` düşer; giriş, yerleşim ve öbür metinler değişmez.
+**Yarış görünümü**, sırayla, aralarında `md`:
+1. `summary.race.title` (`caption`, `textMuted`), `xs` altında **durum şeridi**: zemin `highlightSurface`, `radius.md`, iç boşluk yatay `md` dikey `sm`, yazı `label` ve `text`
+2. İki **kulvar**. Üst satır: solda ad (`label`), kendi adında yanında `home.you` (`textMuted`); sağda `summary.choresCount` (`heading`). `xs` altında **pist**
+3. 1px `divider`, altında tek satır: solda `summary.chores` (`caption`, `textMuted`), sağda evin toplamı (`label`)
+4. Gerekiyorsa `summary.race.together`, sonra `summary.race.former` (`caption`, `textMuted`), aralarında `xs`
+
+- **Pist:** 24px yüksek yer; ortasında 8px, `radius.pill`, `divider` renginde yol. Kişinin sayısı kadarı kendi renginde dolar, ucunda 24px üye işareti (yarım daire) durur. Büyük sayı pistin sonuna varır, öbürü ona oranla (sayı / büyük sayı) ilerler; sayı 0 ise işaret başta durur. İşaret pistin dışına taşmaz.
+- **Renk:** Evi kuran `brand.coral`, sonradan katılan `brand.blue`; "Ev" ekranındakiyle ve iki telefonda aynı. Süstür: kim olduğu adla, sayısı yazıyla anlatılır. Önde olmak rengi değiştirmez.
+- **Eşit davranış:** İki kulvar aynı boyda ve aynı stildedir; ikinci sıradaki soluklaşmaz. Aradaki fark, "geride", "az", "kaybetti", kırmızı, rozet, kupa, puan ve öğüt yoktur.
+- **Sıra:** Büyük sayı üstte. Eşitlikte evi kuran üstte; evi kuran ayrıldıysa önce katılan. Kendi telefonunda da kişi kendini üste almaz.
+
+Durum şeridi:
+
+| | İçinde bulunulan ay | Bitmiş ay |
+| --- | --- | --- |
+| Biri önde | `summary.race.leading` | `summary.race.finishedAhead` |
+| Eşit | `summary.race.tied` | `summary.race.finishedTied` |
+
+Ad iki telefonda da aynı yazar ("Deniz önde"); "sen" yalnızca kulvarda görünür. Ayın bitip bitmediğini sunucunun ayı belirler.
+
+**Yarışın özel hâlleri**
+
+| Durum | Görünen |
+| --- | --- |
+| Biri 0, öbürü değil | Olağan yarış; 0 olan "0 iş" yazar, işareti baştadır |
+| İkisi de 0, evin toplamı 0 | Ortak görünümdeki `summary.noChores` |
+| İkisi de 0, toplam 0 değil (işleri ayrılan kişi yapmış) | Ortak görünüm, altında `summary.race.former`. Şerit ve kulvar yok |
+| Şu anki iki üyenin birlikte yaptığı iş var | `summary.race.together` |
+| Toplamda, ayrılan kişinin tek başına yaptığı iş var | `summary.race.former`; ad, sayı ve kulvar yok |
+| Üye ayrıldı | Ev tek üyelidir: ortak görünüm |
 
 ## Durumlar
 İki kart birbirini beklemez; her birinin durumu ayrıdır (H24.3).
 
 | Durum | Görünen |
 | --- | --- |
-| Dolu | İki kart |
+| Dolu | İki kart; iş kartı ortak ya da yarış |
 | O ay gider yok | Para kartında `expenses.total`, altında `expenses.emptyMonth.title` (`body`). 0,00 TL ve kategori satırı yok |
 | O ay iş yok | İş kartında `summary.noChores` |
 | İkisi de yok | İki kart, ikisinde de kendi cümlesi. Logo, düğme ve çağrı yok |
-| Yükleniyor | Kartların adı görünür (`expenses.total`, `summary.chores`), altında ortalı dönen gösterge |
+| Yükleniyor | Kartların adı görünür (`expenses.total`, `summary.chores`), altında ortalı dönen gösterge. Yarış açıkken de ad budur; görünüm bilgiyle birlikte gelir |
 | Bir bölüm okunamadı | O kartta ad, altında E8 ya da E9 kutusu ve `common.retry`. Öbür kart olağan görünür; düğme yalnızca bu bölümü okur |
 | İkisi de okunamadı | Kart yok; mesaj kutusu yerinde tek kutu (biri E8 ise E8) ve `common.retry`, ikisini de okur. Ay satırı çalışır |
 | Yenilenemedi, bilgi ekranda | Kartlar kalır; mesaj kutusu yerinde `summary.notUpdated` ve `common.retry`. E8 ve E9'da aynı metin |
-| Tek üyeli ev | Aynı ekran; davet ya da ikinci kişiden söz edilmez |
+| Tek üyeli ev | Aynı ekran, iş kartı ortak; davet ya da ikinci kişiden söz edilmez |
+| Oyunlaştırma ekran açıkken değişti | Kart kendiliğinden öbür görünüme geçer, mesaj çıkmaz. Kapatılınca kişi sayıları hemen kalkar, eldeki eski bilgiden de gösterilmez (H25.5) |
 | Ev arkadaşı evi | Aynı ekran, para kartında `expenses.notSplit` |
 
 - Yüklenirken ya da hata varken 0, 0,00 TL ve boş ay cümleleri bir an bile görünmez (H24.4).
@@ -75,17 +117,19 @@ Kurallar "Giderler"deki gibidir (`giderler.md`, `fit-words.ts`):
 
 - Kategori adı ve tutar yan yana sığmıyorsa o satırda tutar adın altına, sola yaslı iner; çubuk en altta kalır. Her satır kendi içeriğine göre karar verir.
 - Tutar bölünmez. Toplam normal boyda sığmazsa `heading` stiline iner.
-- "42 iş" boşluktan alt satıra geçebilir, sayı bölünmez.
-- Sınanacaklar: 320 genişlik; yazı 1, 1,235, 2 ve 3,1 kat; toplamda 22.000.000,00 TL; "Ev ihtiyaçları", "Household items"; dokuz kategorinin hepsi.
+- "22 iş" boşluktan alt satıra geçebilir, sayı bölünmez. Binlik ayırıcı tutarlardaki gibidir: "1.250 iş" / "1,250 chores".
+- **Kulvar:** Ad ve sayı yan yana sığmıyorsa sayı adın altına iner, pist en altta kalır. İki kulvardan biri inerse öbürü de iner ki eşit görünsünler. 20 karakterlik boşluksuz ad kendi hücresinde alt satıra geçer; `home.you` tam görünür. Durum şeridi satır atlayarak büyür. Pist ve işaret yazıyla büyümez.
+- Sınanacaklar: 320 genişlik; yazı 1, 1,235, 2 ve 3,1 kat; toplamda 22.000.000,00 TL; "Ev ihtiyaçları", "Household items"; dokuz kategorinin hepsi; yarışta 20 karakterlik ad ve dört haneli sayı.
 
 ## Ekran okuyucu
 - Giriş satırı tek düğmedir, etiketi `summary.title`. "›" gizlenir.
 - Açılınca odak başlığa gelir. Sıra yerleşimle aynıdır.
 - Para kartında ad ve toplam tek öğedir: "Evin toplamı, 4.800,00 TL". Her kategori satırı tek öğedir: "Market, 1.245,50 TL". Çubuk gizlenir.
-- İş kartı tek öğedir: "Evde tamamlanan işler, 42 iş".
-- Ay düğmeleri `expenses.previousMonth`, `expenses.nextMonth`. Ay değişince yeni ay, bilgiler gelince toplam ve iş sayısı bir kez duyurulur; odak düğmede kalır.
+- Ortak iş kartı tek öğedir: "Evde tamamlanan işler, 22 iş".
+- Yarışta sıra: ad ve durum tek öğe ("İş yarışı, Deniz önde"), her kulvar tek öğe ("Deniz, 15 iş"; kendi satırında `home.youLabel` ile "Ada, sen, 12 iş"), evin toplamı tek öğe, sonra cümleler. Pist ve işaret gizlenir.
+- Ay düğmeleri `expenses.previousMonth`, `expenses.nextMonth`. Ay değişince yeni ay, bilgiler gelince toplam ve evin iş sayısı (yarışta durum şeridi) bir kez duyurulur; odak düğmede kalır.
 - Dönen göstergenin etiketi `common.loading`; iki kart birlikte yüklenirken bir kez duyurulur. Mesaj kutusu görününce okunur.
 - Diğer telefondan gelen değişiklik duyurulmaz.
 
 ## Açık ve koyu tema
-Yalnızca var olan tokenlar kullanılır, yeni token yoktur. Metinler `text` ve `textMuted`, ikisi de `surface` üstünde 4,5'in üzerindedir (`tema.md`). Çubuk süstür; aynı bilgi tutar olarak yazar.
+Yalnızca var olan tokenlar kullanılır, yeni token yoktur. Metinler `text` ve `textMuted`, ikisi de `surface` üstünde 4,5'in üzerindedir (`tema.md`). Durum şeridindeki `text`, `highlightSurface` üstünde iki temada da 4,5'in üzerindedir. Çubuk ve pist süstür; aynı bilgi yazıyla da vardır. Mercan ve mavi koyu temada değişmez.
