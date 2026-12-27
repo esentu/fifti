@@ -370,6 +370,7 @@ sequenceDiagram
   Note over U: listeyi günceller
 ```
 
+- Kilit sırası her yerde aynıdır: kişi, ev, evin satırları. Hesap silme bir fonksiyon değildir; aynı sırayı `profiles` tetikleyicisi `lock_homes_of_deleted_profile` sağlar. Hesaba bağlanan yeni bir tablo eklenirse o tablonun evi de tetikleyiciye eklenir.
 - `public` fonksiyonlar yalnızca aynı adlı `private` fonksiyonu çağırır; kural `private`'takindedir.
 - Beklenen hatalar HTTP 200 ile `ok: false` ve `error` olarak döner. Hata adını ekrandaki metne [household.ts](../src/lib/household.ts) ve [tasks.ts](../src/lib/tasks.ts) çevirir.
 - Sözleşme: [ev-fonksiyonlari.md](api/ev-fonksiyonlari.md), [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md), [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
@@ -508,6 +509,7 @@ Uygulanmış bir migration yeniden çalışmaz; değişiklik yeni bir dosyayla g
 | [20261226160000_evden_ayrilma.sql](../supabase/migrations/20261226160000_evden_ayrilma.sql) | `delete_household`*, `leave_household` |
 | [20261226170000_ad_degistirme.sql](../supabase/migrations/20261226170000_ad_degistirme.sql) | `handle_new_user`*, `update_display_name`, `notify_name_changed` |
 | [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql) | `month_start`, `earliest_expense_date`, `clean_note`, `resolve_payer`, `expense_json`, `get_expenses`, `create_expense`, `update_expense`, `delete_expense`, `write_budget`, `set_budget`, `remove_budget`, `notify_expenses_changed` |
+| [20261226190000_hesap_silme_kilit_sirasi.sql](../supabase/migrations/20261226190000_hesap_silme_kilit_sirasi.sql) | `lock_homes_of_deleted_profile` |
 
 \* Daha eski bir dosyada da geçer; oradaki `private` hâli geçersizdir.
 
