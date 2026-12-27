@@ -68,11 +68,11 @@ test.each([
 test('Bugün: "Geri al"a ayrılan yer dar ekranda görev adını bölmez', async () => {
   await phone(1.3, 320);
   await render(todayRow(task));
-  // Yalnızca "⋯" sayılsaydı 1,15 olurdu; "Geri al" ondan geniştir.
-  expect(limit(TITLE)).toBeLessThan(1.1);
+  // Yalnızca "⋯" sayılsaydı 1,09 olurdu; "Geri al" ondan geniştir.
+  expect(limit(TITLE)).toBeLessThan(1.05);
   // Yazı büyükken "Geri al" alta iner, yeri başlığa kalır.
   await phone(1.4, 320);
-  expect(limit(TITLE)).toBeGreaterThan(1.1);
+  expect(limit(TITLE)).toBeGreaterThan(1.05);
 });
 
 test('Bugün: iş tamamlanınca görev adının boyu değişmez', async () => {
