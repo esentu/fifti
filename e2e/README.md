@@ -8,6 +8,7 @@ yalnızca **yerel Supabase** ile çalışır; `.env` okunmaz.
 | --- | --- |
 | `ev-akisi.yaml` | Hesap aç, ev kur, üç sekmede gezin, kodu yenile, çık, gir, evi sil (Türkçe) |
 | `gorev-akisi.yaml` | Görev ekle, tamamla, geri al, "Gerektiğinde" görevi iki kez tamamla, düzenle, sil (Türkçe) |
+| `gider-akisi.yaml` | Gider ekle, geçmiş aya ekle, aylar arasında gez, düzenle, sil (Türkçe) |
 | `ayrilma-akisi.yaml` | İkinci kişi kodla katılır, görev alır, vazgeçer, ayrılır; eski kod reddedilir, görev "Birlikte" kalır (Türkçe) |
 | `parcalar/` | Akışların ortak adımları; tek başına çalıştırılmaz |
 | `kur.sh` | Araçları indirir, `fifti-qa` simülatörünü oluşturur (bir kez) |
