@@ -7,13 +7,15 @@ import { useDoneBy } from '@/i18n/use-done-by';
 import { useFormatDay } from '@/i18n/use-format-day';
 import type { Household } from '@/lib/household';
 import type { Task } from '@/lib/tasks';
-import { LARGE_TEXT, size, spacing, useColors } from '@/theme';
+import { LARGE_TEXT, size, spacing, typography, useColors } from '@/theme';
+import { textWidth } from '@/theme/fit-words';
 
 import { AppText } from './app-text';
 import { AssigneeLine, useAssigneeName } from './assignee-line';
 import { CheckCircle } from './check-circle';
 import { CompletionLine, UndoButton } from './completion-line';
 import { RowError } from './row-error';
+import { RowSign } from './row-sign';
 
 type TodayRowProps = {
   task: Task;
@@ -31,7 +33,8 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
   const colors = useColors();
   const formatDay = useFormatDay();
   const doneBy = useDoneBy();
-  const largeText = useWindowDimensions().fontScale > LARGE_TEXT;
+  const { fontScale } = useWindowDimensions();
+  const largeText = fontScale > LARGE_TEXT;
   const middle = useRef<ComponentRef<typeof View>>(null);
   const assignee = useAssigneeName()(task.assignee);
   // Tamamlanınca satır kısalmaz; alttaki satırlar parmağın altından kaymaz.
@@ -48,6 +51,9 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
     task.due_on &&
     t('today.dueOn', { date: formatDay(task.due_on) });
   const open = () => onOpen(middle);
+  // Dairenin ve sağdaki düğmenin yeri. İş tamamlanınca da aynıdır, başlığın boyu değişmez.
+  const undoWidth = largeText ? 0 : textWidth(t('task.undo'), typography.label.fontSize) * fontScale;
+  const besideTitle = CIRCLE_SPACE + spacing.sm + Math.max(size.touchTarget, undoWidth);
   const undo = completion && (
     <UndoButton
       title={task.title}
@@ -82,7 +88,7 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
         </Pressable>
         {completion ? (
           <View ref={middle} accessible style={[styles.middle, { minHeight: Math.max(size.touchTarget, pendingHeight) }]}>
-            <AppText variant="label" color="textMuted">
+            <AppText variant="label" color="textMuted" besideWidth={besideTitle}>
               {task.title}
             </AppText>
             <AppText variant="caption" color="textMuted">
@@ -99,7 +105,9 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
             onPress={open}
             onLayout={({ nativeEvent }) => setPendingHeight(nativeEvent.layout.height)}
             style={({ pressed }) => [styles.middle, pressed && styles.pressed]}>
-            <AppText variant="label">{task.title}</AppText>
+            <AppText variant="label" besideWidth={besideTitle}>
+              {task.title}
+            </AppText>
             <AssigneeLine assignee={task.assignee} members={members} />
             {dueOn && <AppText variant="caption">{dueOn}</AppText>}
           </Pressable>
@@ -116,9 +124,7 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
             disabled={locked}
             onPress={open}
             style={({ pressed }) => [styles.more, (pressed || locked) && styles.pressed]}>
-            <AppText variant="heading" color="textMuted">
-              ⋯
-            </AppText>
+            <RowSign sign="⋯" />
             {/* "Geri al" gelince başlığın yeri daralmaz, satır sayısı değişmez. */}
             {!largeText && (
               <AppText variant="label" style={styles.reserved}>
@@ -161,6 +167,7 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
 
 /** Daire, dokunma alanının içinde bu kadar içeridedir; satır kart başlığıyla hizalanır. */
 const CIRCLE_INSET = (size.touchTarget - size.check) / 2;
+const CIRCLE_SPACE = size.touchTarget - CIRCLE_INSET + spacing.sm;
 
 const styles = StyleSheet.create({
   row: { paddingVertical: spacing.sm },
@@ -181,6 +188,6 @@ const styles = StyleSheet.create({
   },
   undoBelow: { alignItems: 'flex-start' },
   reserved: { height: 0, opacity: 0 },
-  below: { paddingLeft: size.touchTarget - CIRCLE_INSET + spacing.sm },
+  below: { paddingLeft: CIRCLE_SPACE },
   pressed: { opacity: 0.6 },
 });

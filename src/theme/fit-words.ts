@@ -17,6 +17,9 @@ const visibleChars = (word: string) =>
 const wordWidth = (word: string) =>
   [...visibleChars(word)].reduce((sum, char) => sum + charWidth(char), 0);
 
+/** Tek satırdaki yazının yaklaşık genişliği */
+export const textWidth = (text: string, fontSize: number) => wordWidth(text) * fontSize;
+
 /**
  * En uzun kelimenin verilen genişliğe tek satırda sığdığı en büyük yazı büyütmesi. 1'in altına
  * inmez: normal boyda da sığmayan kelime (ör. boşluksuz uzun ev adı) alt satıra geçer.

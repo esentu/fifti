@@ -36,22 +36,35 @@ export function useJoinedHome() {
   useEffect(() => {
     let open = true;
     let inBackground = false;
+    // Okuma başarısız oldu ama arka plan yüzünden yeniden denenmedi.
+    let abandoned = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const start = async (retryAfter = RETRY_MS) => {
       clearTimeout(timer);
-      if ((await checkHome.current()) || !open || inBackground) return;
+      timer = undefined;
+      abandoned = false;
+      if ((await checkHome.current()) || !open) return;
+      if (inBackground) {
+        abandoned = true;
+        return;
+      }
       timer = setTimeout(() => void start(Math.min(retryAfter * 2, MAX_RETRY_MS)), retryAfter);
     };
     const unsubscribe = onLiveChange((change) => {
       if (change === 'all') void start();
     });
-    // Arka planda denenmez; öne gelince canlı bağlantı yeniden kurulur ve ev yine okunur.
+    // Arka planda denenmez. Öne gelince canlı bağlantı kurulamasa da bırakılan deneme sürer.
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'background') {
         inBackground = true;
+        if (timer) abandoned = true;
         clearTimeout(timer);
+        timer = undefined;
       }
-      if (state === 'active') inBackground = false;
+      if (state === 'active') {
+        inBackground = false;
+        if (abandoned) void start();
+      }
     });
     return () => {
       appState.remove();

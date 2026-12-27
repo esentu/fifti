@@ -133,8 +133,11 @@ export function useHomeState() {
     setMessage((current) => {
       // Bağlantı geldi: yenilemenin kendi hatası kalkar, öbür mesajlar okunana kadar durur.
       if (current?.retry) return null;
-      // E15 tek kişilik evi anlatır; düğmesi kapansa da okunana kadar durur.
+      // E10, E11 ve E15 işlem sürerken değişen kişi sayısını anlatır; düğmesi kapansa da durur.
       if (current?.key === 'error.lastMember') return fresh.invite ? current : null;
+      if (current?.key === 'error.renewHomeFull' || current?.key === 'error.deleteHomeFull') {
+        return fresh.invite ? null : current;
+      }
       // Kişi sayısı değişti: kapanan işlemin mesajı da gider.
       const places: HomeMessage['place'][] = fresh.invite
         ? ['top', 'invite', 'delete']
@@ -179,7 +182,7 @@ export function useHomeState() {
       }
       setMessage(
         result.failure === 'full'
-          ? { place: 'top', key: 'error.renewHomeFull', tone: 'info' }
+          ? { place: 'invite', key: 'error.renewHomeFull', tone: 'info' }
           : { place: 'invite', key: `error.${result.failure}`, tone: 'error' },
       );
       return result.failure === 'full'
@@ -242,7 +245,7 @@ export function useHomeState() {
       }
       setMessage(
         result.failure === 'full'
-          ? { place: 'top', key: 'error.deleteHomeFull', tone: 'error' }
+          ? { place: 'delete', key: 'error.deleteHomeFull', tone: 'error' }
           : { place: 'delete', key: `error.${result.failure}`, tone: 'error' },
       );
       return { homeId: home.id, action: result.failure === 'full' ? 'rejected' : 'delete' };
