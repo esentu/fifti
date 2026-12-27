@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { radius, size, spacing, useColors } from '@/theme';
 
 import { AppText } from './app-text';
+import { ARROW_SPACE, RowSign } from './row-sign';
 
 type LinkCardProps = { title: string; body: string; onPress: () => void };
 
@@ -23,12 +24,12 @@ export function LinkCard({ title, body, onPress }: LinkCardProps) {
         },
       ]}>
       <View style={styles.texts}>
-        <AppText variant="heading">{title}</AppText>
+        <AppText variant="heading" besideWidth={ARROW_SPACE}>
+          {title}
+        </AppText>
         <AppText color="textMuted">{body}</AppText>
       </View>
-      <AppText variant="heading" color="textMuted">
-        ›
-      </AppText>
+      <RowSign sign="›" />
     </Pressable>
   );
 }

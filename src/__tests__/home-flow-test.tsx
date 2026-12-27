@@ -318,7 +318,7 @@ describe('evden ayrılma', () => {
     expect(server.count('leave_household')).toBe(1);
   });
 
-  test('H14.7, E15: eş önce ayrılmışsa üstte bilgi, ekran tek üyeli', async () => {
+  test('H14.7, E15: eş önce ayrılmışsa düğmenin üstünde bilgi, ekran tek üyeli', async () => {
     const { home, ada, can } = await openFull();
     server.leave(can);
     await leaveHome();
@@ -328,8 +328,29 @@ describe('evden ayrılma', () => {
     expect(button(tr.homeLeave.action)).toBeDisabled();
     expect(button(tr.homeDelete.action)).toBeEnabled();
     expect(home.members).toEqual([ada]);
+    // Mesaj "Evi yönet" kartında, basılan düğmenin hemen üstündedir.
+    const texts = screen.getAllByText(/./).map((item) => item.props.children);
+    expect(texts[texts.indexOf(tr.homeLeave.action) - 1]).toBe(tr.error.lastMember);
+    await pull();
+    await wait(50);
+    gone(tr.error.lastMember);
     await press(tr.home.invite.renew);
     await see(tr.home.invite.renewed);
+    gone(tr.error.lastMember);
+  });
+
+  test('E15 okunana kadar durur; yenileme ya da yeni katılan kişi kaldırır', async () => {
+    const { home, can } = await openFull();
+    server.leave(can);
+    await leaveHome();
+    await see(tr.home.invite.expired);
+    // Uygulama öne gelince yapılan sessiz yenileme mesajı silmez.
+    await appState('background', 'active');
+    await wait(1_000);
+    expect(screen.getByText(tr.error.lastMember)).toBeTruthy();
+    home.members.push(can);
+    await appState('background', 'active');
+    await see(tr.home.invite.full);
     gone(tr.error.lastMember);
   });
 

@@ -35,7 +35,6 @@ export default function HomeScreen() {
   // Ev silinince ya da çıkış yapılınca ekran kapanana kadar bir an boş kalır.
   if (!household) return null;
 
-  const { invite } = household;
   const messageAt = (place: HomeMessage['place']) => (message?.place === place ? message : null);
 
   return (
@@ -60,20 +59,14 @@ export default function HomeScreen() {
         <Card title={t('home.members')}>
           <MemberList members={household.members} />
         </Card>
-        {invite ? (
-          <InviteCard
-            invite={invite}
-            message={messageAt('invite')}
-            uncertain={home.uncertain}
-            renewing={busy === 'renew'}
-            locked={busy !== null && busy !== 'renew'}
-            onRenew={() => void home.renew(household)}
-          />
-        ) : (
-          <Card title={t('home.invite.title')}>
-            <AppText color="textMuted">{t('home.invite.full')}</AppText>
-          </Card>
-        )}
+        <InviteCard
+          invite={household.invite}
+          message={messageAt('invite')}
+          uncertain={home.uncertain}
+          renewing={busy === 'renew'}
+          locked={busy !== null && busy !== 'renew'}
+          onRenew={() => void home.renew(household)}
+        />
         <ManageHomeCard
           household={household}
           busy={busy}

@@ -2,7 +2,7 @@
 -- tablo RLS'siz kalırsa ya da fazladan yetki alırsa bu dosya kırılır.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(22);
 
 select columns_are('public', 'profiles',
   array['id', 'display_name', 'created_at'], 'profiles sütunları');
@@ -20,6 +20,14 @@ select columns_are('private', 'tasks',
 select columns_are('private', 'task_completions',
   array['id', 'task_id', 'request_id', 'period_start', 'completed_at', 'completed_on', 'together',
     'done_by', 'done_with', 'undone_at'], 'task_completions sütunları (puan yok)');
+select columns_are('private', 'expenses',
+  array['id', 'household_id', 'create_request_id', 'amount', 'category', 'spent_on', 'note',
+    'paid_from_shared', 'payer_user_id', 'created_at'], 'expenses sütunları (ekleyen tutulmaz)');
+select columns_are('private', 'deleted_expenses',
+  array['id', 'household_id', 'create_request_id'], 'Silinen giderden yalnızca kimlikler kalır (H17.5)');
+select columns_are('private', 'expense_edits', array['expense_id', 'request_id'], 'expense_edits sütunları');
+select columns_are('private', 'budgets', array['household_id', 'amount'], 'budgets sütunları');
+select columns_are('private', 'budget_requests', array['household_id', 'request_id'], 'budget_requests sütunları');
 
 select is_empty(
   $$select table_schema, table_name, column_name
@@ -88,7 +96,11 @@ select results_eq(
       ('public.complete_task'), ('public.create_household'), ('public.create_task'),
       ('public.delete_household'), ('public.delete_task'), ('public.get_my_household'),
       ('public.get_tasks'), ('public.join_household'), ('public.leave_household'), ('public.renew_invite_code'),
-      ('public.undo_completion'), ('public.update_display_name'), ('public.update_task')
+      ('public.undo_completion'), ('public.update_display_name'), ('public.update_task'),
+      ('private.create_expense'), ('private.delete_expense'), ('private.get_expenses'),
+      ('private.remove_budget'), ('private.set_budget'), ('private.update_expense'),
+      ('public.create_expense'), ('public.delete_expense'), ('public.get_expenses'),
+      ('public.remove_budget'), ('public.set_budget'), ('public.update_expense')
     ) v(f) order by 1$$,
   'Yalnızca authenticated, yalnızca izin verilen fonksiyonları çağırabilir'
 );

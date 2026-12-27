@@ -10,6 +10,7 @@ import { size, spacing } from '@/theme';
 
 import { AppText } from './app-text';
 import { AssigneeLine, useAssigneeName } from './assignee-line';
+import { ARROW_SPACE, RowSign } from './row-sign';
 
 type TaskRowProps = {
   task: Task;
@@ -37,16 +38,16 @@ export function TaskRow({ task, today, members, onPress }: TaskRowProps) {
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.texts}>
-        <AppText variant="label">{task.title}</AppText>
+        <AppText variant="label" besideWidth={ARROW_SPACE}>
+          {task.title}
+        </AppText>
         <AppText variant="caption" color="textMuted">
           {repeat}
         </AppText>
         <AssigneeLine assignee={task.assignee} members={members} />
         {dayText && <AppText variant="caption">{dayText}</AppText>}
       </View>
-      <AppText variant="heading" color="textMuted">
-        ›
-      </AppText>
+      <RowSign sign="›" />
     </Pressable>
   );
 }
