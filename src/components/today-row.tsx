@@ -10,7 +10,7 @@ import type { Task } from '@/lib/tasks';
 import { LARGE_TEXT, size, spacing, typography, useColors } from '@/theme';
 import { textWidth } from '@/theme/fit-words';
 
-import { AppText } from './app-text';
+import { AppText, useDetailScale } from './app-text';
 import { AssigneeLine, useAssigneeName } from './assignee-line';
 import { CheckCircle } from './check-circle';
 import { CompletionLine, UndoButton } from './completion-line';
@@ -54,6 +54,7 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
   // Dairenin ve sağdaki düğmenin yeri. İş tamamlanınca da aynıdır, başlığın boyu değişmez.
   const undoWidth = largeText ? 0 : textWidth(t('task.undo'), typography.label.fontSize) * fontScale;
   const besideTitle = CIRCLE_SPACE + spacing.sm + Math.max(size.touchTarget, undoWidth);
+  const detailScale = useDetailScale()(task.title, besideTitle);
   const undo = completion && (
     <UndoButton
       title={task.title}
@@ -91,7 +92,11 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
             <AppText variant="label" color="textMuted" besideWidth={besideTitle}>
               {task.title}
             </AppText>
-            <AppText variant="caption" color="textMuted">
+            <AppText
+              variant="caption"
+              color="textMuted"
+              besideWidth={besideTitle}
+              maxFontSizeMultiplier={detailScale}>
               {doneBy(completion)}
             </AppText>
           </View>
@@ -108,8 +113,20 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
             <AppText variant="label" besideWidth={besideTitle}>
               {task.title}
             </AppText>
-            <AssigneeLine assignee={task.assignee} members={members} />
-            {dueOn && <AppText variant="caption">{dueOn}</AppText>}
+            <AssigneeLine
+              assignee={task.assignee}
+              members={members}
+              besideWidth={besideTitle}
+              maxScale={detailScale}
+            />
+            {dueOn && (
+              <AppText
+                variant="caption"
+                besideWidth={besideTitle}
+                maxFontSizeMultiplier={detailScale}>
+                {dueOn}
+              </AppText>
+            )}
           </Pressable>
         )}
         {completion ? (

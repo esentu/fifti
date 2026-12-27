@@ -1,7 +1,8 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { radius, size, spacing, useColors } from '@/theme';
+import { radius, size, spacing, typography, useColors } from '@/theme';
+import { largestScale } from '@/theme/fit-words';
 
 import { AppText } from './app-text';
 import { TabIcon, type TabName } from './tab-icon';
@@ -9,6 +10,15 @@ import { TabIcon, type TabName } from './tab-icon';
 /** Alt menü (docs/design/alt-menu.md). Telefonun alt güvenli alanını bu bileşen ekler. */
 export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const colors = useColors();
+  const { width } = useWindowDimensions();
+  const tabWidth = (width - insets.left - insets.right) / state.routes.length;
+  // En uzun sekme adı tek satırda kalır, dört yazı da aynı boydadır.
+  const textScale = Math.min(
+    MAX_SCALE,
+    ...state.routes.map(({ key }) =>
+      largestScale(descriptors[key].options.title ?? '', typography.captionStrong.fontSize, tabWidth),
+    ),
+  );
 
   return (
     <View
@@ -57,7 +67,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
             <AppText
               variant="captionStrong"
               color={selected ? 'text' : 'textMuted'}
-              maxFontSizeMultiplier={1.5}
+              maxFontSizeMultiplier={textScale}
               style={styles.label}>
               {label}
             </AppText>
@@ -67,6 +77,8 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
     </View>
   );
 }
+
+const MAX_SCALE = 1.5;
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', borderTopWidth: size.outline },

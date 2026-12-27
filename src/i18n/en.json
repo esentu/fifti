@@ -13,7 +13,10 @@
   },
   "date": {
     "today": "today",
-    "tomorrow": "tomorrow"
+    "tomorrow": "tomorrow",
+    "todayOption": "Today",
+    "yesterdayOption": "Yesterday",
+    "otherOption": "Another day"
   },
   "weekday": {
     "long": {
@@ -95,6 +98,32 @@
     },
     "difficulty": {
       "label": "How hard is it?"
+    },
+    "amount": {
+      "label": "Amount",
+      "hint": "Example: 1250.50",
+      "understood": "Will be saved as: %{amount}",
+      "required": "Enter the amount.",
+      "invalid": "We couldn't read this amount. Example: 1250.50",
+      "tooSmall": "The amount needs to be at least %{min}.",
+      "tooLarge": "The amount can be up to %{max}."
+    },
+    "category": {
+      "label": "What was it for?",
+      "required": "Choose a category."
+    },
+    "payer": {
+      "label": "Who paid?"
+    },
+    "expenseDate": {
+      "label": "When?",
+      "hint": "You can choose any day up to today.",
+      "outOfRange": "Choose a day between %{date} and today."
+    },
+    "note": {
+      "label": "Note",
+      "hint": "Optional, up to 50 characters. Everyone in the home can see it, including anyone who joins later.",
+      "tooLong": "A note can be up to 50 characters."
     }
   },
   "signIn": {
@@ -134,7 +163,8 @@
   "tab": {
     "today": "Today",
     "tasks": "Tasks",
-    "home": "Home"
+    "home": "Home",
+    "expenses": "Expenses"
   },
   "today": {
     "empty": {
@@ -263,12 +293,12 @@
   "homeDelete": {
     "action": "Delete home",
     "confirmTitle": "Delete this home?",
-    "confirmBody": "%{home}, its invite code and all its tasks will be deleted. This can't be undone. You keep your account and can set up or join another home.",
+    "confirmBody": "%{home}, its invite code, all its tasks, expenses and budget will be deleted. This can't be undone. You keep your account and can set up or join another home.",
     "cancel": "Cancel",
     "confirm": "Delete home",
     "deleting": "Deleting your home",
     "done": "Your home was deleted.",
-    "hint": "The home and all its tasks are deleted for good.",
+    "hint": "The home, all its tasks and all its expenses are deleted for good.",
     "closed": "A home with two people can't be deleted. You can leave it instead."
   },
   "settings": {
@@ -307,15 +337,75 @@
     "taskDeleted": "This task has been deleted.",
     "memberLeft": "The other person has left the home. Check your choice.",
     "undoExpired": "This was completed more than 24 hours ago, so it can't be undone.",
-    "lastMember": "You're the only one left in this home. To leave, you can delete it."
+    "lastMember": "You're the only one left in this home. To leave, you can delete it.",
+    "expenseDeleted": "This expense has been deleted."
   },
   "homeLeave": {
     "action": "Leave home",
-    "hint": "The other person and the tasks stay.",
+    "hint": "The other person, the tasks and the expenses stay.",
     "closed": "You're the only one here right now. To leave, you can delete the home.",
     "confirmTitle": "Leave this home?",
-    "confirmBody": "%{name} and the tasks stay. You won't be able to see this home anymore; to come back, you'll need a new invite code. You keep your account.",
+    "confirmBody": "%{name}, the tasks and the expenses stay. You won't be able to see this home anymore; to come back, you'll need a new invite code. You keep your account.",
     "leaving": "Leaving the home",
     "done": "You left the home."
+  },
+  "expenses": {
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "backToThisMonth": "Back to this month",
+    "total": "Home total",
+    "empty": {
+      "title": "No expenses yet",
+      "body": "Write down what you spend on your home and see the month's total together. Fifti only keeps a record; it never moves money.",
+      "add": "Add your first expense"
+    },
+    "emptyMonth": {
+      "title": "No expenses in this month"
+    }
+  },
+  "expense": {
+    "add": "Add expense",
+    "edit": "Edit expense",
+    "paidBy": {
+      "me": "Paid by you",
+      "other": "Paid by %{name}",
+      "shared": "Paid from the joint account",
+      "former": "Paid by someone who left the home"
+    },
+    "added": "Added: %{date}.",
+    "saved": "Saved.",
+    "savedMoved": "Saved. This expense is now in %{month}.",
+    "category": {
+      "groceries": "Groceries",
+      "rent": "Rent and fees",
+      "bills": "Bills",
+      "diningOut": "Eating out",
+      "household": "Household items",
+      "transport": "Transport",
+      "children": "Children",
+      "fun": "Fun",
+      "other": "Other"
+    },
+    "payer": {
+      "me": "Me",
+      "shared": "Joint account",
+      "sharedHint": "If it came from money you share.",
+      "former": "Someone who left the home"
+    }
+  },
+  "expenseForm": {
+    "addTitle": "New expense",
+    "editTitle": "Edit expense",
+    "add": "Add expense",
+    "adding": "Adding the expense",
+    "save": "Save",
+    "saving": "Saving"
+  },
+  "expenseDelete": {
+    "action": "Delete expense",
+    "confirmTitle": "Delete this expense?",
+    "confirmBody": "%{category}, %{amount}. It will be removed from the list and the total. This can't be undone.",
+    "deleting": "Deleting the expense",
+    "done": "Expense deleted."
   }
 }

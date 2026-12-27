@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useEffect, useRef, type ComponentRef } from 'react';
-import { Keyboard, ScrollView, View } from 'react-native';
+import { Dimensions, Keyboard, ScrollView, View, Text } from 'react-native';
 
 import { Screen, useRevealField } from '../screen';
 import { TextField } from '../text-field';
@@ -16,7 +16,9 @@ jest.mock('react-native-safe-area-context', () => ({
 type Measure = (done: (x: number, y: number, width: number, height: number) => void) => void;
 
 const keyboardListeners = new Set<() => void>();
-const openKeyboard = () => act(async () => keyboardListeners.forEach((listen) => listen()));
+const willShowListeners = new Set<() => void>();
+const openKeyboard = () =>
+  act(async () => [...willShowListeners, ...keyboardListeners].forEach((listen) => listen()));
 
 // Taklit ScrollView'larda bu işlevler ortaktır.
 const scroll = new (ScrollView as any)({}) as {
@@ -26,10 +28,17 @@ const scroll = new (ScrollView as any)({}) as {
 
 beforeEach(() => {
   keyboardListeners.clear();
+  willShowListeners.clear();
   jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
     const run = listener as () => void;
     if (event === 'keyboardDidShow') keyboardListeners.add(run);
-    return { remove: () => keyboardListeners.delete(run) } as never;
+    if (event === 'keyboardWillShow') willShowListeners.add(run);
+    return {
+      remove: () => {
+        keyboardListeners.delete(run);
+        willShowListeners.delete(run);
+      },
+    } as never;
   });
   scroll.scrollTo.mockClear();
   // Ekran 600 yüksekliğinde; ölçülen her bölüm onun altında kalır.
@@ -83,4 +92,26 @@ test('odaktaki alan klavye açılınca izlenir, odak gidince bırakılır', asyn
   await fireEvent(second, 'blur', {});
   expect(await moves()).toBe(0);
   measure.mockRestore();
+});
+
+test.each([
+  [1, false],
+  [3.1, true],
+])('#78: yazı %s kat, klavye açıkken alt çubuk içeriğin sonunda: %s', async (fontScale, inContent) => {
+  await act(async () =>
+    Dimensions.set({ window: { width: 375, height: 667, scale: 2, fontScale } } as never),
+  );
+  await render(
+    <Screen footer={<Text>Ekle</Text>}>
+      <TextField label="Ad" />
+    </Screen>,
+  );
+  const scrolls = () => {
+    const [view] = screen.container.queryAll(({ type }) => type === 'RCTScrollView');
+    return view.queryAll((item) => item.props.children === 'Ekle').length > 0;
+  };
+  expect(scrolls()).toBe(false);
+  await openKeyboard();
+  expect(screen.getAllByText('Ekle')).toHaveLength(1);
+  expect(scrolls()).toBe(inContent);
 });

@@ -6,12 +6,13 @@ Fifti bugün nasıl çalışıyor ve bir şeyi değiştirmek için nereye bakıl
 1. [Ekran haritası](#1-ekran-haritası)
 2. [Hesap ve ev](#2-hesap-ve-ev)
 3. [Bir görevin yolculuğu](#3-bir-görevin-yolculuğu)
+4. [Bir giderin yolculuğu](#4-bir-giderin-yolculuğu)
 
 **Ekip için**
 
-4. [Tablolar ve ilişkileri](#4-tablolar-ve-ilişkileri)
-5. [Telefon, sunucu ve canlı haber](#5-telefon-sunucu-ve-canlı-haber)
-6. [Neyi değiştireceksem nereye bakarım](#6-neyi-değiştireceksem-nereye-bakarım)
+5. [Tablolar ve ilişkileri](#5-tablolar-ve-ilişkileri)
+6. [Telefon, sunucu ve canlı haber](#6-telefon-sunucu-ve-canlı-haber)
+7. [Neyi değiştireceksem nereye bakarım](#7-neyi-değiştireceksem-nereye-bakarım)
 
 Diyagramlarda düz kutu bir ekran ya da adım, eşkenar dörtgen bir sorudur. "Sunucu", iki telefonun ortak bilgisinin durduğu yerdir. Yazı küçük gelirse diyagramın üstündeki ↔ düğmesi büyütür.
 
@@ -55,13 +56,20 @@ flowchart TD
 
 ### Evi olan kişi
 
-Alt menüdeki üç sekme "Bugün", "Görevler" ve "Ev"dir; birinden öbürüne her zaman geçilir.
+Alt menüdeki dört sekme "Bugün", "Görevler", "Giderler" ve "Ev"dir; birinden öbürüne her zaman geçilir.
 
 ```mermaid
 flowchart TD
   B["Bugün"] -->|ekle ya da düzenle| F["Görev formu"]
   T["Görevler"] -->|ekle ya da düzenle| F
   F -->|biter ya da<br/>vazgeçilir| X["Açıldığı sekme"]
+```
+
+```mermaid
+flowchart TD
+  G["Giderler:<br/>bakılan ay"] -->|ekle ya da düzenle| F["Gider formu"]
+  G <-->|önceki ve sonraki ay| O["Başka bir ay"]
+  F -->|biter ya da<br/>vazgeçilir| G
 ```
 
 ```mermaid
@@ -135,7 +143,7 @@ flowchart TD
   classDef bos fill:none,stroke:none
 ```
 
-- Ev ve görevler kalan kişide kalır. Ayrılana verilmiş görevler "Birlikte" olur. Yaptığı işlerin kaydı kalır, adının yerinde "Evden ayrılan kişi" yazar.
+- Ev, görevler ve giderler kalan kişide kalır. Ayrılana verilmiş görevler "Birlikte" olur. Yaptığı işlerin ve ödediği giderlerin kaydı kalır, adının yerinde "Evden ayrılan kişi" yazar.
 - Kalan kişi davet kodunu "Süresi doldu" olarak görür. Birini çağırmak için "Kodu yenile"ye basması gerekir.
 - Ayrılan kişi yeni kodla aynı eve dönerse kayıtlarda adı yeniden görünür.
 
@@ -149,7 +157,7 @@ flowchart TD
   B -->|Vazgeç| C["Hiçbir şey değişmez"]
   B -->|Evi sil| D{"Bu sırada ikinci<br/>kişi katılmış mı?"}
   D -->|Evet| E["Ev silinmez, iki<br/>kişilik ev görünür"]
-  D -->|Hayır| F["Ev, kod ve bütün<br/>görevler silinir"]
+  D -->|Hayır| F["Ev, kod, görevler<br/>ve giderler silinir"]
   F --> G["Ev seçimi açılır"]
   G ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
   classDef bos fill:none,stroke:none
@@ -255,7 +263,71 @@ sequenceDiagram
 
 ---
 
-## 4. Tablolar ve ilişkileri
+## 4. Bir giderin yolculuğu
+
+Fifti yalnızca kaydeder; para göndermez, almaz ve kimin ne kadar ödediğini karşılaştırmaz.
+
+### Ekleme
+
+```mermaid
+flowchart TD
+  A["Giderler:<br/>Gider ekle"] --> B["Tutarı yaz,<br/>kategori seç"]
+  B --> C["İstersen değiştir:<br/>kim ödedi, gün, not"]
+  C --> D["Gideri ekle"]
+  D --> E["Günü söylenir,<br/>o ay açılır"]
+```
+
+- Hiçbir şey değiştirilmezse gider bugüne ve ekleyen kişiye yazılır. "Ortak hesap", ikinizin ortak parasından ödendi demektir; yalnızca bir etikettir.
+- Tutar virgülle de noktayla da yazılır; anlaşılan tutar alanın altında görünür. Anlaşılmayan yazım tahmin edilmez.
+- Gün en geç bugün, en eski 12 ay önceki ayın ilk günüdür.
+- Notu evdeki herkes ve eve sonradan katılan da görür.
+
+### Yanıt gelmezse
+
+```mermaid
+flowchart TD
+  A["Gideri ekle"] --> B{"Sunucudan<br/>yanıt geldi mi?"}
+  B -->|Evet| C["Gider listede"]
+  B -->|Hayır| D["Hata yazar,<br/>yazılanlar kalır"]
+  D --> E["İstersen değiştir,<br/>yeniden bas"]
+  E --> F{"İlk istek<br/>kaydedilmiş mi?"}
+  F -->|Hayır| C
+  F -->|Evet| G["Yalnızca değişenler<br/>üstüne yazılır"]
+  G --> C
+```
+
+İkinci gider oluşmaz ve son yazılanlar kalır. Gider bu arada silindiyse yeniden oluşmaz, "Bu gider silinmiş." yazar.
+
+### Aylar
+
+- "Giderler" içinde bulunulan ayla açılır: ayın toplamı ve gün gün giderler. Kişilerin toplamı hiçbir yerde yazmaz.
+- Oklarla 12 ay geriye, daha eski gider varsa onun ayına kadar gidilir. "Bu aya dön" geri getirir.
+- Ay değişince bu aya bakan ekran yeni aya geçer, geçmiş bir aya bakan ekran yerinde kalır.
+
+### Düzenleme ve silme
+
+```mermaid
+flowchart TD
+  A["Gidere dokun"] --> B["Değiştir, Kaydet"]
+  A --> C["Gideri sil"]
+  B --> D{"Eş bu sırada<br/>silmiş mi?"}
+  D -->|Evet| E["Bu gider silinmiş.<br/>Liste yenilenir"]
+  D -->|Hayır| F["Yalnızca değişen<br/>alanlar yazılır"]
+  C --> G{"Emin misin?"}
+  G -->|Gideri sil| H["Listeden ve<br/>toplamdan çıkar"]
+  G -->|Vazgeç| I["Hiçbir şey değişmez"]
+  E & F & H & I ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
+  classDef bos fill:none,stroke:none
+```
+
+- İki kişi de her gideri düzenler ve siler. Farklı alanları değiştirirlerse ikisinin yazdığı da kalır; aynı alanda son kaydedilen geçerlidir.
+- Günü başka aya alınan gider o aya geçer. Bakılan ay değişmez, giderin hangi aya geçtiği yazar.
+- Ödeyen evden ayrıldıysa "Evden ayrılan kişi" yazar; ona dokunmadan öbür alanlar değiştirilebilir. Silme geri alınamaz.
+- Eşin eklediği gider sekme açılınca ya da aşağı çekince görünür; kendiliğinden görünmesi #69'da.
+
+---
+
+## 5. Tablolar ve ilişkileri
 
 Buradan sonrası ekip içindir. Sütunların tamamı [supabase/migrations](../supabase/migrations) içindedir.
 
@@ -318,7 +390,7 @@ erDiagram
 
 ### Gider ve bütçe
 
-Sunucu tarafı #66 ile geldi; ekranları #67 ve #69'da.
+Bütçenin ekranı #69'da.
 
 ```mermaid
 erDiagram
@@ -351,7 +423,7 @@ erDiagram
 
 ---
 
-## 5. Telefon, sunucu ve canlı haber
+## 6. Telefon, sunucu ve canlı haber
 
 ### Bir istek (örnek: tamamlama)
 
@@ -372,7 +444,7 @@ sequenceDiagram
 
 - Kilit sırası her yerde aynıdır: kişi, ev, evin satırları. Hesap silme bir fonksiyon değildir; aynı sırayı `profiles` tetikleyicisi `lock_homes_of_deleted_profile` sağlar. Hesaba bağlanan yeni bir tablo eklenirse o tablonun evi de tetikleyiciye eklenir.
 - `public` fonksiyonlar yalnızca aynı adlı `private` fonksiyonu çağırır; kural `private`'takindedir.
-- Beklenen hatalar HTTP 200 ile `ok: false` ve `error` olarak döner. Hata adını ekrandaki metne [household.ts](../src/lib/household.ts) ve [tasks.ts](../src/lib/tasks.ts) çevirir.
+- Beklenen hatalar HTTP 200 ile `ok: false` ve `error` olarak döner. Hata adını ekrandaki metne [household.ts](../src/lib/household.ts), [tasks.ts](../src/lib/tasks.ts) ve [expenses.ts](../src/lib/expenses.ts) çevirir.
 - Sözleşme: [ev-fonksiyonlari.md](api/ev-fonksiyonlari.md), [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md), [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
 
 ### Canlı haber
@@ -402,13 +474,13 @@ Her kişinin kendi kanalı vardır (`user:` ve hesap kimliği). Alıcıları her
 | `profiles` içinde ad | `notify_name_changed` | `household_changed` | Kişi ve ev arkadaşı |
 
 - `tasks_changed` gelince `get_tasks`, `household_changed` gelince `get_my_household` ve `get_tasks` çağrılır. Evi olmayan kişide `get_my_household`, "Fifti ayarları" açıkken ayrıca `profiles` okunur.
-- `expenses_changed` haberini uygulama henüz dinlemiyor (#69); tanımadığı haberi yok sayar.
+- `expenses_changed` haberini uygulama henüz dinlemiyor (#69); tanımadığı haberi yok sayar. `get_expenses` şimdilik "Giderler" açılınca, ay değişince, aşağı çekilince ve kayıttan sonra çağrılır.
 - Haber kaçabilir. Bu yüzden sekme açılınca, uygulama öne gelince, aşağı çekilince ve kanal yeniden kurulunca da okunur; `day_ends_at` anında `get_tasks` yeniden istenir.
 - Evi olmayan kişide ev, haber ya da kanal gelince okunur; okuma başarısızsa aralıklarla yeniden denenir. Arka planda durur, yarıda kalan deneme öne gelince kanal kurulamasa da sürer.
 
 ---
 
-## 6. Neyi değiştireceksem nereye bakarım
+## 7. Neyi değiştireceksem nereye bakarım
 
 Satırı bul, soldan sağa ilerle. "Sunucu" sütunundaki fonksiyonun güncel hâlinin hangi dosyada olduğu [aşağıdadır](#sunucu-fonksiyonunun-güncel-hâli-nerede).
 
@@ -447,19 +519,20 @@ Satırı bul, soldan sağa ilerle. "Sunucu" sütunundaki fonksiyonun güncel hâ
 | Tamamlama, dairenin hazır seçimi | [today-row.tsx](../src/components/today-row.tsx), [task-sheet.tsx](../src/components/task-sheet.tsx), [use-task-actions.ts](../src/hooks/use-task-actions.ts) | `complete_task` | H11, [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
 | Geri alma | [use-task-actions.ts](../src/hooks/use-task-actions.ts), [completion-line.tsx](../src/components/completion-line.tsx), [last-completion-card.tsx](../src/components/last-completion-card.tsx) | `undo_completion`, `completion_json` | H12, [bugun.md](design/bugun.md), [gorev-formu.md](design/gorev-formu.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [tasks-test.tsx](../src/__tests__/tasks-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
 | "Sen yaptın", "Evden ayrılan kişi" | [use-done-by.ts](../src/i18n/use-done-by.ts) | `person_json` | H14.5, [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql) |
-| Canlı haber | [live-updates.ts](../src/lib/live-updates.ts), [use-live-connection.ts](../src/session/use-live-connection.ts), [use-tasks.ts](../src/hooks/use-tasks.ts) | `notify_users` ve 5. bölümdeki tablo | H12.5, [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md) | [live-test.tsx](../src/__tests__/live-test.tsx), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
+| Canlı haber | [live-updates.ts](../src/lib/live-updates.ts), [use-live-connection.ts](../src/session/use-live-connection.ts), [use-tasks.ts](../src/hooks/use-tasks.ts) | `notify_users` ve 6. bölümdeki tablo | H12.5, [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md) | [live-test.tsx](../src/__tests__/live-test.tsx), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 
 ### Giderler ve bütçe
 
-Uygulama sütunu #67 ve #69 ile dolacak. Sözleşme: [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
+Bütçe ve canlı haber satırlarının uygulama sütunu #69 ile dolacak. Sözleşme: [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
 
 | Ne | Uygulama | Sunucu | Spec ve tasarım | Test |
 | --- | --- | --- | --- | --- |
-| Ayın listesi, toplam, ay sınırları | - | `get_expenses`, `expense_json`, `month_start` | H16, [giderler.md](specs/giderler.md) | [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
-| Ekleme, düzenleme, silme | - | `create_expense`, `update_expense`, `delete_expense` | H15, H17 | [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh) |
-| Kategoriler | - | `expenses_category_valid` | H15.5 | [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
-| Tarih sınırı (12 ay) | - | `earliest_expense_date` | H15.7 | [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
-| Ödeyen: üye, ortak hesap, ayrılan | - | `resolve_payer`, `expense_json`, `person_json` | H19.4 | [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql) |
+| Ayın listesi, toplam, ay sınırları | [expenses.tsx](../app/%28has-home%29/%28tabs%29/expenses.tsx), [use-expenses.ts](../src/hooks/use-expenses.ts), [expense-list.tsx](../src/components/expense-list.tsx), [expense-row.tsx](../src/components/expense-row.tsx), [expense-summary.tsx](../src/components/expense-summary.tsx), [month-switcher.tsx](../src/components/month-switcher.tsx) | `get_expenses`, `expense_json`, `month_start` | H16, [giderler.md](specs/giderler.md), [giderler.md (tasarım)](design/giderler.md) | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [expenses-test.ts](../src/lib/__tests__/expenses-test.ts), [expense-layout-test.tsx](../src/components/__tests__/expense-layout-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
+| Ekleme, düzenleme, silme | [expense-form.tsx](../app/%28has-home%29/expense-form.tsx), [expenses.ts](../src/lib/expenses.ts), [expense-saver.ts](../src/lib/expense-saver.ts) (yineleme) | `create_expense`, `update_expense`, `delete_expense` | H15, H17, [gider-formu.md](design/gider-formu.md) | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh) |
+| Tutarın yazımı ve gösterimi | [money.ts](../src/lib/money.ts), [amount-field.tsx](../src/components/amount-field.tsx) | `expenses_amount_range` | H15.3, H15.4, [gider-formu.md](design/gider-formu.md) | [money-test.ts](../src/lib/__tests__/money-test.ts) |
+| Kategoriler | [expenses.ts](../src/lib/expenses.ts), [option-grid.tsx](../src/components/option-grid.tsx) | `expenses_category_valid` | H15.5 | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
+| Tarih sınırı (12 ay) | [expense-date-field.tsx](../src/components/expense-date-field.tsx), [local-date.ts](../src/lib/local-date.ts) | `earliest_expense_date` | H15.7, [gider-formu.md](design/gider-formu.md) | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
+| Ödeyen: üye, ortak hesap, ayrılan | [expense-form.tsx](../app/%28has-home%29/expense-form.tsx), [use-paid-by.ts](../src/i18n/use-paid-by.ts) | `resolve_payer`, `expense_json`, `person_json` | H19.4 | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql) |
 | Bütçe ve kalan | - | `set_budget`, `remove_budget`, `write_budget`, `get_expenses` | H18 | [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
 | Canlı haber | - | `notify_expenses_changed` | H19.1 | [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 
@@ -469,13 +542,13 @@ Uygulama sütunu #67 ve #69 ile dolacak. Sözleşme: [gider-fonksiyonlari.md](ap
 | --- | --- | --- | --- |
 | Ekrandaki bir yazı | [tr.json](../src/i18n/tr.json), [en.json](../src/i18n/en.json) | [metinler.md](design/metinler.md) | [i18n-test.ts](../src/i18n/__tests__/i18n-test.ts) |
 | Renk, boşluk, yazı boyu | [colors.ts](../src/theme/colors.ts), [layout.ts](../src/theme/layout.ts), [typography.ts](../src/theme/typography.ts) | [tema.md](design/tema.md) | [contrast-test.ts](../src/theme/__tests__/contrast-test.ts) |
-| Büyük yazı, başlıkların bölünmemesi | [app-text.tsx](../src/components/app-text.tsx), [fit-words.ts](../src/theme/fit-words.ts) | [tema.md](design/tema.md) | [app-text-test.tsx](../src/components/__tests__/app-text-test.tsx), [fit-words-test.ts](../src/theme/__tests__/fit-words-test.ts) |
+| Büyük yazı, kelimelerin bölünmemesi, klavye açıkken form | [app-text.tsx](../src/components/app-text.tsx), [fit-words.ts](../src/theme/fit-words.ts), [screen.tsx](../src/components/screen.tsx) | [tema.md](design/tema.md) | [app-text-test.tsx](../src/components/__tests__/app-text-test.tsx), [fit-words-test.ts](../src/theme/__tests__/fit-words-test.ts), [screen-test.tsx](../src/components/__tests__/screen-test.tsx) |
 | Görünüm ve dil seçimi | [settings.tsx](../app/settings.tsx), [preferences.ts](../src/lib/preferences.ts), [appearance.ts](../src/theme/appearance.ts), [index.ts](../src/i18n/index.ts) | [ayarlar.md](design/ayarlar.md) | [settings-test.tsx](../src/__tests__/settings-test.tsx), [settings-cold-start-test.tsx](../src/__tests__/settings-cold-start-test.tsx) |
 | Tarih yazımı | [format-date.ts](../src/i18n/format-date.ts), [use-format-day.ts](../src/i18n/use-format-day.ts), [local-date.ts](../src/lib/local-date.ts) | [metinler.md](design/metinler.md) | [format-date-test.ts](../src/i18n/__tests__/format-date-test.ts), [local-date-test.ts](../src/lib/__tests__/local-date-test.ts) |
 | Bağlantı hatası, bekleme süresi | [call-function.ts](../src/lib/call-function.ts), [fetch-with-timeout.ts](../src/lib/fetch-with-timeout.ts) | E8 ve E9, [hesap-ve-ev.md](specs/hesap-ve-ev.md) | [fetch-with-timeout-test.ts](../src/lib/__tests__/fetch-with-timeout-test.ts) |
 | Kim neyi görebilir (RLS, yetkiler) | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql), [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql), [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql) | G.3, G.7, G.10 | [01_sema_test.sql](../supabase/tests/01_sema_test.sql), [03_yalitim_test.sql](../supabase/tests/03_yalitim_test.sql), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql) |
 | PR'da çalışan kontroller | [ci.yml](../.github/workflows/ci.yml), [veritabani.yml](../.github/workflows/veritabani.yml) | [CLAUDE.md](../CLAUDE.md) | - |
-| Simülatörde baştan sona deneme | [ev-akisi.yaml](../e2e/ev-akisi.yaml), [gorev-akisi.yaml](../e2e/gorev-akisi.yaml), [ayrilma-akisi.yaml](../e2e/ayrilma-akisi.yaml) | [e2e/README.md](../e2e/README.md) | - |
+| Simülatörde baştan sona deneme | [ev-akisi.yaml](../e2e/ev-akisi.yaml), [gorev-akisi.yaml](../e2e/gorev-akisi.yaml), [gider-akisi.yaml](../e2e/gider-akisi.yaml), [ayrilma-akisi.yaml](../e2e/ayrilma-akisi.yaml) | [e2e/README.md](../e2e/README.md) | - |
 
 ### Aynı kural birden çok yerde
 
@@ -491,7 +564,11 @@ Bunlardan biri değişirse hepsi birlikte değişir; ekrandaki yazıda sayı ge�
 | Adlarda kenar boşluğu ve görünmeyen karakter | [validation.ts](../src/lib/validation.ts) | `trim_text`; `profiles_display_name_trimmed`, `profiles_display_name_visible`, `households_name_trimmed`, `households_name_visible`, `tasks_title_trimmed`, `tasks_title_visible` |
 | Şifre en az 8 | [validation.ts](../src/lib/validation.ts) | [config.toml](../supabase/config.toml) (yerel); buluttaki değer Supabase panelinde |
 | Geri alma 24 saat | Yalnızca yazılar | `undo_completion`, `completion_json` |
-| Gider en çok 1.000.000,00 TL, bütçe en çok 10.000.000,00 TL, not en çok 50 karakter | #67, #69 | `expenses_amount_range`, `budgets_amount_range`, `expenses_note_length` |
+| Gider 0,01 - 1.000.000,00 TL | [money.ts](../src/lib/money.ts) | `expenses_amount_range` |
+| Bütçe en çok 10.000.000,00 TL | #69 | `budgets_amount_range` |
+| Gider notu en çok 50 karakter | [validation.ts](../src/lib/validation.ts) | `expenses_note_length`, `clean_note` |
+| Gider kategorileri | [expenses.ts](../src/lib/expenses.ts) | `expenses_category_valid` |
+| 12 ay geriye gidebilme | Sunucudan gelir; ilk yanıttan önce [use-expenses.ts](../src/hooks/use-expenses.ts) | `earliest_expense_date`, `get_expenses` |
 
 Uygulama testleri gerçek sunucu yerine [fake-supabase.ts](../src/testing/fake-supabase.ts) kullanır. Sunucu kuralı değişince o da güncellenir, yoksa testler eski kuralla geçer.
 

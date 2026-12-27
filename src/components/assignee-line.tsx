@@ -20,10 +20,21 @@ export function useAssigneeName() {
       : (assignee?.display_name ?? t('task.assignee.together'));
 }
 
-type AssigneeLineProps = { assignee: Person | null; members: Household['members'] };
+type AssigneeLineProps = {
+  assignee: Person | null;
+  members: Household['members'];
+  /** Satırda yanındaki öğelerin yeri ve satırın yazı sınırı */
+  besideWidth?: number;
+  maxScale?: number;
+};
 
 /** Sorumlu işareti ve adı. Evi kuran mercan, katılan mavi yarım daire; "Birlikte" tam logo. */
-export function AssigneeLine({ assignee, members }: AssigneeLineProps) {
+export function AssigneeLine({
+  assignee,
+  members,
+  besideWidth = 0,
+  maxScale,
+}: AssigneeLineProps) {
   const name = useAssigneeName()(assignee);
   const founder = assignee?.member_id === members[0]?.member_id;
   return (
@@ -33,7 +44,12 @@ export function AssigneeLine({ assignee, members }: AssigneeLineProps) {
       ) : (
         <Logo size={MARK} />
       )}
-      <AppText variant="caption" color="textMuted" style={styles.name}>
+      <AppText
+        variant="caption"
+        color="textMuted"
+        besideWidth={MARK + spacing.xs + besideWidth}
+        maxFontSizeMultiplier={maxScale}
+        style={styles.name}>
         {name}
       </AppText>
     </View>

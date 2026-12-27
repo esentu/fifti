@@ -12,6 +12,8 @@ export type TextFieldProps = Omit<
 > & {
   label: string;
   hint?: string;
+  /** Yardım kişinin her an bilmesi gereken bir şeyi söylüyorsa hata onun yerine geçmez, üstünde yazar. */
+  keepsHint?: boolean;
   error?: string;
   /** Birden çok alan hatalıysa yalnızca ilkinin hatası duyurulur. */
   announceError?: boolean;
@@ -20,16 +22,20 @@ export type TextFieldProps = Omit<
   accessory?: ReactNode;
   /** Davet kodu: büyük, aralıklı ve ortalı yazı */
   code?: boolean;
+  /** Tutar: büyük yazı */
+  large?: boolean;
 };
 
 export function TextField({
   label,
   hint,
+  keepsHint,
   error,
   announceError,
   disabled,
   accessory,
   code,
+  large,
   onFocus,
   onBlur,
   ...inputProps
@@ -40,6 +46,7 @@ export function TextField({
   const container = useRef<ComponentRef<typeof View>>(null);
   const [focused, setFocused] = useState(false);
 
+  const shownHint = error && !keepsHint ? undefined : hint;
   const strong = focused || !!error;
   const borderWidth = strong ? size.outlineStrong : size.outline;
   const borderColor = error ? colors.danger : focused ? colors.link : colors.outline;
@@ -75,7 +82,7 @@ export function TextField({
           // Yazı boyu değişince alan yeniden ölçülür (app-text.tsx gibi).
           maxFontSizeMultiplier={fontScale}
           accessibilityLabel={label}
-          accessibilityHint={error ?? hint}
+          accessibilityHint={[error, shownHint].filter(Boolean).join(' ') || undefined}
           accessibilityState={{ disabled: !!disabled }}
           editable={!disabled}
           onFocus={(event) => {
@@ -89,27 +96,26 @@ export function TextField({
             onBlur?.(event);
           }}
           selectionColor={colors.link}
-          style={[styles.input, code && styles.codeInput, { color: colors.text }]}
+          style={[styles.input, large && styles.largeInput, code && styles.codeInput, { color: colors.text }]}
         />
         {accessory}
       </View>
-      {error ? (
+      {error && (
         <AppText
           variant="caption"
           color="danger"
           accessibilityLiveRegion={announceError ? 'polite' : 'none'}>
           {error}
         </AppText>
-      ) : (
-        hint && (
-          <AppText
-            variant="caption"
-            color="textMuted"
-            accessibilityElementsHidden
-            importantForAccessibility="no">
-            {hint}
-          </AppText>
-        )
+      )}
+      {shownHint && (
+        <AppText
+          variant="caption"
+          color="textMuted"
+          accessibilityElementsHidden
+          importantForAccessibility="no">
+          {shownHint}
+        </AppText>
       )}
     </View>
   );
@@ -133,6 +139,10 @@ const styles = StyleSheet.create({
     // lineHeight verilmez; iOS tek satırlık alanda yazıyı aşağı kaydırır.
     fontSize: typography.body.fontSize,
     fontWeight: typography.body.fontWeight,
+  },
+  largeInput: {
+    fontSize: typography.heading.fontSize,
+    fontWeight: typography.heading.fontWeight,
   },
   codeInput: {
     fontSize: typography.heading.fontSize,

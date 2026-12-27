@@ -1,28 +1,33 @@
 import { Stack } from 'expo-router';
 
 import { HomeContext, useHomeState } from '@/hooks/use-home';
+import { ExpensesContext, useExpensesState } from '@/hooks/use-expenses';
 import { TasksContext, useTasksState } from '@/hooks/use-tasks';
 import { useColors } from '@/theme';
 
-// Görev formu doğrudan açılsa da altında sekmeler olur.
+// Form doğrudan açılsa da altında sekmeler olur.
 export const unstable_settings = { anchor: '(tabs)' };
 
-/** Evi olan kişinin ekranları: üç sekme ve alt menüsü olmayan görev formu */
+/** Evi olan kişinin ekranları: dört sekme ve alt menüsü olmayan formlar */
 export default function HasHomeLayout() {
   const colors = useColors();
   const home = useHomeState();
   const tasks = useTasksState(home);
+  const expenses = useExpensesState(home, tasks.list?.today);
   return (
     <HomeContext value={home}>
       <TasksContext value={tasks}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.background },
-          }}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="task-form" />
-        </Stack>
+        <ExpensesContext value={expenses}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: colors.background },
+            }}>
+            <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="task-form" />
+            <Stack.Screen name="expense-form" />
+          </Stack>
+        </ExpensesContext>
       </TasksContext>
     </HomeContext>
   );

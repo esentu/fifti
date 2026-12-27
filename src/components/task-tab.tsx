@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { useHomeTab } from '@/hooks/use-home';
 import { useTaskTab, type TaskNotice, type TaskPlace } from '@/hooks/use-tasks';
@@ -8,15 +8,14 @@ import { useTranslation } from '@/i18n';
 import { useFormatDay } from '@/i18n/use-format-day';
 import type { LocalDate } from '@/lib/local-date';
 import { upcomingDay, type TaskList } from '@/lib/tasks';
-import { size, spacing, useColors } from '@/theme';
+import { useColors } from '@/theme';
 
 import { AppText } from './app-text';
-import { Button } from './button';
 import { EmptyCard } from './empty-card';
 import { HomeRefreshControl } from './home-refresh';
 import { MessageBox } from './message-box';
 import { Screen } from './screen';
-import { ScreenTitle } from './screen-title';
+import { TabHeader } from './tab-header';
 
 type TaskTabProps = {
   place: TaskPlace;
@@ -67,11 +66,8 @@ export function TaskTab({
         <HomeRefreshControl home={{ pulling: home.pulling || tasks.pulling, refresh }} />
       }>
       <View>
-        <View style={styles.header}>
-          <ScreenTitle>{title}</ScreenTitle>
-          {/* Liste gelmeden bugünün günü bilinmez; boş hâlde düğme kartın içindedir. */}
-          {hasTasks && <Button kind="text" label={t('task.add')} onPress={addTask} />}
-        </View>
+        {/* Liste gelmeden bugünün günü bilinmez; boş hâlde düğme kartın içindedir. */}
+        <TabHeader title={title} action={hasTasks && { label: t('task.add'), onPress: addTask }} />
         {showsDate && list && <AppText color="textMuted">{formatDay(list.today)}</AppText>}
         {hasTasks && summary}
       </View>
@@ -116,16 +112,3 @@ function NoticeBox({ notice, today }: { notice: TaskNotice; today: LocalDate }) 
     : t(added ? 'task.addedAsNeeded' : 'task.savedAsNeeded');
   return <MessageBox tone="info" message={message} />;
 }
-
-const styles = StyleSheet.create({
-  // Yan yana sığmazsa düğme alt satıra iner.
-  header: {
-    // Düğme belirince başlık yerinden oynamaz.
-    minHeight: size.touchTarget,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    columnGap: spacing.md,
-  },
-});

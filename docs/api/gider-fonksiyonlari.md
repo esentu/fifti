@@ -144,7 +144,7 @@ Sunucu her istekte şu sırayla bakar: üyelik ve hedef ev, istek kimliği, sonr
 | Durum | Uygulama ne yapar |
 | --- | --- |
 | Yanıt gelmedi, içerik aynı | Aynı istek kimliğiyle yeniden gönderir |
-| Ekleme: yanıt gelmedi, form değişti | Yine **aynı** kimlikle ekler. Yanıt `repeated: true` ise ilk gönderilenden farklı alanları `update_expense` ile, yeni kimlikle yazar; `false` ise yeni içerik zaten kaydedilmiştir |
+| Ekleme: yanıt gelmedi, form değişti | Yine **aynı** kimlikle ekler. Yanıt `repeated: true` ise yanıtı kaybolan denemelerin herhangi birinde gönderilenden farklı alanları `update_expense` ile, yeni kimlikle yazar; `false` ise yeni içerik zaten kaydedilmiştir |
 | Düzenleme: yanıt gelmedi, form değişti | **Yeni** kimlik üretir. İlk istekte gönderilen alanlar da dokunulmuş sayılır ve son değerleriyle gönderilir; yoksa eski değerine döndürülen alan ilk istekteki hâliyle kalırdı |
 | Bütçe: yanıt gelmedi, tutar değişti | **Yeni** kimlik üretir |
 

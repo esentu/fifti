@@ -19,11 +19,15 @@ export function EmptyCard({ title, body, action }: EmptyCardProps) {
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
       <Logo size={56} />
       <View style={styles.texts}>
-        <AppText variant="heading" accessibilityRole="header" style={styles.centered}>
+        <AppText
+          variant="heading"
+          accessibilityRole="header"
+          besideWidth={EXTRA_PADDING}
+          style={styles.centered}>
           {title}
         </AppText>
         {body && (
-          <AppText color="textMuted" style={styles.centered}>
+          <AppText color="textMuted" besideWidth={EXTRA_PADDING} style={styles.centered}>
             {body}
           </AppText>
         )}
@@ -32,6 +36,9 @@ export function EmptyCard({ title, body, action }: EmptyCardProps) {
     </View>
   );
 }
+
+/** İç boşluğu öbür kartlarınkinden bu kadar fazladır. */
+const EXTRA_PADDING = 2 * (spacing.lg - spacing.md);
 
 const styles = StyleSheet.create({
   card: {

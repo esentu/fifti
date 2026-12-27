@@ -1,0 +1,92 @@
+# Gider ekle, geçmiş aya ekle, aylar arasında gez, düzenle, sil. Metinler ev-akisi.yaml'daki gibi
+# Türkçe ve bilerek elle yazılı. Tutarla "TL" arasındaki bölünmez boşluk "." ile aranır.
+appId: host.exp.Exponent
+name: Gider akışı
+---
+- runFlow: parcalar/hesap-ve-ev.yaml
+
+# Hiç gider yok
+- tapOn: 'Giderler'
+- assertVisible: 'Henüz gider yok'
+- assertVisible: 'Önceki ay'
+- takeScreenshot: 01-bos
+
+# Boş form gönderilmez
+- tapOn: 'İlk gideri ekle'
+- assertVisible: 'Yeni gider'
+- takeScreenshot: 02-form
+- tapOn: 'Gideri ekle'
+- assertVisible: 'Tutarı yaz\.'
+- takeScreenshot: 03-bos-form-hatasi
+
+# Yalnızca tutar ve kategoriyle eklenir
+- tapOn: 'Tutar'
+- inputText: '1250,5'
+# Anlaşılan tutar yalnızca görüntüde: ekran okuyucu onu alanın kendisinden okur.
+- takeScreenshot: 04-klavye
+- tapOn: 'Market'
+- tapOn: 'Gideri ekle'
+- extendedWaitUntil:
+    visible: 'Eklendi: .*'
+    timeout: 20000
+- assertVisible: 'Market, 1\.250,50.TL, .*, Sen ödedin'
+- takeScreenshot: 05-liste
+
+# Geçmiş aya, ortak hesaptan, notla
+- tapOn: 'Gider ekle'
+- assertVisible: 'Yeni gider'
+- inputText: '45'
+- tapOn: 'Faturalar'
+- scroll
+- tapOn: 'Ortak hesap.*'
+- tapOn: 'Başka gün'
+- scroll
+- tapOn: 'Önceki ay'
+- tapOn: '15 .*'
+- takeScreenshot: 06-takvim
+- scroll
+- tapOn: 'Not'
+- inputText: 'Elektrik'
+- takeScreenshot: 07-not-klavye
+- pressKey: Enter
+- tapOn: 'Gideri ekle'
+- extendedWaitUntil:
+    visible: 'Eklendi: 15 .*'
+    timeout: 20000
+- assertVisible: 'Faturalar, 45,00.TL, 15 .*, Ortak hesaptan ödendi, Elektrik'
+- takeScreenshot: 08-gecmis-ay
+- tapOn: 'Bu aya dön'
+- assertVisible: 'Market, 1\.250,50.TL, .*'
+- assertNotVisible: 'Bu aya dön'
+
+# Düzenle
+- tapOn: 'Market, 1\.250,50.TL, .*'
+- assertVisible: 'Gideri düzenle'
+- takeScreenshot: 09-duzenle
+- tapOn: 'Tutar'
+- eraseText: 10
+- inputText: '99,90'
+- tapOn: 'Yeme içme'
+- tapOn: 'Kaydet'
+- extendedWaitUntil:
+    visible: 'Kaydedildi\.'
+    timeout: 20000
+- assertVisible: 'Yeme içme, 99,90.TL, .*, Sen ödedin'
+- takeScreenshot: 10-duzenlendi
+
+# Sil
+- tapOn: 'Yeme içme, 99,90.TL, .*'
+- assertVisible: 'Gideri düzenle'
+- scroll
+- scroll
+- tapOn: 'Gideri sil'
+- assertVisible: 'Gider silinsin mi\?'
+- takeScreenshot: 11-silme-onayi
+- tapOn:
+    text: 'Gideri sil'
+    index: 0
+- extendedWaitUntil:
+    visible: 'Gider silindi\.'
+    timeout: 20000
+- assertVisible: 'Bu ayda gider yok'
+- takeScreenshot: 12-silindi

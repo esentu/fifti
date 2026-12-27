@@ -2,8 +2,14 @@ import { act, render, screen } from '@testing-library/react-native';
 import { Dimensions } from 'react-native';
 
 import { AppText } from '../app-text';
+import { ChoiceList } from '../choice-list';
 import { LinkCard } from '../link-card';
+import { OptionGrid } from '../option-grid';
 import { TextField } from '../text-field';
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
 
 const phone = (fontScale: number, width = 375) =>
   act(async () =>
@@ -40,7 +46,9 @@ test('başlık, en uzun kelimesi satıra sığana kadar büyür', async () => {
   expect(limit('Denemeevimiz')).toBeGreaterThan(1.4);
   expect(limit('Denemeevimiz')).toBeLessThan(1.7);
   expect(limit('Bugün tamamlananlar')).toBeLessThan(2.2);
-  expect(limit('tamamlananlar')).toBe(3.1);
+  // Başlık olmayan yazının kelimesi de bölünmez (#78).
+  expect(limit('tamamlananlar')).toBeGreaterThan(2);
+  expect(limit('tamamlananlar')).toBeLessThan(3.1);
 
   // Dar ekranda daha az büyür.
   const before = limit('Denemeevimiz');
@@ -70,4 +78,34 @@ test('bağlantı kartında başlık, "›" işaretinin yerini de hesaba katar', 
   const share = limit('Invite the second one') / limit('Invite the second person');
   const card = 320 - 82;
   expect(share).toBeCloseTo((card - 16 - 15) / card);
+});
+
+test('#78: seçenek listesi ve kutularda kelimeler bölünmez', async () => {
+  await phone(3.1);
+  await render(
+    <>
+      <ChoiceList
+        label="Kim?"
+        options={[{ value: 'a', label: 'Housemates' }]}
+        value={null}
+        onChange={() => {}}
+      />
+      <OptionGrid
+        label="Ne sıklıkta?"
+        options={[
+          { value: 'a', label: 'Her gün' },
+          { value: 'b', label: 'Gerektiğinde çok uzunbirkelimeli' },
+        ]}
+        value="a"
+        onChange={() => {}}
+        columns={2}
+        largeTextColumns={1}
+      />
+    </>,
+  );
+  // "Housemates" kalın yazıda 16 puntoda yaklaşık 88 punto; daire ve boşluklardan sonra 257 kalır.
+  expect(limit('Housemates') * 88).toBeLessThan(257);
+  // Kutuların yazısı aynı boydadır.
+  expect(limit('Her gün')).toBe(limit('Gerektiğinde çok uzunbirkelimeli'));
+  expect(limit('Her gün')).toBeLessThan(3.1);
 });

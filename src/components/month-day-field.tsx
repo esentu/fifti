@@ -1,29 +1,20 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/i18n';
-import { size, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 import { AppText } from './app-text';
 import { OptionGrid } from './option-grid';
+import { useDayColumns } from './use-day-columns';
 
 const DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
-const MAX_COLUMNS = 7;
 
 type MonthDayFieldProps = { value: number; onChange: (day: number) => void; disabled?: boolean };
 
 /** Ayın günü; kısa aylarda ne olacağını 29, 30 ve 31'de söyler (H9.4). */
 export function MonthDayField({ value, onChange, disabled }: MonthDayFieldProps) {
   const { t } = useTranslation();
-  const { width, fontScale } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const content = Math.min(
-    width - insets.left - insets.right - 2 * spacing.lg,
-    size.contentMaxWidth,
-  );
-  // Kutu, yazıyla birlikte büyüyen en küçük dokunma alanından dar olmaz.
-  const smallest = size.touchTarget * Math.max(1, fontScale);
-  const fitting = Math.floor((content + spacing.sm) / (smallest + spacing.sm));
+  const columns = useDayColumns();
 
   return (
     <View style={styles.field}>
@@ -36,7 +27,7 @@ export function MonthDayField({ value, onChange, disabled }: MonthDayFieldProps)
         }))}
         value={value}
         onChange={onChange}
-        columns={Math.max(1, Math.min(MAX_COLUMNS, fitting))}
+        columns={columns}
         disabled={disabled}
       />
       {value > 28 && (

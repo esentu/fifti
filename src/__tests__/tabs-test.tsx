@@ -103,9 +103,14 @@ describe.each([
 ])('metinler (%s)', (language, texts) => {
   beforeEach(() => setLanguage(language));
 
-  test('H8.2: üç sekme, seçili sekme ekran okuyucuya bildirilir', async () => {
+  test('H16.1: dört sekme, seçili sekme ekran okuyucuya bildirilir', async () => {
     const { app } = await openToday({ texts });
-    expect(labels('tab')).toEqual([texts.tab.today, texts.tab.tasks, texts.tab.home]);
+    expect(labels('tab')).toEqual([
+      texts.tab.today,
+      texts.tab.tasks,
+      texts.tab.expenses,
+      texts.tab.home,
+    ]);
     expect(app.getPathname()).toBe('/today');
     expect(tab(texts.tab.today)).toBeSelected();
     expect(tab(texts.tab.tasks)).not.toBeSelected();
@@ -262,7 +267,7 @@ describe('"Bugün"', () => {
 describe('gezinme', () => {
   test('geri hareketi "Bugün"e döner, oradan başka ekrana gitmez', async () => {
     const { app } = await openToday();
-    for (const name of [tr.tab.tasks, tr.tab.home]) {
+    for (const name of [tr.tab.tasks, tr.tab.expenses, tr.tab.home]) {
       await pressTab(tr.tab.tasks);
       await pressTab(name);
       await act(async () => router.back());
@@ -279,7 +284,7 @@ describe('gezinme', () => {
     await seeTitle(tr.signIn.title);
     expect(router.canGoBack()).toBe(false);
     expect(labels('tab')).toEqual([]);
-    for (const path of ['/today', '/tasks', '/home'] as const) {
+    for (const path of ['/today', '/tasks', '/expenses', '/home'] as const) {
       await act(async () => router.navigate(path));
       expect(app.getPathname()).toBe('/sign-in');
     }
@@ -298,7 +303,7 @@ describe('gezinme', () => {
     await confirmDelete();
     await seeTitle(tr.homeChoice.title);
     expect(router.canGoBack()).toBe(false);
-    for (const path of ['/today', '/tasks', '/home'] as const) {
+    for (const path of ['/today', '/tasks', '/expenses', '/home'] as const) {
       await act(async () => router.navigate(path));
       expect(app.getPathname()).toBe('/home-choice');
     }

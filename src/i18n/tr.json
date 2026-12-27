@@ -13,7 +13,10 @@
   },
   "date": {
     "today": "bugün",
-    "tomorrow": "yarın"
+    "tomorrow": "yarın",
+    "todayOption": "Bugün",
+    "yesterdayOption": "Dün",
+    "otherOption": "Başka gün"
   },
   "weekday": {
     "long": {
@@ -95,6 +98,32 @@
     },
     "difficulty": {
       "label": "Ne kadar zor?"
+    },
+    "amount": {
+      "label": "Tutar",
+      "hint": "Örnek: 1250,50",
+      "understood": "Kaydedilecek tutar: %{amount}",
+      "required": "Tutarı yaz.",
+      "invalid": "Bu tutarı anlayamadık. Örnek: 1250,50",
+      "tooSmall": "Tutar en az %{min} olmalı.",
+      "tooLarge": "Tutar en çok %{max} olabilir."
+    },
+    "category": {
+      "label": "Ne için?",
+      "required": "Bir kategori seç."
+    },
+    "payer": {
+      "label": "Kim ödedi?"
+    },
+    "expenseDate": {
+      "label": "Ne zaman?",
+      "hint": "Bugüne kadarki günleri seçebilirsin.",
+      "outOfRange": "%{date} ile bugün arasında bir gün seç."
+    },
+    "note": {
+      "label": "Not",
+      "hint": "İstersen ekle, en fazla 50 karakter. Evdeki herkes görür, sonradan katılan da.",
+      "tooLong": "Not en fazla 50 karakter olabilir."
     }
   },
   "signIn": {
@@ -134,7 +163,8 @@
   "tab": {
     "today": "Bugün",
     "tasks": "Görevler",
-    "home": "Ev"
+    "home": "Ev",
+    "expenses": "Giderler"
   },
   "today": {
     "empty": {
@@ -263,12 +293,12 @@
   "homeDelete": {
     "action": "Evi sil",
     "confirmTitle": "Ev silinsin mi?",
-    "confirmBody": "%{home}, davet kodu ve bütün görevler silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin.",
+    "confirmBody": "%{home}, davet kodu, bütün görevler, giderler ve bütçe silinir. Bu işlem geri alınamaz. Hesabın açık kalır; yeni bir ev kurabilir ya da kodla katılabilirsin.",
     "cancel": "Vazgeç",
     "confirm": "Evi sil",
     "deleting": "Ev siliniyor",
     "done": "Ev silindi.",
-    "hint": "Ev ve bütün görevler kalıcı olarak silinir.",
+    "hint": "Ev, bütün görevler ve giderler kalıcı olarak silinir.",
     "closed": "Evde iki kişi varken ev silinemez. İstersen evden ayrılabilirsin."
   },
   "settings": {
@@ -307,15 +337,75 @@
     "taskDeleted": "Bu görev silinmiş.",
     "memberLeft": "Diğer kişi evden ayrılmış. Seçimini kontrol et.",
     "undoExpired": "Bu iş tamamlanalı 24 saatten uzun oldu, artık geri alınamaz.",
-    "lastMember": "Evde artık yalnızca sen varsın. Çıkmak istersen evi silebilirsin."
+    "lastMember": "Evde artık yalnızca sen varsın. Çıkmak istersen evi silebilirsin.",
+    "expenseDeleted": "Bu gider silinmiş."
   },
   "homeLeave": {
     "action": "Evden ayrıl",
-    "hint": "Diğer kişi ve görevler evde kalır.",
+    "hint": "Diğer kişi, görevler ve giderler evde kalır.",
     "closed": "Şu an evde tek kişisin. Çıkmak istersen evi silebilirsin.",
     "confirmTitle": "Evden ayrılmak istiyor musun?",
-    "confirmBody": "%{name} ve görevler evde kalır. Sen bu evi artık göremezsin; dönmek istersen yeni bir davet kodu gerekir. Hesabın açık kalır.",
+    "confirmBody": "%{name}, görevler ve giderler evde kalır. Sen bu evi artık göremezsin; dönmek istersen yeni bir davet kodu gerekir. Hesabın açık kalır.",
     "leaving": "Evden ayrılıyorsun",
     "done": "Evden ayrıldın."
+  },
+  "expenses": {
+    "previousMonth": "Önceki ay",
+    "nextMonth": "Sonraki ay",
+    "backToThisMonth": "Bu aya dön",
+    "total": "Evin toplamı",
+    "empty": {
+      "title": "Henüz gider yok",
+      "body": "Ev için harcadıklarınızı yazın, ayın toplamını birlikte görün. Fifti yalnızca kaydeder, para taşımaz.",
+      "add": "İlk gideri ekle"
+    },
+    "emptyMonth": {
+      "title": "Bu ayda gider yok"
+    }
+  },
+  "expense": {
+    "add": "Gider ekle",
+    "edit": "Gideri düzenle",
+    "paidBy": {
+      "me": "Sen ödedin",
+      "other": "%{name} ödedi",
+      "shared": "Ortak hesaptan ödendi",
+      "former": "Evden ayrılan kişi ödedi"
+    },
+    "added": "Eklendi: %{date}.",
+    "saved": "Kaydedildi.",
+    "savedMoved": "Kaydedildi. Bu gider artık şu ayda: %{month}.",
+    "category": {
+      "groceries": "Market",
+      "rent": "Kira ve aidat",
+      "bills": "Faturalar",
+      "diningOut": "Yeme içme",
+      "household": "Ev ihtiyaçları",
+      "transport": "Ulaşım",
+      "children": "Çocuk",
+      "fun": "Eğlence",
+      "other": "Diğer"
+    },
+    "payer": {
+      "me": "Ben",
+      "shared": "Ortak hesap",
+      "sharedHint": "Evin ortak parasından ödendiyse.",
+      "former": "Evden ayrılan kişi"
+    }
+  },
+  "expenseForm": {
+    "addTitle": "Yeni gider",
+    "editTitle": "Gideri düzenle",
+    "add": "Gideri ekle",
+    "adding": "Gider ekleniyor",
+    "save": "Kaydet",
+    "saving": "Kaydediliyor"
+  },
+  "expenseDelete": {
+    "action": "Gideri sil",
+    "confirmTitle": "Gider silinsin mi?",
+    "confirmBody": "%{category}, %{amount}. Listeden ve toplamdan çıkar. Bu işlem geri alınamaz.",
+    "deleting": "Gider siliniyor",
+    "done": "Gider silindi."
   }
 }

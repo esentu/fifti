@@ -7,17 +7,42 @@ import { largestScale } from '@/theme/fit-words';
 type AppTextProps = ComponentProps<typeof Text> & {
   variant?: keyof typeof typography;
   color?: keyof ThemeColors;
-  /**
-   * Aynı satırda yanındaki öğelerin kapladığı yer. Karttaki görev adı gibi başlık olmayan yazıda da
-   * verilir; o zaman yazı, başlık gibi en uzun kelimesi sığana kadar büyür.
-   */
+  /** Yazının satırında başka öğelerin ve ek iç boşluğun kapladığı yer */
   besideWidth?: number;
 };
 
-/** Yazının iki yanındaki toplam boşluk: ekran başlığında ve kartın içinde */
+/** Yazının iki yanındaki toplam boşluk: ekran başlığında ve kartın içinde. Öbür yazılar kartta sayılır. */
 const TITLE_MARGINS = 2 * spacing.lg;
 const CARD_MARGINS = 2 * (spacing.lg + spacing.md + size.outline);
 
+/**
+ * Yazının en uzun kelimesinin satıra sığdığı en büyük yazı büyütmesi. `besideWidth`, `AppText`e
+ * verilenle aynıdır.
+ */
+export function useFittingScale() {
+  const { width } = useWindowDimensions();
+  return (text: string, variant: keyof typeof typography, besideWidth = 0) => {
+    const margins = (variant === 'title' ? TITLE_MARGINS : CARD_MARGINS) + besideWidth;
+    return largestScale(
+      text,
+      typography[variant].fontSize,
+      Math.min(width, size.contentMaxWidth) - margins,
+    );
+  };
+}
+
+/**
+ * Satırdaki yardımcı yazıların (`caption`) büyüme sınırı: uzun kelimesi yüzünden az büyüyen adın
+ * (`label`) boyunu geçmezler.
+ */
+export function useDetailScale() {
+  const fittingScale = useFittingScale();
+  return (title: string, besideWidth: number) =>
+    (fittingScale(title, 'label', besideWidth) * typography.label.fontSize) /
+    typography.caption.fontSize;
+}
+
+/** Yazı, en uzun kelimesi satıra sığana kadar büyür; kelime ortasından bölünmez. */
 export function AppText({
   variant = 'body',
   color = 'text',
@@ -27,18 +52,11 @@ export function AppText({
   ...props
 }: AppTextProps) {
   const colors = useColors();
-  const { width, fontScale } = useWindowDimensions();
-
-  // Başlık, en uzun kelimesi satıra sığana kadar büyür; kelime ortasından bölünmez.
-  const fitted = variant === 'title' || variant === 'heading' || besideWidth !== undefined;
-  const margins = (variant === 'title' ? TITLE_MARGINS : CARD_MARGINS) + (besideWidth ?? 0);
+  const { fontScale } = useWindowDimensions();
+  const fittingScale = useFittingScale();
   const fits =
-    fitted && typeof props.children === 'string'
-      ? largestScale(
-          props.children,
-          typography[variant].fontSize,
-          Math.min(width, size.contentMaxWidth) - margins,
-        )
+    typeof props.children === 'string'
+      ? fittingScale(props.children, variant, besideWidth)
       : Infinity;
 
   return (

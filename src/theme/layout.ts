@@ -15,7 +15,7 @@ export const radius = {
   md: 12,
   /** Kart */
   lg: 20,
-  /** Düğme */
+  /** Tam yuvarlak: alt menüde seçili işaretin zemini */
   pill: 999,
 } as const;
 

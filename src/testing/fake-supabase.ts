@@ -2,13 +2,16 @@
  * Testler için sahte Supabase sunucusu ve telefon deposu. Gerçek supabase-js çalışır, yalnızca ağ
  * ve güvenli depo taklit edilir; böylece kütüphanenin oturum davranışı da sınanır.
  */
+// Yalnızca tipler: bu dosya istemciden önce yüklenir, istemciyi içe aktaran modül burada çalıştırılmaz.
+import type { Category, Expense } from '@/lib/expenses';
 import type { Invite } from '@/lib/household';
-import { nextDay, weekdayOf } from '@/lib/local-date';
+import { addMonths, monthOf, nextDay, weekdayOf } from '@/lib/local-date';
 import type { Difficulty, Repeat, Task } from '@/lib/tasks';
 
 import { live } from './fake-socket';
 
 const HOUR = 3600;
+const SHARED = 'shared';
 
 type Account = { id: string; password: string; name: string };
 type FakeHousehold = {
@@ -51,6 +54,19 @@ type FakeCompletion = {
   /** 24 saat doldu */
   expired: boolean;
 };
+type FakeExpense = {
+  id: string;
+  homeId: string;
+  /** Kaydedilmiş isteklerin kimlikleri; ilki eklemenindir. */
+  requestIds: string[];
+  amount: number;
+  category: Category;
+  spent_on: string;
+  note: string | null;
+  /** Ödeyenin hesap kimliği ya da `SHARED` */
+  payer: string;
+  deleted: boolean;
+};
 type Failure = { status: number; body: object };
 
 /** Sunucunun günü: cumartesi */
@@ -65,6 +81,8 @@ export const server = {
   households: [] as FakeHousehold[],
   tasks: [] as FakeTask[],
   completions: [] as FakeCompletion[],
+  /** Eklenme sırasıyla */
+  expenses: [] as FakeExpense[],
   today: TODAY,
   timezone: 'Europe/Istanbul',
   /** Günün bitişi; verilmezse altı saat sonrası */
@@ -90,6 +108,7 @@ export const server = {
     this.households.length = 0;
     this.tasks.length = 0;
     this.completions.length = 0;
+    this.expenses.length = 0;
     live.reset();
     this.today = TODAY;
     this.dayEndsAt = null;
@@ -174,6 +193,23 @@ export const server = {
     this.completions.push(completion);
     return completion;
   },
+  /** Varsayılan olarak bugün ortak hesaptan ödenmiş 100 TL'lik market gideri */
+  addExpense(homeId: string, values: Partial<FakeExpense> = {}) {
+    const expense: FakeExpense = {
+      id: `gider-${this.expenses.length + 1}`,
+      homeId,
+      requestIds: [`istek-g${this.expenses.length + 1}`],
+      amount: 10000,
+      category: 'groceries',
+      spent_on: this.today,
+      note: null,
+      payer: SHARED,
+      deleted: false,
+      ...values,
+    };
+    this.expenses.push(expense);
+    return expense;
+  },
   count(path: string) {
     return this.requests.filter((request) => request.path.includes(path)).length;
   },
@@ -196,7 +232,7 @@ function scheduleOf({ repeat, weekday, month_day: monthDay }: FakeTask) {
     : { status: 'upcoming', due_on: null, next_on: next };
 }
 
-/** Sözleşme: docs/api/ev-fonksiyonlari.md ve gorev-fonksiyonlari.md */
+/** Sözleşme: docs/api/ev-fonksiyonlari.md, gorev-fonksiyonlari.md ve gider-fonksiyonlari.md */
 function callFunction(name: string, args: any, userId: string): object {
   const mine = server.households.find(({ members }) => members.includes(userId));
   const fail = (error: string) => ({ ok: false, error });
@@ -275,7 +311,105 @@ function callFunction(name: string, args: any, userId: string): object {
     assignee: memberOf(args.p_assignee_member_id),
   });
 
+  const currentMonth = monthOf(server.today);
+  const earliestDate = addMonths(currentMonth, -12);
+  const expensesOfHome = server.expenses.filter(({ homeId }) => homeId === mine?.id);
+  const ownExpense = expensesOfHome.find(({ id }) => id === args?.p_expense_id);
+  const payerView = (payer: string): Expense['payer'] => {
+    if (payer !== SHARED && mine!.members.includes(payer)) {
+      return {
+        kind: 'member',
+        member_id: server.memberId(payer),
+        display_name: nameOf(payer),
+        is_me: payer === userId,
+      };
+    }
+    const kind = payer === SHARED ? 'shared' : 'left';
+    return { kind, member_id: null, display_name: null, is_me: false };
+  };
+  const expenseView = (expense: FakeExpense): Expense => ({
+    id: expense.id,
+    amount: expense.amount,
+    category: expense.category,
+    spent_on: expense.spent_on,
+    note: expense.note,
+    payer: payerView(expense.payer),
+  });
+  /** Yalnızca verilen alanlar denetlenir; biri reddedilirse hiçbiri yazılmaz. */
+  const expenseFields = (given: any): { error: string } | { values: Partial<FakeExpense> } => {
+    const { payer, ...values } = given;
+    if ('amount' in given && !(Number.isInteger(given.amount) && given.amount >= 1 && given.amount <= 1e8)) {
+      return { error: 'invalid_input' };
+    }
+    if (given.spent_on && (given.spent_on > server.today || given.spent_on < earliestDate)) {
+      return { error: 'date_out_of_range' };
+    }
+    if (!('payer' in given)) return { values };
+    if (payer === 'left' || !payer) return { error: 'invalid_input' };
+    const account = payer === SHARED ? SHARED : memberOf(payer);
+    return account ? { values: { ...values, payer: account } } : { error: 'member_left' };
+  };
+
   switch (name) {
+    case 'get_expenses': {
+      if (!mine) return fail('no_household');
+      const all = expensesOfHome.filter(({ deleted }) => !deleted);
+      const month = monthOf(args?.p_month ?? server.today);
+      const shown = all
+        .filter(({ spent_on: day }) => monthOf(day) === month)
+        .reverse()
+        .sort((a, b) => b.spent_on.localeCompare(a.spent_on));
+      return {
+        ok: true,
+        household_id: mine.id,
+        timezone: server.timezone,
+        today: server.today,
+        day_ends_at: server.dayEndsAt ?? new Date(Date.now() + 6 * HOUR * 1000).toISOString(),
+        earliest_date: earliestDate,
+        first_month: [earliestDate, ...all.map(({ spent_on: day }) => monthOf(day))].sort()[0],
+        current_month: currentMonth,
+        month,
+        has_expenses: all.length > 0,
+        total: shown.reduce((sum, { amount }) => sum + amount, 0),
+        budget: null,
+        remaining: null,
+        expenses: shown.map(expenseView),
+      };
+    }
+    case 'create_expense': {
+      if (!mine || mine.id !== args.p_household_id) return fail('not_member');
+      const known = expensesOfHome.find(({ requestIds }) => requestIds[0] === args.p_request_id);
+      if (known?.deleted) return fail('expense_deleted');
+      if (known) return { ok: true, expense: expenseView(known), repeated: true };
+      const fields = expenseFields({
+        amount: args.p_amount,
+        category: args.p_category,
+        spent_on: args.p_spent_on,
+        payer: args.p_payer,
+        note: args.p_note,
+      });
+      if ('error' in fields) return fail(fields.error);
+      const added = server.addExpense(mine.id, {
+        ...fields.values,
+        requestIds: [args.p_request_id],
+      });
+      return { ok: true, expense: expenseView(added), repeated: false };
+    }
+    case 'update_expense': {
+      if (!ownExpense) return fail('not_found');
+      if (ownExpense.deleted) return fail('expense_deleted');
+      if (!ownExpense.requestIds.includes(args.p_request_id)) {
+        const fields = expenseFields(args.p_changes);
+        if ('error' in fields) return fail(fields.error);
+        Object.assign(ownExpense, fields.values);
+        ownExpense.requestIds.push(args.p_request_id);
+      }
+      return { ok: true, expense: expenseView(ownExpense) };
+    }
+    case 'delete_expense':
+      if (!ownExpense) return fail('not_found');
+      ownExpense.deleted = true;
+      return { ok: true };
     case 'get_tasks':
       if (!mine) return fail('no_household');
       return {
@@ -474,6 +608,7 @@ const handle = async (input: any, init: any): Promise<Response> => {
       if (name.endsWith('_task') || name === 'undo_completion') {
         live.announce(membersOf(), 'tasks_changed');
       }
+      if (/_expense$/.test(name)) live.announce(membersOf(), 'expenses_changed');
       if (/^(create|join)_household$/.test(name)) live.announce(membersOf(), 'household_changed');
       // Evi olmasa da kişinin kendi telefonlarına gider.
       if (name === 'update_display_name') {

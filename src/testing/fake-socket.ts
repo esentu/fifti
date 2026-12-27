@@ -11,7 +11,7 @@ export const live = {
   topics: () => live.sockets.flatMap(({ joined }) => [...joined.keys()]),
   /** Kanallara katılan her isteğin oturum belgesi */
   tokens: [] as string[],
-  announce(userIds: string[], event: 'tasks_changed' | 'household_changed') {
+  announce(userIds: string[], event: 'tasks_changed' | 'expenses_changed' | 'household_changed') {
     for (const id of userIds) {
       const topic = `realtime:user:${id}`;
       for (const socket of live.sockets.filter(({ joined }) => joined.has(topic))) {

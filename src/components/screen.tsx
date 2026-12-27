@@ -18,17 +18,19 @@ import {
   Platform,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
   type RefreshControlProps,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { size, spacing, useColors } from '@/theme';
+import { LARGE_TEXT, size, spacing, useColors } from '@/theme';
 
 type Field = ComponentRef<typeof View> | null;
 
 type Reveal = {
-  reveal: (field: Field) => void;
+  /** `showsEnd`: alan sığmıyorsa üstü yerine sonu görünür. */
+  reveal: (field: Field, options?: { showsEnd?: boolean }) => void;
   follow: (field: Field) => void;
   unfollow: (field: Field) => void;
 };
@@ -53,7 +55,10 @@ type ScreenProps = {
   /** İçerik ekrandan kısaysa dikeyde ortalanır. */
   centered?: boolean;
   refreshControl?: ReactElement<RefreshControlProps>;
-  /** Kaymayan alt çubuk; klavye açılınca onun üstüne çıkar. */
+  /**
+   * Kaymayan alt çubuk; klavye açılınca onun üstüne çıkar. Yazı büyükken klavyeyle ikisi yazılan
+   * alana yer bırakmaz; o zaman klavye kapanana kadar içeriğin sonunda durur.
+   */
   footer?: ReactNode;
 };
 
@@ -64,19 +69,27 @@ export function Screen({ children, centered, refreshControl, footer }: ScreenPro
   const inTabs = use(BottomTabBarHeightContext) !== undefined;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const scrollY = useRef(0);
+  const keyboardOpen = useKeyboardOpen();
+  const footerInContent = useWindowDimensions().fontScale > LARGE_TEXT && keyboardOpen;
   // Seçili sekmeye yeniden dokununca; sekme dışındaki ekranlarda etkisizdir.
   useScrollToTop(scroll);
   const followed = useRef<Field>(null);
 
-  const reveal = useCallback((field: Field) => {
+  const reveal = useCallback<Reveal['reveal']>((field, { showsEnd = false } = {}) => {
     const keyboardTop = Keyboard.metrics()?.screenY ?? Infinity;
     scroll.current?.measureInWindow((_x, top, _width, height) => {
       const bottom = Math.min(top + height, keyboardTop);
       field?.measureInWindow((_fieldX, y, _fieldWidth, fieldHeight) => {
         const below = y + fieldHeight + spacing.md - bottom;
         const above = top + spacing.md - y;
-        // Alan sığmıyorsa üstü görünür.
-        const shift = above > 0 ? -above : Math.max(0, Math.min(below, -above));
+        const tooTall = below + above > 0;
+        const shift =
+          tooTall && showsEnd
+            ? below
+            : // Alan sığmıyorsa üstü görünür.
+              above > 0
+              ? -above
+              : Math.max(0, Math.min(below, -above));
         if (shift !== 0) scroll.current?.scrollTo({ y: Math.max(0, scrollY.current + shift) });
       });
     });
@@ -127,18 +140,20 @@ export function Screen({ children, centered, refreshControl, footer }: ScreenPro
           },
         ]}>
         <RevealContext value={revealing}>
-          <View style={styles.column}>{children}</View>
+          <View style={styles.column}>
+            {children}
+            {footerInContent && footer && <View style={styles.footerColumn}>{footer}</View>}
+          </View>
         </RevealContext>
       </ScrollView>
-      {footer && <Footer>{footer}</Footer>}
+      {footer && !footerInContent && <Footer keyboardOpen={keyboardOpen}>{footer}</Footer>}
     </KeyboardAvoidingView>
   );
 }
 
-function Footer({ children }: { children: ReactNode }) {
+function Footer({ keyboardOpen, children }: { keyboardOpen: boolean; children: ReactNode }) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const keyboardOpen = useKeyboardOpen();
   return (
     <View
       style={[

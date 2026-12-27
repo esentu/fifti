@@ -1,12 +1,14 @@
 import {
   normalizeCode,
   normalizeName,
+  normalizeNote,
   validateCode,
   validateEmail,
   validateExistingPassword,
   validateHomeName,
   validateMemberName,
   validateNewPassword,
+  validateNote,
 } from '../validation';
 
 describe('ad kuralı (sunucudaki kısıtlarla aynı)', () => {
@@ -82,6 +84,14 @@ describe('ev adı', () => {
     expect(validateHomeName('g\u0306'.repeat(30))).toBeUndefined();
     expect(validateHomeName('🏠'.repeat(31))).toBe('field.homeName.tooLong');
   });
+});
+
+test('H15.6: not boş kalabilir, en çok 50 kod noktasıdır', () => {
+  expect(['', '  ', '\u200b\u3164'].map(normalizeNote)).toEqual([null, null, null]);
+  expect(normalizeNote('  Pazar alışverişi ')).toBe('Pazar alışverişi');
+  expect(validateNote('')).toBeUndefined();
+  expect(validateNote(` ${'😀'.repeat(50)} `)).toBeUndefined();
+  expect(validateNote('a'.repeat(51))).toBe('field.note.tooLong');
 });
 
 describe('davet kodu', () => {

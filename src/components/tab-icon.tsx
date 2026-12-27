@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-export type TabName = 'today' | 'tasks' | 'home';
+export type TabName = 'today' | 'tasks' | 'expenses' | 'home';
 
 /** Alt menü işaretleri, 24x24. Süstür; ekran okuyucudan `TabBar` gizler. */
 export function TabIcon({ name, color }: { name: TabName; color: string }) {
@@ -19,6 +19,12 @@ export function TabIcon({ name, color }: { name: TabName; color: string }) {
             <View style={[styles.line, { backgroundColor: color }]} />
           </View>
         ))}
+      </View>
+    ),
+    expenses: (
+      <View style={[styles.receipt, { borderColor: color }]}>
+        <View style={[styles.receiptLine, { backgroundColor: color }]} />
+        <View style={[styles.receiptLine, { backgroundColor: color }]} />
       </View>
     ),
     home: (
@@ -56,6 +62,16 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   dot: { width: 4, height: 4, borderRadius: 2 },
   line: { width: 14, height: STROKE },
+  receipt: {
+    width: 16,
+    height: 20,
+    borderRadius: 3,
+    borderWidth: STROKE,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+  },
+  receiptLine: { width: 8, height: STROKE },
   roof: {
     width: 0,
     height: 0,

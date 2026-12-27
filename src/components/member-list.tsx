@@ -8,6 +8,7 @@ import { AppText } from './app-text';
 import { HalfCircle } from './half-circle';
 
 const MARK = 24;
+const MARK_SPACE = MARK + spacing.sm;
 
 /** Evdekiler: evi kuran mercan, sonradan katılan mavi yarım daireyle. */
 export function MemberList({ members }: { members: Household['members'] }) {
@@ -23,7 +24,9 @@ export function MemberList({ members }: { members: Household['members'] }) {
           }
           style={styles.row}>
           <HalfCircle side={index === 0 ? 'left' : 'right'} size={MARK} />
-          <AppText style={styles.name}>{member.display_name}</AppText>
+          <AppText besideWidth={MARK_SPACE} style={styles.name}>
+            {member.display_name}
+          </AppText>
           {member.is_me && (
             <AppText color="textMuted" style={styles.you}>
               {t('home.you')}
@@ -34,7 +37,7 @@ export function MemberList({ members }: { members: Household['members'] }) {
       {members.length === 1 && (
         <View accessible accessibilityLabel={t('home.waiting')} style={styles.row}>
           <HalfCircle side="right" size={MARK} empty />
-          <AppText color="textMuted" style={styles.name}>
+          <AppText color="textMuted" besideWidth={MARK_SPACE} style={styles.name}>
             {t('home.waiting')}
           </AppText>
         </View>

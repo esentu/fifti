@@ -15,17 +15,55 @@ export const weekdayOf = (date: LocalDate): number => toUtc(date).getUTCDay() ||
 
 export const monthDayOf = (date: LocalDate): number => toUtc(date).getUTCDate();
 
-export function nextDay(date: LocalDate): LocalDate {
-  const next = toUtc(date);
-  next.setUTCDate(next.getUTCDate() + 1);
-  return next.toISOString().slice(0, 10);
+const fromUtc = (date: Date): LocalDate => date.toISOString().slice(0, 10);
+
+function addDays(date: LocalDate, days: number): LocalDate {
+  const result = toUtc(date);
+  result.setUTCDate(result.getUTCDate() + days);
+  return fromUtc(result);
 }
 
-/** "31 Aralık Perşembe", "Thursday, December 31" */
-export const formatLocalDate = (date: LocalDate, language: 'tr' | 'en'): string =>
-  toUtc(date).toLocaleDateString(language === 'tr' ? 'tr-TR' : 'en-US', {
+export const nextDay = (date: LocalDate): LocalDate => addDays(date, 1);
+export const previousDay = (date: LocalDate): LocalDate => addDays(date, -1);
+
+/** Ay, ilk günüyle yazılır: '2026-12-01' */
+export const monthOf = (date: LocalDate): LocalDate => `${date.slice(0, 8)}01`;
+
+export function addMonths(month: LocalDate, count: number): LocalDate {
+  const result = toUtc(month);
+  result.setUTCMonth(result.getUTCMonth() + count);
+  return fromUtc(result);
+}
+
+/** Ayın `first` ile `last` arasında kalan günleri */
+export function daysOfMonth(month: LocalDate, first: LocalDate, last: LocalDate): LocalDate[] {
+  const days: LocalDate[] = [];
+  for (let day = month; monthOf(day) === month; day = nextDay(day)) {
+    if (day >= first && day <= last) days.push(day);
+  }
+  return days;
+}
+
+const locale = (language: 'tr' | 'en') => (language === 'tr' ? 'tr-TR' : 'en-US');
+
+/** "31 Aralık Perşembe", "Thursday, December 31"; `withYear` ile "31 Aralık 2026 Perşembe" */
+export const formatLocalDate = (
+  date: LocalDate,
+  language: 'tr' | 'en',
+  { withYear = false } = {},
+): string =>
+  toUtc(date).toLocaleDateString(locale(language), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    year: withYear ? 'numeric' : undefined,
+    timeZone: 'UTC',
+  });
+
+/** "Aralık 2026", "December 2026" */
+export const formatMonth = (month: LocalDate, language: 'tr' | 'en'): string =>
+  toUtc(month).toLocaleDateString(locale(language), {
+    month: 'long',
+    year: 'numeric',
     timeZone: 'UTC',
   });

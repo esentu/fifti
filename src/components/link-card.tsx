@@ -27,7 +27,9 @@ export function LinkCard({ title, body, onPress }: LinkCardProps) {
         <AppText variant="heading" besideWidth={ARROW_SPACE}>
           {title}
         </AppText>
-        <AppText color="textMuted">{body}</AppText>
+        <AppText color="textMuted" besideWidth={ARROW_SPACE}>
+          {body}
+        </AppText>
       </View>
       <RowSign sign="›" />
     </Pressable>

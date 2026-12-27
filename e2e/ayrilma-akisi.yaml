@@ -74,7 +74,7 @@ name: Ayrılma akışı
 - takeScreenshot: 02-iki-kisi
 - tapOn: 'Evden ayrıl'
 - assertVisible: 'Evden ayrılmak istiyor musun\?'
-- assertVisible: 'Deneme ve görevler evde kalır\..*'
+- assertVisible: 'Deneme, görevler ve giderler evde kalır\..*'
 - takeScreenshot: 03-onay
 - tapOn: 'Vazgeç'
 - assertNotVisible: 'Evden ayrılmak istiyor musun\?'

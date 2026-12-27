@@ -1,40 +1,87 @@
+import type { Ref } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { LARGE_TEXT, radius, size, spacing, useColors } from '@/theme';
+import { LARGE_TEXT, radius, size, spacing, typography, useColors } from '@/theme';
+import { largestScale, wordsFit } from '@/theme/fit-words';
 
 import { AppText } from './app-text';
+import { useContentWidth } from './use-content-width';
+import { useGroupFocus } from './use-group-focus';
 
 type OptionGridProps<Value extends string | number> = {
   label: string;
+  /** Etiket yazmaz, yalnızca ekran okuyucu okur. */
+  hidesLabel?: boolean;
   options: { value: Value; label: string; spokenLabel?: string }[];
-  value: Value;
+  value: Value | null;
   onChange: (value: Value) => void;
   columns: number;
-  /** Telefonun yazısı çok büyükken */
-  largeTextColumns?: number;
+  /**
+   * Telefonun yazısı çok büyükken. `fit`: sabit sınır yoktur, bir kelime kutusuna sığmayınca bütün
+   * grup tek sütuna iner.
+   */
+  largeTextColumns?: number | 'fit';
+  /** Kutudaki yazının büyüme sınırı */
+  maxScale?: number;
+  error?: string;
+  announceError?: boolean;
   disabled?: boolean;
+  ref?: Ref<{ focus(): void }>;
 };
 
 /** Kısa seçenekler için yan yana kutular; tek seçim. */
 export function OptionGrid<Value extends string | number>({
   label,
+  hidesLabel,
   options,
   value,
   onChange,
   columns,
   largeTextColumns = columns,
+  maxScale = Infinity,
+  error,
+  announceError,
   disabled,
+  ref,
 }: OptionGridProps<Value>) {
   const colors = useColors();
   const { fontScale } = useWindowDimensions();
-  const perRow = fontScale > LARGE_TEXT ? largeTextColumns : columns;
+  const contentWidth = useContentWidth();
+  const { group, first } = useGroupFocus(ref);
+  const widthIn = (count: number) =>
+    (contentWidth - (count - 1) * spacing.sm) / count - 2 * size.outline;
+  const labels = options.map((option) => ({
+    text: option.label,
+    fontSize: typography.label.fontSize,
+  }));
+  // `fit`: yazı büyütülmemişse sütunlar en dar telefonda da korunur.
+  const largeText =
+    largeTextColumns === 'fit'
+      ? fontScale > 1 && !wordsFit(labels, widthIn(columns), fontScale)
+      : fontScale > LARGE_TEXT;
+  const perRow = !largeText ? columns : largeTextColumns === 'fit' ? 1 : largeTextColumns;
+  const cellWidth = Math.min(
+    widthIn(perRow),
+    // Tek sütunda yazının iki yanında kart kadar boşluk kalır.
+    contentWidth - 2 * (spacing.md + size.outline),
+  );
+  // Bütün kutularda yazı aynı boydadır.
+  const textScale = Math.min(
+    maxScale,
+    largestScale(labels.map(({ text }) => text).join(' '), typography.label.fontSize, cellWidth),
+  );
   const rows = Array.from({ length: Math.ceil(options.length / perRow) }, (_, row) =>
     options.slice(row * perRow, (row + 1) * perRow),
   );
 
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.group}>
-      <AppText variant="label">{label}</AppText>
+    <View
+      ref={group}
+      collapsable={false}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={label}
+      style={styles.group}>
+      {!hidesLabel && <AppText variant="label">{label}</AppText>}
       {rows.map((row) => (
         <View key={row[0].value} style={styles.row}>
           {row.map((option) => {
@@ -42,6 +89,7 @@ export function OptionGrid<Value extends string | number>({
             return (
               <Pressable
                 key={option.value}
+                ref={option === options[0] ? first : undefined}
                 accessibilityRole="radio"
                 accessibilityLabel={option.spokenLabel ?? option.label}
                 accessibilityState={{ checked, disabled: !!disabled }}
@@ -57,6 +105,7 @@ export function OptionGrid<Value extends string | number>({
                 <AppText
                   variant={checked ? 'label' : 'body'}
                   color={checked ? 'onPrimary' : 'text'}
+                  maxFontSizeMultiplier={textScale}
                   style={styles.text}>
                   {option.label}
                 </AppText>
@@ -69,6 +118,14 @@ export function OptionGrid<Value extends string | number>({
           ))}
         </View>
       ))}
+      {error && (
+        <AppText
+          variant="caption"
+          color="danger"
+          accessibilityLiveRegion={announceError ? 'polite' : 'none'}>
+          {error}
+        </AppText>
+      )}
     </View>
   );
 }
