@@ -106,3 +106,4 @@
 | 2026-12-27 | CTO kararı: Yarış yalnızca tamamlanan iş sayısıyladır. Birlikte yapılan iş iki kişiye de 1, evin toplamında 1 sayılır; ekran bunu kısaca açıklar | Puan Sprint 5'te gelir. Kişi sayılarının toplamı evin toplamından büyük olabilir (#96) |
 | 2026-12-27 | CTO kararı: Oyunlaştırma kapalıyken sunucu kişi kişi sayıyı döndürmez; tek üyeli evde ayar açık olsa da ortak sayı görünür | Kapatılan bilgi telefona hiç inmez; tek kişiyle yarış olmaz (#96) |
 | 2026-12-27 | CTO kararı: Yarışın dili suçlamaz: geride olana olumsuz söz yazılmaz, eşitlikte berabere olunduğu yazar | Emek ekranı suçlamamalı (#28, #96) |
+| 2026-12-27 | CTO kararı: Şu anki iki üyeden birinin eve katıldığı aydan önceki aylarda, oyunlaştırma açık olsa da evin ortak iş sayısı görünür | Yoksa o ay evde olmayan kişi 0 ile yarışmış görünürdü (H23.1, #96) |
