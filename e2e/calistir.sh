@@ -114,4 +114,5 @@ surucu_hazir || dur 'Maestro sürücüsü 60 saniyede açılmadı.'
 "$ARACLAR/maestro/bin/maestro" --device "$CIHAZ" test \
   --driver-host-port "$SURUCU_PORTU" --test-output-dir "$CIKTI" "$@" \
   -e ADRES="exp://127.0.0.1:$PORT" -e EPOSTA="qa-$(date +%s)@example.com" -e SIFRE="$(uuidgen)" \
+  -e SUNUCU="$API_ADRESI" -e ANAHTAR="$ANAHTAR" \
   "$AKIS"
