@@ -45,8 +45,19 @@ Ekibin tüm işi GitHub'daki "Fifti" proje panosunda izlenir. Panoda olmayan iş
   2. CTO sprinti planlar: issue'ları `sprint:N` ile etiketler, Todo'ya alır, rol etiketini atar.
   3. Ajan işe başlarken issue'yu In Progress'e taşır, `feat/<issue-no>-<kısa-ad>` dalında çalışır.
   4. İş bitince "Closes #<no>" yazan bir PR açar, issue'yu Review'a taşır.
-  5. dev-lead PR'ı inceler ve bulgularını PR yorumu olarak yazar. Onaylarsa Tuğçe'ye merge için hazır olduğu söylenir; merge'ü Tuğçe yapar, issue Done'a geçer.
+  5. dev-lead PR'ı inceler ve bulgularını PR yorumu olarak yazar. Onaydan sonra merge "Merge yetkisi" bölümüne göre yapılır, issue Done'a geçer.
 - Her ajan önemli kararları ve bitirdiği işi ilgili issue'ya yorum olarak yazar.
+
+## Merge yetkisi
+Kurucu kararı, 2026-12-27.
+- **CTO merge eder:** ekran, metin, belge ve test işleri. Şart: dev-lead onayı ve yeşil CI; ekran işlerinde ayrıca qa denemesi.
+- **Kurucu merge eder:** `supabase/migrations/` değiştiren her PR; para, gizlilik, yeni tasarım, kapsam, bu dosyadaki kurallar ve mağazaya yayınla ilgili her PR.
+- Emin olunmayan PR kurucuya sorulur. Alt ajanlar merge etmez.
+
+## Günlük düzen
+- Kurucu günde bir kez bakar. CTO günde tek özet verir: biten işler, telefonda denenecekler, varsa merge ve karar bekleyenler. Arada yalnızca acil bir şey için bildirim gönderilir.
+- Her büyük iş yeni bir sohbette ve yeni ajanlarla yapılır; iş bitince ajan bırakılır. Sohbet kapanmadan `docs/durum.md` güncellenir, yeni sohbet oradan devam eder.
+- Kontrol işin riskine göredir: veri, yetki ve güvenlikte tam inceleme ve deneme; küçük ekran, metin ve belge işlerinde tek inceleme turu. Engel olmayan bulgu yeni tur açmaz, panoya yazılır.
 
 ## Bitti tanımı
 Bir iş ancak şunların hepsi tamamsa Done'a geçer:
@@ -54,7 +65,7 @@ Bir iş ancak şunların hepsi tamamsa Done'a geçer:
 - Tip kontrolü, lint ve testler CI'da yeşil.
 - qa uygulamayı Expo Go'da denedi; Türkçe ve İngilizce metinler eksiksiz.
 - dev-lead onayladı.
-- Bir kurucu merge etti.
+- "Merge yetkisi" bölümüne göre merge edildi.
 
 ## Depo kuralları
 - `main` dalına doğrudan gönderim kapalı (branch protection); her değişiklik PR ile gelir ve CI'dan geçer.
