@@ -173,20 +173,20 @@ export function useExpensesState(
     else void refreshQuietly.current();
   };
 
+  const list = (month && current?.months[month]) || null;
+
   return {
     /** Bakılan ay; gün hiç öğrenilmediyse yoktur. */
     month,
     /** Bakılan ayın giderleri; henüz gelmediyse null. */
-    list: (month && current?.months[month]) || null,
+    list,
     today,
     currentMonth,
     firstMonth,
     /** Giderler bir kez olsun geldi mi; seçilebilen en eski gün ve boş durum bundan bilinir. */
     latest,
-    findExpense: (id: string) =>
-      Object.values(current?.months ?? {})
-        .flatMap(({ expenses }) => expenses)
-        .find((expense) => expense.id === id),
+    /** Yalnızca bakılan ayda arar: eşin başka aya aldığı giderin eski kopyası öbür aylarda kalabilir. */
+    findExpense: (id: string) => list?.expenses.find((expense) => expense.id === id),
     error: current?.error ?? null,
     notice: current?.notice ?? null,
     pulling,

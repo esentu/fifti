@@ -481,6 +481,31 @@ describe('ekleme', () => {
     expect(server.expenses.map(({ amount }) => amount)).toEqual([10000]);
   });
 
+  test('H17.4: eklemenin ve düzenlemenin yanıtı kaybolunca aynı içerik eşin yazdığını ezmez', async () => {
+    const { can } = await openAdd();
+    await choose(tr.expense.category.groceries);
+    server.lostReplies.add('create_expense').add('update_expense');
+    await typeAmount('100');
+    await press(tr.expenseForm.add);
+    await see(tr.error.offline);
+    server.lostReplies.delete('create_expense');
+    await typeAmount('150');
+    await typeNote('Pazar');
+    await choose('Can');
+    await press(tr.expenseForm.add);
+    await wait(50);
+    expect(server.expenses[0]).toMatchObject({ amount: 15000, note: 'Pazar', payer: can });
+    server.expenses[0].amount = 13000;
+    server.lostReplies.clear();
+    await press(tr.expenseForm.add);
+    await see(fill(tr.expense.added, { date: TODAY_LONG }));
+    const [first, second] = bodies('update_expense');
+    expect(second).toEqual(first);
+    expect(server.expenses).toHaveLength(1);
+    expect(server.expenses[0]).toMatchObject({ amount: 13000, note: 'Pazar' });
+    expect(total()).toBe(tl('130,00'));
+  });
+
   test('E16: yanıtı kaybolan gider bu arada silindiyse yeniden oluşmaz', async () => {
     await openAdd();
     await typeAmount('100');
@@ -579,6 +604,34 @@ describe('düzenleme', () => {
     expect(expense).toMatchObject({ amount: 15000, note: 'Yeni not' });
     expect(bodies('update_expense')[0].p_changes).toEqual({ note: 'Yeni not' });
     expect(total()).toBe(tl('150,00'));
+  });
+
+  test('H17.3: eşin başka aya aldığı gider, bakılan aydaki güncel hâliyle açılır', async () => {
+    await openExpenses({ expenses: [{ spent_on: '2026-12-03' }] });
+    const [expense] = server.expenses;
+    // Aralık açıkken eş değiştirir; Aralık'ın eski kopyası telefonda kalır.
+    Object.assign(expense, { spent_on: '2026-11-30', amount: 15000, note: 'Pazar' });
+    await press(tr.expenses.previousMonth);
+    await waitFor(() =>
+      expect(rows()).toEqual([
+        `Market, ${tl('150,00')}, 30 Kasım Pazartesi, Ortak hesaptan ödendi, Pazar`,
+      ]),
+    );
+    await fireEvent.press(screen.getByHintText(tr.expense.edit));
+    await seeTitle(tr.expenseForm.editTitle);
+    expect(field(tr.field.amount.label).props.value).toBe('150,00');
+    expect(field(tr.field.note.label).props.value).toBe('Pazar');
+    expect(radio('30 Kasım Pazartesi')).toBeChecked();
+    await press(tr.expenseDelete.action);
+    expect(alert.mock.lastCall![1]).toBe(
+      fill(tr.expenseDelete.confirmBody, { category: 'Market', amount: tl('150,00') }),
+    );
+    await answerAlert(tr.common.cancel);
+    await typeAmount('100');
+    await press(tr.expenseForm.save);
+    await see(tr.expense.saved);
+    expect(bodies('update_expense')[0].p_changes).toEqual({ amount: 10000 });
+    expect(expense).toMatchObject({ amount: 10000, spent_on: '2026-11-30', note: 'Pazar' });
   });
 
   test('H17.3: eş tarihi 3 Aralık yaptı, kişi yalnızca tutarı', async () => {

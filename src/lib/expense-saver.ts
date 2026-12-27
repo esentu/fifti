@@ -46,12 +46,10 @@ export function createExpenseSaver(homeId: string, opened?: Expense) {
     }
     if (!added.repeated) return added;
     // Gider önceki bir denemede kaydedilmiş. Kişinin o günden beri değiştirdiği alanlar yazılır,
-    // değiştirmediği alanda eşin yazdığı kalır.
-    const current = draftOf(added.expense);
-    const changes = pickFields(
-      draft,
-      (field) =>
-        current[field] !== draft[field] && lostDrafts.some((lost) => lost[field] !== draft[field]),
+    // değiştirmediği alanda eşin yazdığı kalır. Sunucudaki değere bakılmaz: içerik ona göre değişseydi
+    // yanıtı kaybolan düzenleme yeni kimlikle yinelenir, eşin arada yazdığını ezerdi.
+    const changes = pickFields(draft, (field) =>
+      lostDrafts.some((lost) => lost[field] !== draft[field]),
     );
     if (Object.keys(changes).length === 0) return added;
     const edited = await edit(added.expense.id, changes);
