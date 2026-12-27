@@ -2,7 +2,7 @@
 
 Kaynak: #66, `supabase/migrations/20261226180000_giderler.sql`. Kriterler: `docs/specs/giderler.md`.
 
-Hepsi `supabase.rpc()` ile ve oturum açıkken çağrılır. Beklenen hatalar da HTTP 200 ile gelir: önce `error` nesnesine, sonra `data.ok` değerine bakılır (`callFunction`). Tablolar API'den okunamaz. Bütün tutarlar kuruştur, tam sayıdır.
+Hepsi `supabase.rpc()` ile ve oturum açıkken çağrılır. Beklenen hatalar da HTTP 200 ile gelir: önce `error` nesnesine, sonra `data.ok` değerine bakılır (`callFunction`). Tablolar API'den okunamaz. Bütün tutarlar kuruştur, tam sayıdır; ondalıklı tutar `create_expense` ve `set_budget`'ta HTTP 400, `update_expense`'te `invalid_input` verir.
 
 | Fonksiyon | Girdi | Başarı | Olası `error` |
 | --- | --- | --- | --- |
