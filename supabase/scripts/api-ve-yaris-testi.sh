@@ -200,6 +200,41 @@ for tablo in tasks task_completions; do
 done
 esit "oturumsuz liste alınamaz" 401 "$(cagir "$ANON_KEY" get_tasks '{}')"
 
+echo "# Giderler: API ve yalıtım"
+cagir "$A" get_expenses '{}' >/dev/null
+BUGUN=$(alan .today)
+gider=$(govde --arg ev "$EV_A" --arg gun "$BUGUN" '{p_household_id: $ev, p_amount: 12550, p_category: "groceries",
+  p_spent_on: $gun, p_payer: "shared", p_request_id: "dddddddd-0000-0000-0000-000000000001"}')
+esit "notsuz gider eklenir" "200 12550 shared" "$(cagir "$A" create_expense "$gider") $(alan '"\(.expense.amount) \(.expense.payer.kind)"')"
+GIDER_A=$(alan .expense.id)
+esit "sınırı aşan tutar normal yanıttır" "200 invalid_input" \
+  "$(cagir "$A" create_expense "$(jq -c '.p_amount = 9000000000000000 | .p_request_id = "dddddddd-0000-0000-0000-000000000009"' <<<"$gider")") $(alan .error)"
+esit "ödeyensiz istek ortak hesap sayılmaz" 404 "$(cagir "$A" create_expense "$(jq -c 'del(.p_payer)' <<<"$gider")")"
+gduzenle=$(govde --arg id "$GIDER_A" '{p_expense_id: $id, p_changes: {note: "Pazar"}, p_request_id: "dddddddd-0000-0000-0000-000000000002"}')
+esit "yalnızca not değişir" "200 12550 Pazar" "$(cagir "$A" update_expense "$gduzenle") $(alan '"\(.expense.amount) \(.expense.note)"')"
+esit "not boşaltılır" "200 null" "$(cagir "$A" update_expense "$(jq -c '.p_changes.note = null | .p_request_id = "dddddddd-0000-0000-0000-000000000003"' <<<"$gduzenle")") $(alan .expense.note)"
+butce=$(govde --arg ev "$EV_A" '{p_household_id: $ev, p_amount: 1000000000, p_request_id: "dddddddd-0000-0000-0000-000000000004"}')
+esit "bütçe belirlenir" "200 1000000000" "$(cagir "$A" set_budget "$butce") $(alan .budget)"
+esit "tutarsız bütçe isteği reddedilir" 404 "$(cagir "$A" set_budget "$(jq -c 'del(.p_amount)' <<<"$butce")")"
+cagir "$A" get_expenses "{\"p_month\":\"$BUGUN\"}" >/dev/null
+esit "liste, toplam ve kalan" "1 12550 999987450" "$(alan '"\(.expenses | length) \(.total) \(.remaining)"')"
+cagir "$B" get_expenses '{}' >/dev/null
+esit "B yalnızca kendi giderlerini alır" "$EV_B 0 null" "$(alan '"\(.household_id) \(.total) \(.budget)"')"
+cagir "$B" create_expense "$gider" >/dev/null
+esit "B, A'nın ekleme isteğini yineleyemez" '{"ok":false,"error":"not_member"}' "$(jq -c '{ok, error}' "$yanit")"
+cagir "$B" update_expense "$gduzenle" >/dev/null
+esit "B, A'nın düzenleme isteğini yineleyemez" '{"ok":false,"error":"not_found"}' "$(jq -c '{ok, error}' "$yanit")"
+cagir "$B" delete_expense "{\"p_expense_id\":\"$GIDER_A\"}" >/dev/null
+esit "B, A'nın giderini silemez" not_found "$(alan .error)"
+cagir "$B" set_budget "$butce" >/dev/null
+esit "B, A'nın bütçe isteğini yineleyemez" not_member "$(alan .error)"
+cagir "$B" remove_budget "$(jq -c 'del(.p_amount)' <<<"$butce")" >/dev/null
+esit "B, A'nın bütçesini kaldıramaz" not_member "$(alan .error)"
+for tablo in expenses deleted_expenses expense_edits budgets budget_requests; do
+  esit "$tablo tablosu API'de yok" 404 "$(istek GET "/rest/v1/$tablo" "$A" '')"
+done
+esit "oturumsuz gider listesi alınamaz" 401 "$(cagir "$ANON_KEY" get_expenses '{}')"
+
 echo "# Ad değiştirme: API"
 esit "ad değişir" '200 {"ok":true,"display_name":"Barış"}' "$(cagir "$B" update_display_name '{"p_display_name":" Barış "}') $(jq -c '{ok, display_name}' "$yanit")"
 istek GET '/rest/v1/profiles?select=display_name' "$B" '' >/dev/null
@@ -545,6 +580,102 @@ cakisti "önce eşin hesap silmesi, sonra ad değiştirme" "$(hesapsil "$P2")" "
 esit "ad değişir, deadlock olmaz" "ok hale2" "$(sonuc ikinci) $(uyeler)"
 oturum ilker >/dev/null; P2=$(kimlik ilker)
 
+echo "# Giderler: aynı anda işlemler"
+R3=bbbbbbbb-0000-0000-0000-000000000003
+gider() { # iki üyeli evde, P2'nin ödediği 100 kuruşluk tek gider bırakır
+  gorev daily
+  M1=$(uyelik "$P1")
+  sql "$(gekle "$P1" $R1 "$M2")" >/dev/null
+  GIDER=$(sql 'select id from private.expenses')
+}
+gekle() { kisi "$1" "create_expense('$EV', 100, 'other', private.household_today('$EV'), '$3', '$2')"; } # kişi, istek, ödeyen
+gduzenle() { kisi "$1" "update_expense('$GIDER', '$2', '$3')"; } # kişi, alanlar, istek
+gsil() { kisi "$1" "delete_expense('$GIDER')"; }
+butcele() { kisi "$1" "set_budget('$EV', $2, '$3')"; }
+butcesil() { kisi "$1" "remove_budget('$EV', '$2')"; }
+giderler() { sql "select count(*) || ' ' || coalesce(sum(amount), 0) from private.expenses"; }
+butcesi() { sql "select coalesce((select amount from private.budgets), 0)"; }
+
+gorev daily
+cakisti "aynı gider isteği iki kez" "$(gekle "$P1" $R1 shared)" "$(gekle "$P1" $R1 shared)"
+esit "tek gider oluşur (H15.10)" "false true 1 100" "$(yanit ilk .repeated) $(yanit ikinci .repeated) $(giderler)"
+
+gorev daily
+cakisti "iki kişi ayrı gider ekler" "$(gekle "$P1" $R1 shared)" "$(gekle "$P2" $R2 shared)"
+esit "ikisi de kaydedilir" "ok ok 2 200" "$(sonuc ilk) $(sonuc ikinci) $(giderler)"
+
+gider
+cakisti "iki kişi ayrı alanları düzenler" "$(gduzenle "$P1" '{"amount": 150}' $R1)" "$(gduzenle "$P2" '{"note": "yeni"}' $R2)"
+esit "ikisi de kalır (H17.3)" "ok 150 yeni" "$(sonuc ilk) $(yanit ikinci '"\(.expense.amount) \(.expense.note)"')"
+
+gider
+cakisti "iki kişi aynı alanı düzenler" "$(gduzenle "$P1" '{"amount": 150}' $R1)" "$(gduzenle "$P2" '{"amount": 160}' $R2)"
+esit "son yazan geçerli (H17.4)" "ok ok 1 160" "$(sonuc ilk) $(sonuc ikinci) $(giderler)"
+
+gider
+sql "$(gduzenle "$P1" '{"amount": 150}' $R1)" >/dev/null
+cakisti "önce eşin düzenlemesi, sonra eski isteğin yinelemesi" "$(gduzenle "$P2" '{"amount": 160}' $R2)" "$(gduzenle "$P1" '{"amount": 150}' $R1)"
+esit "yineleme eşin değerini ezmez" "ok 160 1 160" "$(sonuc ilk) $(yanit ikinci .expense.amount) $(giderler)"
+
+gider
+cakisti "önce silme, sonra düzenleme" "$(gsil "$P1")" "$(gduzenle "$P2" '{"amount": 150}' $R2)"
+esit "düzenleyen E16 alır, gider geri gelmez (H17.6)" "ok expense_deleted 0 0" "$(sonuc ilk) $(sonuc ikinci) $(giderler)"
+
+gider
+cakisti "önce düzenleme, sonra silme" "$(gduzenle "$P2" '{"amount": 150}' $R2)" "$(gsil "$P1")"
+esit "gider silinir" "ok ok 0 0" "$(sonuc ilk) $(sonuc ikinci) $(giderler)"
+
+gider
+cakisti "iki kişi aynı gideri siler" "$(gsil "$P1")" "$(gsil "$P2")"
+esit "ikisi de hata almaz" "ok ok 0 0" "$(sonuc ilk) $(sonuc ikinci) $(giderler)"
+
+gider
+cakisti "önce silme, sonra eklemenin yinelemesi" "$(gsil "$P2")" "$(gekle "$P1" $R1 "$M2")"
+esit "yineleme E16 alır, gider yeniden oluşmaz" "ok expense_deleted 0 0" "$(sonuc ilk) $(sonuc ikinci) $(giderler)"
+
+gider
+yeni=$(gekle "$P1" $R2 "$M2")
+cakisti "önce ayrılma, sonra ayrılana gider yazma" "$(ayril "$P2")" "$yeni"
+esit "yazan E14 alır, eski gider kalır" "ok member_left 1 100" "$(sonuc ilk) $(sonuc ikinci) $(giderler)"
+
+gider
+yineleme=$(gekle "$P2" $R1 "$M2")
+cakisti "önce ayrılma, sonra ayrılanın yinelemesi" "$(ayril "$P2")" "$yineleme"
+esit "ayrılan gideri okuyamaz" "ok not_member null" "$(sonuc ilk) $(sonuc ikinci) $(yanit ikinci .expense)"
+
+gider
+cakisti "önce gider yazma, sonra ayrılma" "$(gekle "$P1" $R2 "$M2")" "$(ayril "$P2")"
+esit "giderler evde kalır" "ok ok 2 200" "$(sonuc ilk) $(sonuc ikinci) $(giderler)"
+
+# Evden ayrılmış ödeyenin hesabını silmek evi kilitlemez; bağ geri yazılmamalı.
+gider
+sql "$(ayril "$P2")" >/dev/null
+cakisti "ayrılmış ödeyenin hesabı silinirken düzenleme" "$(hesapsil "$P2")" "$(gduzenle "$P1" '{"amount": 150}' $R2)"
+esit "düzenleme yazılır, bağ kalkar" "ok 150 left t" "$(sonuc ikinci) $(yanit ikinci '"\(.expense.amount) \(.expense.payer.kind)"') $(sql 'select payer_user_id is null from private.expenses')"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
+gider
+sql "$(ayril "$P2")" >/dev/null
+cakisti "düzenlerken ayrılmış ödeyenin hesabı silinir" "$(gduzenle "$P1" '{"amount": 150}' $R2)" "$(hesapsil "$P2")"
+esit "ikisi de tamamlanır" "ok 1 150 t" "$(sonuc ilk) $(giderler) $(sql 'select payer_user_id is null from private.expenses')"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
+gorev daily
+cakisti "iki kişi bütçe belirler" "$(butcele "$P1" 500 $R1)" "$(butcele "$P2" 600 $R2)"
+esit "son yazan geçerli (H18.7)" "500 600 600" "$(yanit ilk .budget) $(yanit ikinci .budget) $(butcesi)"
+
+cakisti "önce eşin kaldırması, sonra eski isteğin yinelemesi" "$(butcesil "$P2" $R3)" "$(butcele "$P1" 500 $R1)"
+esit "yineleme bütçeyi geri getirmez" "ok null 0" "$(sonuc ilk) $(yanit ikinci .budget) $(butcesi)"
+
+gorev daily
+cakisti "aynı bütçe isteği iki kez" "$(butcele "$P1" 500 $R1)" "$(butcele "$P1" 500 $R1)"
+esit "ikisi de aynı bütçeyi döndürür" "500 500" "$(yanit ilk .budget) $(yanit ikinci .budget)"
+
+gider
+sql "$(ayril "$P2")" >/dev/null
+cakisti "önce ev silme, sonra gider ekleme" "$(evsil "$P1")" "$(gekle "$P1" $R2 shared)"
+esit "ekleyen not_member alır, gider kalmaz" "ok not_member 0 0" "$(sonuc ilk) $(sonuc ikinci) $(giderler)"
+
 echo "# Karışık yük"
 # Üç kişi aynı evde rastgele sırayla işlem yapar. Beklenen hatalar serbest;
 # deadlock ve bozuk durum değil.
@@ -580,6 +711,22 @@ for ((tur = 0; tur < 25; tur++)); do
   bozuk=$(sql "select count(*) from public.households h
     where (select count(*) from public.household_members m where m.household_id = h.id) not in (1, 2)")
   [ "$bozuk" = 0 ] || { esit "tur $tur: üyesiz ev kalmaz" 0 "$bozuk"; break; }
+done
+for ((tur = 0; tur < 25; tur++)); do
+  gider
+  surecler=()
+  for is in "$(gekle "$P1" $R2 "$M2")" "$(gekle "$P2" $R2 "$M1")" "$(gduzenle "$P1" "{\"payer\": \"$M2\"}" $R1)" \
+    "$(gduzenle "$P2" '{"amount": 150, "payer": "shared"}' $R2)" "$(gsil "$P1")" "$(gsil "$P2")" "$(butcele "$P1" 500 $R1)" \
+    "$(butcele "$P2" 600 $R2)" "$(butcesil "$P1" $R3)" "$(ayril "$P2")" "$(adla "$P1" "c$tur")" "$(evsil "$P1")" \
+    "$(yap "$P1" true $R1)" "begin; $(hesapsil "$P2"); rollback" "$(kisi "$P2" "get_expenses()")"; do
+    psql "$DB_URL" -qAtX -c "$is" >>"$gecici/yuk" 2>&1 &
+    surecler+=($!)
+  done
+  wait "${surecler[@]}" || true
+  bozuk=$(sql "select count(*) from private.expenses where create_request_id = '$R1'")
+  [ "$bozuk" = 0 ] || { esit "tur $tur: silinen gider geri gelmez" 0 "$bozuk"; break; }
+  bozuk=$(sql "select greatest(count(*) - 1, 0) from private.expenses")
+  [ "$bozuk" = 0 ] || { esit "tur $tur: aynı istek tek gider" 0 "$bozuk"; break; }
 done
 esit "karışık yükte beklenmeyen hata yok" 0 "$(grep -c ERROR "$gecici/yuk" || true)"
 if grep -q ERROR "$gecici/yuk"; then grep -A3 ERROR "$gecici/yuk" | sort | uniq -c | head -20; fi

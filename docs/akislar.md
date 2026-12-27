@@ -310,11 +310,44 @@ erDiagram
   }
 ```
 
-- **Kim neyi okur:** `profiles`, `households` ve `household_members` `public` şemasındadır; RLS yalnızca kişinin kendi evini gösterir. Öbür dört tablo `private` şemasındadır, API'den ulaşılmaz. Uygulama doğrudan yalnızca `profiles`'tan evi olmayan kişinin kendi adını okur; gerisini fonksiyonla alır.
+- **Kim neyi okur:** `profiles`, `households` ve `household_members` `public` şemasındadır; RLS yalnızca kişinin kendi evini gösterir. Öbür tablolar `private` şemasındadır, API'den ulaşılmaz. Uygulama doğrudan yalnızca `profiles`'tan evi olmayan kişinin kendi adını okur; gerisini fonksiyonla alır.
 - `assignee_member_id` boşsa görev "Birlikte"dir; üyelik silinince kendiliğinden boşalır.
 - `done_by` ve `done_with` üyeliğe değil hesaba bağlıdır; kişi ayrılsa da kalır, hesap silinince boşalır.
 - Silinen görev (`deleted_at`) ve geri alınan kayıt (`undone_at`) satır olarak durur. Ev silinince hepsi gider.
 - Görevin durumu (`overdue`, `due`, `done` ...) saklanmaz; `private.tasks_json` her okumada hesaplar.
+
+### Gider ve bütçe
+
+Sunucu tarafı #66 ile geldi; ekranları #67 ve #69'da.
+
+```mermaid
+erDiagram
+  profiles |o--o{ expenses : "ödeyen"
+  households ||--o{ expenses : "giderleri"
+  households ||--o| budgets : "aylık bütçe"
+  expenses ||--o{ expense_edits : "istekler"
+  households ||--o{ deleted_expenses : "silinenler"
+  households ||--o{ budget_requests : "istekler"
+  expenses {
+    uuid id
+    bigint amount
+    text category
+    date spent_on
+    text note
+    bool paid_from_shared
+    uuid payer_user_id
+  }
+  budgets {
+    uuid household_id
+    bigint amount
+  }
+```
+
+- Tutarlar kuruştur. Toplam ve kalan saklanmaz; `get_expenses` her okumada hesaplar.
+- Ödeyen üç durumdan biridir: `paid_from_shared` doğruysa "Ortak hesap"; değilse `payer_user_id` şu an üyeyse o üye, değilse ya da boşsa "Evden ayrılan kişi".
+- Silinen giderin satırı silinir; `deleted_expenses` yalnızca giderin ve ekleme isteğinin kimliğini tutar.
+- `expense_edits` ve `budget_requests` yazılmış istek kimlikleridir; yinelenen istek yeniden yazmaz.
+- Ev silinince hepsi gider.
 
 ---
 
@@ -339,7 +372,7 @@ sequenceDiagram
 
 - `public` fonksiyonlar yalnızca aynı adlı `private` fonksiyonu çağırır; kural `private`'takindedir.
 - Beklenen hatalar HTTP 200 ile `ok: false` ve `error` olarak döner. Hata adını ekrandaki metne [household.ts](../src/lib/household.ts) ve [tasks.ts](../src/lib/tasks.ts) çevirir.
-- Sözleşme: [ev-fonksiyonlari.md](api/ev-fonksiyonlari.md), [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md).
+- Sözleşme: [ev-fonksiyonlari.md](api/ev-fonksiyonlari.md), [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md), [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
 
 ### Canlı haber
 
@@ -363,10 +396,12 @@ Her kişinin kendi kanalı vardır (`user:` ve hesap kimliği). Alıcıları her
 | --- | --- | --- | --- |
 | `tasks` ekleme, güncelleme | `notify_tasks_changed` | `tasks_changed` | Evdekiler |
 | `task_completions` ekleme, güncelleme | `notify_completions_changed` | `tasks_changed` | Evdekiler |
+| `expenses`, `budgets` ekleme, güncelleme, silme | `notify_expenses_changed` | `expenses_changed` | Evdekiler |
 | `household_members` ekleme, silme | `notify_household_changed` | `household_changed` | Evdekiler ve çıkan kişi |
 | `profiles` içinde ad | `notify_name_changed` | `household_changed` | Kişi ve ev arkadaşı |
 
 - `tasks_changed` gelince `get_tasks`, `household_changed` gelince `get_my_household` ve `get_tasks` çağrılır. Evi olmayan kişide `get_my_household`, "Fifti ayarları" açıkken ayrıca `profiles` okunur.
+- `expenses_changed` haberini uygulama henüz dinlemiyor (#69); tanımadığı haberi yok sayar.
 - Haber kaçabilir. Bu yüzden sekme açılınca, uygulama öne gelince, aşağı çekilince ve kanal yeniden kurulunca da okunur; `day_ends_at` anında `get_tasks` yeniden istenir.
 
 ---
@@ -412,6 +447,20 @@ Satırı bul, soldan sağa ilerle. "Sunucu" sütunundaki fonksiyonun güncel hâ
 | "Sen yaptın", "Evden ayrılan kişi" | [use-done-by.ts](../src/i18n/use-done-by.ts) | `person_json` | H14.5, [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql) |
 | Canlı haber | [live-updates.ts](../src/lib/live-updates.ts), [use-live-connection.ts](../src/session/use-live-connection.ts), [use-tasks.ts](../src/hooks/use-tasks.ts) | `notify_users` ve 5. bölümdeki tablo | H12.5, [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md) | [live-test.tsx](../src/__tests__/live-test.tsx), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 
+### Giderler ve bütçe
+
+Uygulama sütunu #67 ve #69 ile dolacak. Sözleşme: [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
+
+| Ne | Uygulama | Sunucu | Spec ve tasarım | Test |
+| --- | --- | --- | --- | --- |
+| Ayın listesi, toplam, ay sınırları | - | `get_expenses`, `expense_json`, `month_start` | H16, [giderler.md](specs/giderler.md) | [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
+| Ekleme, düzenleme, silme | - | `create_expense`, `update_expense`, `delete_expense` | H15, H17 | [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh) |
+| Kategoriler | - | `expenses_category_valid` | H15.5 | [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
+| Tarih sınırı (12 ay) | - | `earliest_expense_date` | H15.7 | [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
+| Ödeyen: üye, ortak hesap, ayrılan | - | `resolve_payer`, `expense_json`, `person_json` | H19.4 | [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql) |
+| Bütçe ve kalan | - | `set_budget`, `remove_budget`, `write_budget`, `get_expenses` | H18 | [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
+| Canlı haber | - | `notify_expenses_changed` | H19.1 | [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
+
 ### Her yeri ilgilendirenler
 
 | Ne | Nerede | Belge | Test |
@@ -421,7 +470,7 @@ Satırı bul, soldan sağa ilerle. "Sunucu" sütunundaki fonksiyonun güncel hâ
 | Görünüm ve dil seçimi | [settings.tsx](../app/settings.tsx), [preferences.ts](../src/lib/preferences.ts), [appearance.ts](../src/theme/appearance.ts), [index.ts](../src/i18n/index.ts) | [ayarlar.md](design/ayarlar.md) | [settings-test.tsx](../src/__tests__/settings-test.tsx), [settings-cold-start-test.tsx](../src/__tests__/settings-cold-start-test.tsx) |
 | Tarih yazımı | [format-date.ts](../src/i18n/format-date.ts), [use-format-day.ts](../src/i18n/use-format-day.ts), [local-date.ts](../src/lib/local-date.ts) | [metinler.md](design/metinler.md) | [format-date-test.ts](../src/i18n/__tests__/format-date-test.ts), [local-date-test.ts](../src/lib/__tests__/local-date-test.ts) |
 | Bağlantı hatası, bekleme süresi | [call-function.ts](../src/lib/call-function.ts), [fetch-with-timeout.ts](../src/lib/fetch-with-timeout.ts) | E8 ve E9, [hesap-ve-ev.md](specs/hesap-ve-ev.md) | [fetch-with-timeout-test.ts](../src/lib/__tests__/fetch-with-timeout-test.ts) |
-| Kim neyi görebilir (RLS, yetkiler) | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql), [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql) | G.3, G.7 | [01_sema_test.sql](../supabase/tests/01_sema_test.sql), [03_yalitim_test.sql](../supabase/tests/03_yalitim_test.sql), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql) |
+| Kim neyi görebilir (RLS, yetkiler) | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql), [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql), [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql) | G.3, G.7, G.10 | [01_sema_test.sql](../supabase/tests/01_sema_test.sql), [03_yalitim_test.sql](../supabase/tests/03_yalitim_test.sql), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql) |
 | PR'da çalışan kontroller | [ci.yml](../.github/workflows/ci.yml), [veritabani.yml](../.github/workflows/veritabani.yml) | [CLAUDE.md](../CLAUDE.md) | - |
 | Simülatörde baştan sona deneme | [ev-akisi.yaml](../e2e/ev-akisi.yaml), [gorev-akisi.yaml](../e2e/gorev-akisi.yaml), [ayrilma-akisi.yaml](../e2e/ayrilma-akisi.yaml) | [e2e/README.md](../e2e/README.md) | - |
 
@@ -439,6 +488,7 @@ Bunlardan biri değişirse hepsi birlikte değişir; ekrandaki yazıda sayı ge�
 | Adlarda kenar boşluğu ve görünmeyen karakter | [validation.ts](../src/lib/validation.ts) | `trim_text`; `profiles_display_name_trimmed`, `profiles_display_name_visible`, `households_name_trimmed`, `households_name_visible`, `tasks_title_trimmed`, `tasks_title_visible` |
 | Şifre en az 8 | [validation.ts](../src/lib/validation.ts) | [config.toml](../supabase/config.toml) (yerel); buluttaki değer Supabase panelinde |
 | Geri alma 24 saat | Yalnızca yazılar | `undo_completion`, `completion_json` |
+| Gider en çok 1.000.000,00 TL, bütçe en çok 10.000.000,00 TL, not en çok 50 karakter | #67, #69 | `expenses_amount_range`, `budgets_amount_range`, `expenses_note_length` |
 
 Uygulama testleri gerçek sunucu yerine [fake-supabase.ts](../src/testing/fake-supabase.ts) kullanır. Sunucu kuralı değişince o da güncellenir, yoksa testler eski kuralla geçer.
 
@@ -455,6 +505,7 @@ Uygulanmış bir migration yeniden çalışmaz; değişiklik yeni bir dosyayla g
 | [20261226150000_canli_duyuru.sql](../supabase/migrations/20261226150000_canli_duyuru.sql) | `notify_users`, `notify_tasks_changed`, `notify_completions_changed`, `notify_household_changed` |
 | [20261226160000_evden_ayrilma.sql](../supabase/migrations/20261226160000_evden_ayrilma.sql) | `delete_household`*, `leave_household` |
 | [20261226170000_ad_degistirme.sql](../supabase/migrations/20261226170000_ad_degistirme.sql) | `handle_new_user`*, `update_display_name`, `notify_name_changed` |
+| [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql) | `month_start`, `earliest_expense_date`, `clean_note`, `resolve_payer`, `expense_json`, `get_expenses`, `create_expense`, `update_expense`, `delete_expense`, `write_budget`, `set_budget`, `remove_budget`, `notify_expenses_changed` |
 
 \* Daha eski bir dosyada da geçer; oradaki `private` hâli geçersizdir.
 
