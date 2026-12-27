@@ -1,5 +1,5 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, type ComponentRef } from 'react';
+import { useRouter } from 'expo-router';
+import { useEffect, useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { announceResult } from '@/components/announce';
@@ -10,7 +10,8 @@ import { ExpenseSummary } from '@/components/expense-summary';
 import { HomeRefreshControl } from '@/components/home-refresh';
 import { MessageBox } from '@/components/message-box';
 import { MonthSwitcher } from '@/components/month-switcher';
-import { Screen, useRevealField } from '@/components/screen';
+import { NoticePlace } from '@/components/notice-place';
+import { Screen } from '@/components/screen';
 import { TabHeader } from '@/components/tab-header';
 import { useExpensesTab, type ExpenseNotice } from '@/hooks/use-expenses';
 import { useHomeTab } from '@/hooks/use-home';
@@ -80,7 +81,11 @@ export default function ExpensesScreen() {
           )}
         </View>
       )}
-      {notice && today && <Notice notice={notice} today={today} />}
+      {notice && today && (
+        <NoticePlace notice={notice}>
+          <NoticeBox notice={notice} today={today} />
+        </NoticePlace>
+      )}
       {refreshError && !(notice && list) && (
         <MessageBox
           message={t(refreshError)}
@@ -124,25 +129,8 @@ const plainNotices = {
   budgetRemoved: 'budget.removed',
 } as const;
 
-type NoticeProps = { notice: ExpenseNotice; today: LocalDate };
-
-/** Gider ya da bütçe formunun sonucu; liste aşağı kaydırılmışken de görünür (H15.9, H17.2). */
-function Notice({ notice, today }: NoticeProps) {
-  const box = useRef<ComponentRef<typeof View>>(null);
-  const reveal = useRevealField();
-  useFocusEffect(
-    useCallback(() => {
-      if (notice) reveal(box.current);
-    }, [notice, reveal]),
-  );
-  return (
-    <View ref={box} collapsable={false}>
-      <NoticeBox notice={notice} today={today} />
-    </View>
-  );
-}
-
-function NoticeBox({ notice, today }: NoticeProps) {
+/** Gider ya da bütçe formunun sonucu */
+function NoticeBox({ notice, today }: { notice: ExpenseNotice; today: LocalDate }) {
   const { t, language } = useTranslation();
   const formatDay = useFormatPastDay();
   switch (notice.kind) {

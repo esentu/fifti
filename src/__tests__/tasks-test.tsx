@@ -8,6 +8,7 @@ import en from '@/i18n/en.json';
 import tr from '@/i18n/tr.json';
 import { getSupabase } from '@/lib/supabase';
 import { live } from '@/testing/fake-socket';
+import { forgetSection, placeSection } from '@/testing/fake-scroll';
 import { fakeFetch, server, storeSession } from '@/testing/fake-supabase';
 
 jest.mock('expo-localization', () => ({
@@ -91,6 +92,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await cleanup();
+  forgetSection();
   await getSupabase().auth.stopAutoRefresh();
   // Canlı bağlantı kapanır; sonraki testin bağlantısı onu beklemez.
   await jest.advanceTimersByTimeAsync(1_000);
@@ -666,6 +668,24 @@ describe('silme', () => {
     await answerAlert(tr.taskDelete.action);
     await see(tr.taskDelete.done);
   });
+});
+
+test.each<[string, () => Promise<void>, string]>([
+  ['kayıt', () => press(tr.taskForm.save), 'Kaydedildi. Sıradaki gün: bugün.'],
+  [
+    'silme',
+    async () => {
+      await press(tr.taskDelete.action);
+      await answerAlert(tr.taskDelete.action);
+    },
+    tr.taskDelete.done,
+  ],
+])('#83: %s sonucu, liste aşağı kaydırılmışken de görünür', async (_name, finish, message) => {
+  await openEdit();
+  const scrolledTo = await placeSection({ scrolledBy: 1_000, top: -700, height: 60 });
+  await finish();
+  await see(message);
+  expect(scrolledTo()).toBe(300 - 16);
 });
 
 describe('son tamamlama', () => {

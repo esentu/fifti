@@ -14,6 +14,7 @@ import { AppText } from './app-text';
 import { EmptyCard } from './empty-card';
 import { HomeRefreshControl } from './home-refresh';
 import { MessageBox } from './message-box';
+import { NoticePlace } from './notice-place';
 import { Screen } from './screen';
 import { TabHeader } from './tab-header';
 
@@ -72,7 +73,9 @@ export function TaskTab({
         {hasTasks && summary}
       </View>
       {tasks.notice?.place === place && list ? (
-        <NoticeBox notice={tasks.notice} today={list.today} />
+        <NoticePlace notice={tasks.notice}>
+          <NoticeBox notice={tasks.notice} today={list.today} />
+        </NoticePlace>
       ) : (
         refreshError && (
           <MessageBox

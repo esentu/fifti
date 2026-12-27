@@ -8,6 +8,7 @@ import en from '@/i18n/en.json';
 import tr from '@/i18n/tr.json';
 import { getSupabase } from '@/lib/supabase';
 import { live } from '@/testing/fake-socket';
+import { forgetSection, placeSection } from '@/testing/fake-scroll';
 import { fakeFetch, server, storeSession } from '@/testing/fake-supabase';
 
 jest.mock('expo-localization', () => ({
@@ -106,6 +107,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await cleanup();
+  forgetSection();
   await getSupabase().auth.stopAutoRefresh();
   // Canlı bağlantı kapanır; sonraki testin bağlantısı onu beklemez.
   await jest.advanceTimersByTimeAsync(1_000);
@@ -561,6 +563,19 @@ describe('tamamlama', () => {
     await see(tr.error.taskDeleted);
     await wait(50);
     expect(outline()).toEqual([tr.today.section.due, '- Çöp']);
+  });
+
+  test('#83: sonuç mesajı, liste aşağı kaydırılmışken de görünür', async () => {
+    await openToday([{ title: 'Bulaşık' }, { title: 'Çöp' }]);
+    const scrolledTo = await placeSection({ scrolledBy: 1_000, top: -700, height: 60 });
+    await complete('Çöp');
+    await wait(50);
+    // Tamamlama mesajsızdır; ekran yerinden oynamaz.
+    expect(scrolledTo()).toBeUndefined();
+    server.tasks[0].deleted = true;
+    await complete('Bulaşık');
+    await see(tr.error.taskDeleted);
+    expect(scrolledTo()).toBe(300 - 16);
   });
 
   test('E14: eş ayrılmışsa görev yapılacak kalır, tek üyeli hâl gelir', async () => {
