@@ -69,7 +69,8 @@ function BudgetForm({ homeId, budget }: BudgetFormProps) {
     const result = await save(wanted);
     if (result.ok) {
       if (!result.unchanged) {
-        const kind = wanted === null ? ('budgetRemoved' as const) : ('budgetSaved' as const);
+        // İstenene değil sunucudaki bütçeye göre: yinelenen istekte eşin yazdığı kalır (H18.7).
+        const kind = result.budget === null ? 'budgetRemoved' : 'budgetSaved';
         expenses.applyBudget(homeId, result.budget, open.current ? { kind } : undefined);
       }
       close();
