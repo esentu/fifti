@@ -7,6 +7,7 @@ import { AccessibilityInfo, Alert } from 'react-native';
 import en from '@/i18n/en.json';
 import tr from '@/i18n/tr.json';
 import { getSupabase } from '@/lib/supabase';
+import { forgetSection, placeSection } from '@/testing/fake-scroll';
 import { fakeFetch, server, storeSession } from '@/testing/fake-supabase';
 
 jest.mock('expo-localization', () => ({ useLocales: jest.fn(), useCalendars: () => [] }));
@@ -85,6 +86,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   await cleanup();
+  forgetSection();
   await getSupabase().auth.stopAutoRefresh();
   await jest.advanceTimersByTimeAsync(1_000);
   jest.useRealTimers();
@@ -757,6 +759,15 @@ describe('düzenleme', () => {
     gone(tr.expense.saved);
   });
 
+  test('sonuç mesajı, liste aşağı kaydırılmışken de görünür', async () => {
+    await openEdit();
+    const scrolledTo = await placeSection({ scrolledBy: 1_000, top: -700, height: 60 });
+    await typeAmount('75');
+    await press(tr.expenseForm.save);
+    await see(tr.expense.saved);
+    expect(scrolledTo()).toBe(300 - 16);
+  });
+
   test('H17.2: başka aya alınan gider için bakılan ayda kalınır', async () => {
     await openEdit({}, {});
     await choose(tr.date.otherOption);
@@ -858,6 +869,17 @@ describe('silme', () => {
     await press(tr.expenseDelete.action);
     await answerAlert(tr.expenseDelete.action);
     await see(tr.expenseDelete.done);
+  });
+
+  test('#84: silme hatası ve düğmesi alt çubuğun arkasında kalmaz', async () => {
+    await openEdit();
+    const scrolledTo = await placeSection({ scrolledBy: 300, top: 520, height: 180 });
+    server.online = false;
+    await press(tr.expenseDelete.action);
+    await answerAlert(tr.expenseDelete.action);
+    await see(tr.error.offline);
+    // Bölümün sonu (700), 16 boşlukla 600'e çıkar.
+    expect(scrolledTo()).toBe(300 + 116);
   });
 
   test('silinirken kaydedilemez', async () => {

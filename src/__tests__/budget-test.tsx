@@ -334,6 +334,36 @@ describe('form', () => {
     expect(removes[0]).not.toBe(set.p_request_id);
   });
 
+  test('#88: kaldırma yinelenince eşin yazdığı bütçe kalır, "kaldırıldı" yazmaz', async () => {
+    const { home, stored } = await openForm({ budget: 5000 });
+    server.lostReplies.add('remove_budget');
+    await press(tr.budget.remove);
+    await see(tr.error.offline);
+    expect(stored()).toBeNull();
+    server.setBudget(home.id, 20000);
+    server.lostReplies.clear();
+    await press(tr.budget.remove);
+    await see(tr.budget.saved);
+    gone(tr.budget.removed);
+    expect(stored()).toBe(20000);
+    expect(line(tr.budget.amount, '200,00')).toBeTruthy();
+  });
+
+  test('#88: kaydetme yinelenince eş bütçeyi kaldırdıysa "kaydedildi" yazmaz', async () => {
+    const { home, stored } = await openForm({ budget: 5000 });
+    server.lostReplies.add('set_budget');
+    await type('100');
+    await press(tr.budget.save);
+    await see(tr.error.offline);
+    server.setBudget(home.id, null);
+    server.lostReplies.clear();
+    await press(tr.budget.save);
+    await see(tr.budget.removed);
+    gone(tr.budget.saved);
+    expect(stored()).toBeNull();
+    expect(button(tr.budget.set)).toBeTruthy();
+  });
+
   test('E9: sunucu hatasında yazılan kalır, yeniden denenir', async () => {
     const { stored } = await openForm();
     server.failures.set('set_budget', { status: 500, body: { message: 'ham' } });

@@ -7,7 +7,7 @@ import { useRevealField } from './screen';
  * Mesaj çıkınca verilen `ref`'li bölümü görünür yere kaydırır. `layout`, mesaj görünürken bölümü
  * yerinden oynatan hâldir; değişince yeniden kaydırılır.
  */
-export function useRevealMessage(message: object | null, layout: unknown) {
+export function useRevealMessage(message: object | string | null, layout?: unknown) {
   const reveal = useRevealField();
   const container = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
