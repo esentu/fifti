@@ -1,11 +1,12 @@
 import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, StyleSheet, View } from 'react-native';
+import { Alert, Keyboard } from 'react-native';
 
 import { AmountField } from '@/components/amount-field';
 import { announce } from '@/components/announce';
 import { Button } from '@/components/button';
 import { ChoiceList } from '@/components/choice-list';
+import { DeleteSection } from '@/components/delete-section';
 import { ExpenseDateField } from '@/components/expense-date-field';
 import { MessageBox } from '@/components/message-box';
 import { OptionGrid } from '@/components/option-grid';
@@ -39,7 +40,6 @@ import {
   validateAmount,
 } from '@/lib/money';
 import { normalizeNote, validateNote } from '@/lib/validation';
-import { spacing } from '@/theme';
 
 /** Gider ekleme; `id` verilirse düzenleme (docs/design/gider-formu.md) */
 export default function ExpenseFormScreen() {
@@ -339,22 +339,14 @@ function ExpenseForm({ homeId, openedOn, openedEarliest, expense }: ExpenseFormP
         returnKeyType="done"
       />
       {expense && (
-        <View style={styles.delete}>
-          {deleteFailure && <MessageBox message={t(`error.${deleteFailure}`)} />}
-          <Button
-            kind="danger"
-            label={t('expenseDelete.action')}
-            busyLabel={deleting ? t('expenseDelete.deleting') : undefined}
-            disabled={form.busy}
-            onPress={() => confirmDelete(expense)}
-          />
-        </View>
+        <DeleteSection
+          label={t('expenseDelete.action')}
+          busyLabel={deleting ? t('expenseDelete.deleting') : undefined}
+          disabled={form.busy}
+          failure={deleteFailure}
+          onPress={() => confirmDelete(expense)}
+        />
       )}
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  // Ekranın kendi boşluğuyla birlikte son alandan xl uzakta
-  delete: { marginTop: spacing.xl - spacing.lg, gap: spacing.md },
-});

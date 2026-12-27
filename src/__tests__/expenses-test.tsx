@@ -871,6 +871,17 @@ describe('silme', () => {
     await see(tr.expenseDelete.done);
   });
 
+  test('#84: silme hatası ve düğmesi alt çubuğun arkasında kalmaz', async () => {
+    await openEdit();
+    const scrolledTo = await placeSection({ scrolledBy: 300, top: 520, height: 180 });
+    server.online = false;
+    await press(tr.expenseDelete.action);
+    await answerAlert(tr.expenseDelete.action);
+    await see(tr.error.offline);
+    // Bölümün sonu (700), 16 boşlukla 600'e çıkar.
+    expect(scrolledTo()).toBe(300 + 116);
+  });
+
   test('silinirken kaydedilemez', async () => {
     await openEdit();
     const release = hold();

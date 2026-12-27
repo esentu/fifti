@@ -7,6 +7,7 @@ import { announce } from '@/components/announce';
 import { AppText } from '@/components/app-text';
 import { Button } from '@/components/button';
 import { ChoiceList } from '@/components/choice-list';
+import { DeleteSection } from '@/components/delete-section';
 import { LastCompletionCard } from '@/components/last-completion-card';
 import { MessageBox } from '@/components/message-box';
 import { MonthDayField } from '@/components/month-day-field';
@@ -327,16 +328,13 @@ function TaskForm({ homeId, today, task, place }: TaskFormProps) {
         />
       )}
       {task && (
-        <View style={styles.delete}>
-          {deleteFailure && <MessageBox message={t(`error.${deleteFailure}`)} />}
-          <Button
-            kind="danger"
-            label={t('taskDelete.action')}
-            busyLabel={deleting ? t('taskDelete.deleting') : undefined}
-            disabled={form.busy}
-            onPress={() => confirmDelete(task)}
-          />
-        </View>
+        <DeleteSection
+          label={t('taskDelete.action')}
+          busyLabel={deleting ? t('taskDelete.deleting') : undefined}
+          disabled={form.busy}
+          failure={deleteFailure}
+          onPress={() => confirmDelete(task)}
+        />
       )}
     </Screen>
   );
@@ -345,6 +343,4 @@ function TaskForm({ homeId, today, task, place }: TaskFormProps) {
 const styles = StyleSheet.create({
   // Gün seçimi ve kural notu, ait oldukları tekrar kutularına yakın durur.
   rule: { gap: spacing.md },
-  // Ekranın kendi boşluğuyla birlikte son alandan xl uzakta
-  delete: { marginTop: spacing.xl - spacing.lg, gap: spacing.md },
 });

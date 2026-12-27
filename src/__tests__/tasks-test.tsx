@@ -670,6 +670,17 @@ describe('silme', () => {
   });
 });
 
+test('#84: silme hatası ve düğmesi alt çubuğun arkasında kalmaz', async () => {
+  await openEdit();
+  const scrolledTo = await placeSection({ scrolledBy: 300, top: 520, height: 180 });
+  server.online = false;
+  await press(tr.taskDelete.action);
+  await answerAlert(tr.taskDelete.action);
+  await see(tr.error.offline);
+  // Bölümün sonu (700), 16 boşlukla 600'e çıkar.
+  expect(scrolledTo()).toBe(300 + 116);
+});
+
 test.each<[string, () => Promise<void>, string]>([
   ['kayıt', () => press(tr.taskForm.save), 'Kaydedildi. Sıradaki gün: bugün.'],
   [
