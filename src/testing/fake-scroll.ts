@@ -1,6 +1,9 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { ScrollView } from 'react-native';
 
+/** Yeri en son ölçülen bileşen */
+let measured: unknown = null;
+
 type Done = (x: number, y: number, width: number, height: number) => void;
 
 /**
@@ -24,15 +27,30 @@ export async function placeSection({
   };
   shared.measureInWindow.mockImplementation(function (this: unknown, done) {
     if (this instanceof ScrollView) done(0, 0, 375, 600);
-    else done(0, top, 375, height);
+    else {
+      measured = this;
+      done(0, top, 375, height);
+    }
   });
   for (const view of screen.container.queryAll(({ type }) => type === 'RCTScrollView')) {
     await fireEvent.scroll(view, { nativeEvent: { contentOffset: { x: 0, y: scrolledBy } } });
   }
   shared.scrollTo.mockClear();
+  measured = null;
   return () => shared.scrollTo.mock.lastCall?.[0].y as number | undefined;
 }
 
+/** Ekranın kaydırıldığı bölüm; içinde ne olduğuna `within` ile bakılır. */
+export function revealedSection() {
+  const [section] = screen.container.queryAll(
+    ({ unstable_fiber: fiber }) => !!measured && fiber?.return?.stateNode === measured,
+  );
+  if (!section) throw new Error('Hiçbir bölüm görünür yere kaydırılmadı.');
+  return section;
+}
+
 /** Ölçüler sonraki teste kalmaz. */
-export const forgetSection = () =>
+export function forgetSection() {
+  measured = null;
   (new (ScrollView as any)({}).measureInWindow as jest.Mock).mockReset();
+}

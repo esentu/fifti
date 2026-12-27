@@ -77,6 +77,8 @@ Giderler güne göre toplanır, en yeni gün üsttedir. Gün adı (`captionStron
 | Silme | Baktığı ay | `expenseDelete.done` |
 | Bütçe kaydetme, kaldırma | Baktığı ay | `budget.saved`, `budget.removed` |
 
+Yinelenen bütçe isteğinde mesaj sunucudaki bütçeye göre seçilir (H18.7).
+
 ## Büyük yazı ve küçük telefon
 Sabit bir yazı katı yoktur; düzeni sığma belirler (`fit-words.ts`).
 

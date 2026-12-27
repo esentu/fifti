@@ -160,9 +160,12 @@ function TaskForm({ homeId, today, task, place }: TaskFormProps) {
         };
         const result = task ? await updateTask(task.id, draft) : await add(draft);
         if (result.ok) {
+          // Vazgeçilmiş formun sonucu yalnızca listeye işlenir; mesaj çıkmaz, ekran kaymaz.
           tasks.apply(homeId, {
             task: result.task,
-            notice: { place, kind: task ? 'saved' : 'added', task: result.task },
+            notice: open.current
+              ? { place, kind: task ? 'saved' : 'added', task: result.task }
+              : undefined,
           });
           close();
           return null;
@@ -190,7 +193,10 @@ function TaskForm({ homeId, today, task, place }: TaskFormProps) {
     setDeleting(true);
     const result = await deleteTask(id);
     if (result.ok) {
-      tasks.apply(homeId, { removedId: id, notice: { place, kind: 'deleted' } });
+      tasks.apply(homeId, {
+        removedId: id,
+        notice: open.current ? { place, kind: 'deleted' } : undefined,
+      });
       close();
       return;
     }
