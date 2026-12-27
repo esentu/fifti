@@ -1,11 +1,11 @@
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTranslation } from '@/i18n';
 import { size, spacing } from '@/theme';
 
 import { AppText } from './app-text';
 import { OptionGrid } from './option-grid';
+import { useContentWidth } from './use-content-width';
 
 const DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
 const MAX_COLUMNS = 7;
@@ -15,12 +15,8 @@ type MonthDayFieldProps = { value: number; onChange: (day: number) => void; disa
 /** Ayın günü; kısa aylarda ne olacağını 29, 30 ve 31'de söyler (H9.4). */
 export function MonthDayField({ value, onChange, disabled }: MonthDayFieldProps) {
   const { t } = useTranslation();
-  const { width, fontScale } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const content = Math.min(
-    width - insets.left - insets.right - 2 * spacing.lg,
-    size.contentMaxWidth,
-  );
+  const { fontScale } = useWindowDimensions();
+  const content = useContentWidth();
   // Kutu, yazıyla birlikte büyüyen en küçük dokunma alanından dar olmaz.
   const smallest = size.touchTarget * Math.max(1, fontScale);
   const fitting = Math.floor((content + spacing.sm) / (smallest + spacing.sm));

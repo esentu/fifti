@@ -63,6 +63,10 @@ test.each([
   expect(limit(TITLE) * 112).toBeLessThan(space);
   expect(limit(TITLE)).toBeGreaterThan(1.3);
   expect(limit(sign)).toBe(1.5);
+  // Yardımcı yazı görev adından büyük görünmez (#78): 14 ve 16 punto.
+  for (const detail of screen.getAllByText(/^(Her gün|Birlikte)$/, { includeHiddenElements: true })) {
+    expect(detail.props.maxFontSizeMultiplier * 14).toBeLessThanOrEqual(limit(TITLE) * 16 + 0.01);
+  }
 });
 
 test('Bugün: "Geri al"a ayrılan yer dar ekranda görev adını bölmez', async () => {

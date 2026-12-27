@@ -8,7 +8,7 @@ import type { LocalDate } from '@/lib/local-date';
 import { upcomingDay, type Task } from '@/lib/tasks';
 import { size, spacing } from '@/theme';
 
-import { AppText } from './app-text';
+import { AppText, useDetailScale } from './app-text';
 import { AssigneeLine, useAssigneeName } from './assignee-line';
 import { ARROW_SPACE, RowSign } from './row-sign';
 
@@ -22,6 +22,7 @@ type TaskRowProps = {
 /** "Görevler" satırı; dokununca görev düzenlenir. */
 export function TaskRow({ task, today, members, onPress }: TaskRowProps) {
   const { t } = useTranslation();
+  const detailScale = useDetailScale()(task.title, ARROW_SPACE);
   const repeat = useRepeatText()(task);
   const formatDay = useFormatDay();
   const assignee = useAssigneeName()(task.assignee);
@@ -41,11 +42,27 @@ export function TaskRow({ task, today, members, onPress }: TaskRowProps) {
         <AppText variant="label" besideWidth={ARROW_SPACE}>
           {task.title}
         </AppText>
-        <AppText variant="caption" color="textMuted">
+        <AppText
+          variant="caption"
+          color="textMuted"
+          besideWidth={ARROW_SPACE}
+          maxFontSizeMultiplier={detailScale}>
           {repeat}
         </AppText>
-        <AssigneeLine assignee={task.assignee} members={members} />
-        {dayText && <AppText variant="caption">{dayText}</AppText>}
+        <AssigneeLine
+          assignee={task.assignee}
+          members={members}
+          besideWidth={ARROW_SPACE}
+          maxScale={detailScale}
+        />
+        {dayText && (
+          <AppText
+            variant="caption"
+            besideWidth={ARROW_SPACE}
+            maxFontSizeMultiplier={detailScale}>
+            {dayText}
+          </AppText>
+        )}
       </View>
       <RowSign sign="›" />
     </Pressable>

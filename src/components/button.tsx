@@ -65,6 +65,7 @@ export function Button({
       <AppText
         variant="label"
         color={labelColor}
+        besideWidth={filled ? FILLED_PADDING : 0}
         style={[!alignLeft && styles.centered, busy && styles.hidden]}>
         {label}
       </AppText>
@@ -76,6 +77,9 @@ export function Button({
     </Pressable>
   );
 }
+
+/** Zeminli düğmenin iç boşluğu kartınkinden bu kadar fazladır. */
+const FILLED_PADDING = 2 * (spacing.lg - spacing.md);
 
 const styles = StyleSheet.create({
   base: {

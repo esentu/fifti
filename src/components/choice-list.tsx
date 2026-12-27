@@ -80,9 +80,9 @@ export function ChoiceList<Value extends string>({
               {checked && <View style={[styles.dot, { backgroundColor: colors.link }]} />}
             </View>
             <View style={styles.texts}>
-              <AppText>{option.label}</AppText>
+              <AppText besideWidth={CIRCLE_SPACE}>{option.label}</AppText>
               {option.hint && (
-                <AppText variant="caption" color="textMuted">
+                <AppText variant="caption" color="textMuted" besideWidth={CIRCLE_SPACE}>
                   {option.hint}
                 </AppText>
               )}
@@ -104,6 +104,7 @@ export function ChoiceList<Value extends string>({
 
 const CIRCLE = 22;
 const DOT = 12;
+const CIRCLE_SPACE = CIRCLE + spacing.md;
 
 const styles = StyleSheet.create({
   list: { gap: spacing.sm },
