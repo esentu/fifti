@@ -1,0 +1,222 @@
+# Ayın özeti ve oyunlaştırma (docs/specs/katki-ve-butce.md, H21-H25): kategori toplamları, ortak iş
+# sayısı, yarış, geçmiş ay, ayrılma. Eş parcalar/es.js ile yerel API'yi kullanır; değişikliği açık
+# ekranda 5 saniye içinde kendiliğinden görünmelidir. Tutarla "TL" arasındaki bölünmez boşluk "." ile aranır.
+appId: host.exp.Exponent
+name: Ayın özeti akışı
+---
+- runFlow: parcalar/hesap-ve-ev.yaml
+
+# "Gerektiğinde" görev bir kez yapılır
+- tapOn: 'İlk görevi ekle'
+- assertVisible: 'Yeni görev'
+- inputText: 'Camları sil'
+- pressKey: Enter
+- tapOn: 'Gerektiğinde'
+- tapOn: 'Görevi ekle'
+- extendedWaitUntil:
+    visible: 'Tamamla: Camları sil'
+    timeout: 20000
+
+# Gider de iş de yokken özet açılır
+- tapOn: 'Giderler'
+- assertVisible: 'Henüz gider yok'
+- tapOn: 'Ayın özeti'
+- extendedWaitUntil:
+    visible: 'Evde tamamlanan işler, Bu ayda tamamlanan iş yok'
+    timeout: 10000
+- assertVisible: 'Evin toplamı, Bu ayda gider yok'
+- assertNotVisible: '.*0,00.TL.*'
+- takeScreenshot: 01-bos
+- tapOn: 'Geri'
+- tapOn: 'Bugün'
+- tapOn: 'Tamamla: Camları sil'
+- extendedWaitUntil:
+    visible: 'Geri al: Camları sil'
+    timeout: 10000
+
+# Eşin giderleri açık özete gelir: büyük tutar üstte, eşitlikte formdaki sıra (H22.2, H22.3)
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: katil }
+- tapOn: 'Giderler'
+- tapOn: 'Ayın özeti'
+- extendedWaitUntil:
+    visible: 'Evde tamamlanan işler, 1 iş'
+    timeout: 10000
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gider, KURUS: '45000', KATEGORI: 'transport' }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gider, KURUS: '45000', KATEGORI: 'bills' }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gider, KURUS: '120000' }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gider, KURUS: '30050' }
+- extendedWaitUntil:
+    visible: 'Evin toplamı, 2\.400,50.TL'
+    timeout: 5000
+- assertVisible: 'Market, 1\.500,50.TL'
+- assertVisible:
+    text: 'Faturalar, 450,00.TL'
+    below: 'Market, 1\.500,50.TL'
+- assertVisible:
+    text: 'Ulaşım, 450,00.TL'
+    below: 'Faturalar, 450,00.TL'
+- assertNotVisible: '.*(ödedi|Ortak).*'
+- takeScreenshot: 02-kategoriler
+
+# Son gider: kategori değişir, önceki aya alınır
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gider-kategori, KATEGORI: 'entertainment' }
+- extendedWaitUntil:
+    visible: 'Eğlence, 300,50.TL'
+    timeout: 5000
+- assertVisible: 'Market, 1\.200,00.TL'
+- assertVisible: 'Evin toplamı, 2\.400,50.TL'
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gider-onceki-ay }
+- extendedWaitUntil:
+    visible: 'Evin toplamı, 2\.100,00.TL'
+    timeout: 5000
+- assertNotVisible: 'Eğlence, .*'
+
+# Geçmiş ay; dönünce "Giderler" aynı aydadır (H21.2). Oradan silinir
+- tapOn: 'Önceki ay'
+- extendedWaitUntil:
+    visible: 'Evin toplamı, 300,50.TL'
+    timeout: 10000
+- assertVisible: 'Evde tamamlanan işler, Bu ayda tamamlanan iş yok'
+- takeScreenshot: 03-gecmis-ay
+- tapOn: 'Geri'
+- assertVisible: 'Eğlence, 300,50.TL, .*, Ortak ödedi'
+- tapOn: 'Ayın özeti'
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gider-sil }
+- extendedWaitUntil:
+    visible: 'Evin toplamı, Bu ayda gider yok'
+    timeout: 5000
+- tapOn: 'Bu aya dön'
+- extendedWaitUntil:
+    visible: 'Evin toplamı, 2\.100,00.TL'
+    timeout: 10000
+
+# Oyunlaştırma kapalı: eşin işleri yalnızca evin toplamında. Birlikte yapılan bir sayılır
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: is }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: is, BIRLIKTE: 'evet' }
+- extendedWaitUntil:
+    visible: 'Evde tamamlanan işler, 3 iş'
+    timeout: 5000
+- assertNotVisible: 'İş yarışı.*'
+- assertNotVisible: '.*(Deneme|Ortak).*'
+- takeScreenshot: 04-ortak-sayi
+
+# Ayar elle açılır. iOS seçili satırı "radio button, checked" diye okur.
+- tapOn: 'Geri'
+- tapOn: 'Ev'
+- tapOn: 'Fifti ayarları'
+- scrollUntilVisible:
+    element: 'Kapalı'
+- assertVisible: 'Ev ayarı'
+- assertNotVisible: 'Yarış, ikinci kişi katılınca görünür\.'
+# "Görünüm"ün de "Açık" seçeneği var; oyunlaştırmanınki üsttedir.
+- tapOn:
+    text: 'Açık'
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: 'radio button, checked'
+      above: 'Kapalı'
+    timeout: 10000
+- takeScreenshot: 05-ayar-acik
+
+# Eşin değiştirdiği ayar açık ayarlar ekranında görünür (H25.5)
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: oyun, ACIK: 'hayir' }
+- extendedWaitUntil:
+    visible:
+      text: 'radio button, checked'
+      below:
+        text: 'Açık'
+        index: 0
+      above: 'Bu telefon'
+    timeout: 5000
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: oyun, ACIK: 'evet' }
+- extendedWaitUntil:
+    visible:
+      text: 'radio button, checked'
+      above: 'Kapalı'
+    timeout: 5000
+
+# Yarış: eşitlik, sonra eş önde, geri alınca yeniden eşitlik (H23.4, H23.7)
+- tapOn: 'Geri'
+- tapOn: 'Giderler'
+- tapOn: 'Ayın özeti'
+- extendedWaitUntil:
+    visible: 'İş yarışı, Şu an berabere'
+    timeout: 10000
+- assertVisible: 'Deneme, sen, 2 iş'
+- assertVisible:
+    text: 'Ortak, 2 iş'
+    below: 'Deneme, sen, 2 iş'
+- assertVisible: 'Evde tamamlanan işler, 3 iş'
+- assertVisible: 'Birlikte yaptığınız işler ikinize de sayılır\.'
+- takeScreenshot: 06-berabere
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: is }
+- extendedWaitUntil:
+    visible: 'İş yarışı, Ortak önde'
+    timeout: 5000
+- assertVisible:
+    text: 'Deneme, sen, 2 iş'
+    below: 'Ortak, 3 iş'
+- assertVisible: 'Evde tamamlanan işler, 4 iş'
+- takeScreenshot: 07-es-onde
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: is-geri-al }
+- extendedWaitUntil:
+    visible: 'İş yarışı, Şu an berabere'
+    timeout: 5000
+- assertVisible: 'Evde tamamlanan işler, 3 iş'
+
+# Eş kapatınca kişi sayıları kalkar, açınca eksiksiz döner (H25.4, H25.5)
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: oyun, ACIK: 'hayir' }
+- extendedWaitUntil:
+    notVisible: 'İş yarışı.*'
+    timeout: 5000
+- assertVisible: 'Evde tamamlanan işler, 3 iş'
+- assertNotVisible: '.*(Deneme|Ortak).*'
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: oyun, ACIK: 'evet' }
+- extendedWaitUntil:
+    visible: 'Ortak, 2 iş'
+    timeout: 5000
+
+# Eş ayrılır: toplamlar kalır, ortak görünüm açılır (H24.6)
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: ayril }
+- extendedWaitUntil:
+    notVisible: 'İş yarışı.*'
+    timeout: 5000
+- assertVisible: 'Evde tamamlanan işler, 3 iş'
+- assertVisible: 'Evin toplamı, 2\.100,00.TL'
+- assertNotVisible: '.*(Ortak|ayrılan).*'
+- takeScreenshot: 08-es-ayrildi

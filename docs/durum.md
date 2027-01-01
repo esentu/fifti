@@ -1,19 +1,23 @@
 # Durum: yeni sohbet buradan devam eder
 
-Son güncelleme: 2026-12-27. CTO, sohbeti kapatmadan önce bu dosyayı günceller; biten satır silinir, geçmiş birikmez. Ayrıntı panoda ve PR'larda durur.
+Son güncelleme: 2027-01-01. CTO, sohbeti kapatmadan önce bu dosyayı günceller; biten satır silinir, geçmiş birikmez. Ayrıntı panoda ve PR'larda durur.
 
 ## Neredeyiz
 - **Sprint 1 ve 2'nin özellikleri `main`'de:** hesap, ev, görevler, Bugün, canlı eşitleme, evden ayrılma, ad değiştirme.
 - **Sprint 3'ün (ortak giderler) özellikleri `main`'de:** gider ekranları, aylık bütçe, canlı görünme. qa'nın uçtan uca denemesi geçti (#70). Kurallar (`docs/specs/giderler.md`) ve sunucu (`docs/api/gider-fonksiyonlari.md`) da `main`'de.
+- **Sprint 4'ün (ayın özeti) özellikleri `main`'de:** kategori toplamları, biten işler (yarış ya da ortak), oyunlaştırma ayarı (kapalı başlar). qa'nın uçtan uca denemesi geçti (#100). Kurallar: `docs/specs/katki-ve-butce.md`, sunucu: `docs/api/ozet-fonksiyonlari.md`.
 
 ## Sıradaki işler
-1. **Sprint 4: katkı / bütçe ekranı** (kurucu onayı 2026-12-27). Sıra: product kapsamı, designer tasarımı, kurucunun tasarım onayı, sonra kod. Tasarım onaylanmadan kod başlamaz.
-2. Ev arkadaşı bölüşümü Sprint 4'te yok, ayrı bir sprintte yapılacak.
+**Kurucu isteğiyle durduk:** haftalık kullanım sınırlı olduğu için Sprint 4'ten sonra yeni işe başlanmadı. Kurucu söylemeden Sprint 5 ya da başka iş başlamaz.
+1. Sıradaki aday, yapım sırasına göre Sprint 5: puan, teşekkür, haftalık hedef, ödül, ev sağlığı.
+2. Ev arkadaşı bölüşümü ayrı bir sprintte yapılacak; sırası kurucularla seçilir.
+3. Küçük hata: #105, özetin nadir durumlarda geç yenilenmesi.
 
 ## Kuruculardan beklenen
 - Sprint 2 deneme listesi: #33'teki 10 adımlık yorum. Sonuç gelince #33 kapanır.
 - Sprint 3 deneme listesi: #70'teki 10 adımlık yorum. Sonuç gelince #70 kapanır.
-- Sprint 4 tasarımının onayı (tasarım hazır olunca sorulacak).
+- Sprint 4 deneme listesi: #100'deki 10 adımlık yorum. Farklı çıkan adım oraya yazılır.
+- Sıradaki sprintin seçimi.
 
 ## Yayından önce
 - #40 Android, bağlantısız kullanım, ekran okuyucu. #45 hesap silme (önce #80).
