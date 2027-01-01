@@ -325,15 +325,15 @@ Toplam, kategori ve boş ay metinleri "Giderler" ve "Gider formu" bölümlerinde
 | --- | --- | --- | --- |
 | `summary.title` | Ayın özeti | Month summary | "Giderler"deki giriş ve ekran başlığı (H21) |
 | `summary.chores` | Evde tamamlanan işler | Chores done at home | H23.1; kartın adı |
-| `summary.choresCount.one` | %{count} iş | %{count} chore | H23.6; sayı 1 |
-| `summary.choresCount.other` | %{count} iş | %{count} chores | H23.6; sayı 2 ve üstü |
-| `summary.noChores` | Bu ayda tamamlanan iş yok | No chores completed in this month | H23.5; sayı 0, geçmiş ayda da |
+| `summary.choresCount.one` | %{count} iş | %{count} chore | H23.10; sayı 1 |
+| `summary.choresCount.other` | %{count} iş | %{count} chores | H23.10; sayı 2 ve üstü |
+| `summary.noChores` | Bu ayda tamamlanan iş yok | No chores completed in this month | H23.9; sayı 0, geçmiş ayda da |
 | `summary.race.title` | İş yarışı | Chore race | Yarış görünümünün adı |
 | `summary.race.leading` | %{name} önde | %{name} is in the lead | H23.7; içinde bulunulan ay |
 | `summary.race.finishedAhead` | %{name} ayı önde bitirdi | %{name} finished the month ahead | Bitmiş ay |
 | `summary.race.tied` | Şu an berabere | It's a tie right now | İçinde bulunulan ay |
 | `summary.race.finishedTied` | Ay berabere bitti | The month ended in a tie | Bitmiş ay |
-| `summary.race.together` | Birlikte yaptığınız işler ikinize de sayılır. | Chores you did together count for both of you. | H23.5; yalnızca öyle iş varsa |
+| `summary.race.together` | Birlikte yaptığınız işler ikinize de sayılır. | Chores you did together count for both of you. | H23.5; yalnızca şu anki iki üyenin birlikte yaptığı iş varsa |
 | `summary.race.former` | Evin toplamında, evden ayrılan birinin yaptığı işler de var. | The home total also includes chores done by someone who left the home. | H23.6 |
 | `summary.notUpdated` | Özet güncellenemedi. Ekranda son alınan bilgiler var. | Couldn't update the summary. You're seeing the last information we received. | H24.4; E8 ve E9'da, bilgi ekrandayken |
 
