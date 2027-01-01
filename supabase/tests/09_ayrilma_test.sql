@@ -84,7 +84,8 @@ select results_eq('select (select count(*) from public.households), (select coun
   $$values (1::bigint, 1::bigint, 1::bigint)$$, 'Kalan, ayrılanın profilini ve üyeliğini okuyamaz');
 reset role;
 select is(jsonb_array_length(pg_temp.ev(1) -> 'members'), 1, 'Kalan tek üyeli evi görür');
-select is(pg_temp.gorev('Geciken') - 'assignee', geciken - 'assignee', 'Gün, dönem ve gecikme değişmez (H14.4)') from once;
+select is(pg_temp.gorev('Geciken') - 'assignee' #- '{turn,assignee}' #- '{turn,swap_obstacle}',
+  geciken - 'assignee' #- '{turn,assignee}' #- '{turn,swap_obstacle}', 'Gün, dönem ve gecikme değişmez (H14.4)') from once;
 select is(pg_temp.gorev('Geciken') -> 'assignee', 'null', 'Sorumlu "Birlikte" olur (H14.4)');
 select is(pg_temp.gorev('Yapılan') ->> 'status', 'done', 'Tamamlanmış görev yeniden açılmaz (H14.5)');
 select ok((pg_temp.cagir(1, 'public.get_tasks()')::text || pg_temp.ev(1)::text) !~ 'Kisi2|000000000002',

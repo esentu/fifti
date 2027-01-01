@@ -127,7 +127,7 @@ body.big .chips:has(> :nth-child(7):last-child) { grid-template-columns: 1fr 1fr
 body.big .chips:has(> :nth-child(20)) { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)) !important; }
 body.big .days { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)) !important; }
 body.mid .phone { --f: 1.235; --h: 1.235; --tab: 1.15; }
-.measure .xrow > div, .measure .words .chip { overflow-wrap: normal; }
+.measure .xrow > div, .measure .words .chip, .measure .duo > div { overflow-wrap: normal; }
 .xrow.down, .kv.down { flex-direction: column; align-items: flex-start; gap: 0; }
 .words.down { grid-template-columns: 1fr !important; }
 body.big .xrow .t-label:last-child, body.big .kv .t-label { --f: 1.6; }
@@ -184,6 +184,14 @@ body.big .week .kv:not(.solo), body.big .sub { flex-direction: column; align-ite
 body.big .task .side { width: 100%; align-items: flex-start; padding-left: 44px; }
 body.big .task .hold { display: none; }
 body.big .sub .txt { white-space: nowrap; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.duo > div { min-width: 0; background: var(--background); border: 1px solid var(--divider); border-radius: 12px; padding: 12px; overflow-wrap: break-word; }
+.swap { border-color: var(--outline); display: flex; flex-direction: column; gap: 12px; }
+.swap .say { flex: 1; display: flex; align-items: center; justify-content: center; text-align: center; }
+.news { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 92px; min-height: 52px; padding: 4px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; background: var(--surface); border: 1px solid var(--outline); border-radius: 12px; }
+.tabs .pill { position: relative; }
+.tabs .dot { position: absolute; right: 11px; top: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--link); border: 2px solid var(--surface); }
+body.big .duo, .duo.down { grid-template-columns: 1fr; }
 </style>
 </head>
 <body>
@@ -242,6 +250,63 @@ const COLORS = {
   }
 };
 const TEXTS = {
+  "swap.action": ["Takas öner","Suggest a swap"],
+  "swap.title": ["Takas öner","Suggest a swap"],
+  "swap.subtitle": ["Bu işi, diğer kişinin bir işiyle bir seferliğine değiştirebilirsin.","You can trade this chore for one of the other person's, just this once."],
+  "swap.yours": ["Senin işin","Your chore"],
+  "swap.pick": ["Hangi işle değişsin?","Which chore would you like instead?"],
+  "swap.empty.title": ["Şu an değişilecek iş yok","Nothing to swap with right now"],
+  "swap.empty.body": ["Diğer kişinin takasa uygun bir işi olunca burada görünür.","When the other person has a chore that can be swapped, it shows up here."],
+  "swap.summary": ["Takasın özeti","Your swap"],
+  "swap.you": ["Sen yapacaksın","You'll do"],
+  "swap.other": ["%{name} yapacak","%{name} will do"],
+  "swap.difficulty": ["%{difficulty}, %{points}","%{difficulty}, %{points}"],
+  "swap.once": ["Yalnızca bu sefer için geçerli; görevlerin sorumlusu değişmez. Kalıcı değişiklik için görevi düzenle.","This is just for this time; the chores stay assigned as they are. To change that for good, edit the task."],
+  "swap.onceShort": ["Yalnızca bu sefer için.","Just this once."],
+  "swap.seen": ["%{name} isteği Fifti'yi açınca görür.","%{name} will see it when they open Fifti."],
+  "swap.lastDay": ["Yanıt için son gün: %{date}.","Last day to answer: %{date}."],
+  "swap.lastDayHint": ["Sonra kendiliğinden kapanır.","After that it closes by itself."],
+  "swap.left.one": ["Bu hafta %{count} takas hakkın var","You have %{count} swap left this week"],
+  "swap.left.other": ["Bu hafta %{count} takas hakkın var","You have %{count} swaps left this week"],
+  "swap.leftHint": ["Gönderilen her istek bir hak kullanır, geri çeksen de.","Each request you send uses one, even if you take it back."],
+  "swap.send": ["İsteği gönder","Send request"],
+  "swap.sending": ["İstek gönderiliyor","Sending your request"],
+  "swap.sent": ["İstek gönderildi. Yanıt gelene kadar Bugün ekranının altında durur.","Request sent. It stays at the bottom of the Today screen until there's an answer."],
+  "swap.request": ["Takas isteği","Swap request"],
+  "swap.accept": ["Kabul et","Accept"],
+  "swap.accepting": ["Takas kabul ediliyor","Accepting the swap"],
+  "swap.decline": ["Bu sefer olmasın","Not this time"],
+  "swap.declining": ["Yanıtın gönderiliyor","Sending your answer"],
+  "swap.buttonLabel": ["%{action}: %{mine}, %{theirs}","%{action}: %{mine}, %{theirs}"],
+  "swap.accepted": ["Takas tamam. İki iş bu seferlik yer değiştirdi.","It's a swap. The two chores have traded places, just this once."],
+  "swap.declined": ["Tamam, görevler olduğu gibi kaldı.","Okay, the chores stay as they were."],
+  "swap.closed": ["Bu istek kapandı. Görevler olduğu gibi kaldı.","This request is closed. The chores stay as they were."],
+  "swap.failed": ["Takas bu sefer olmadı.","The swap didn't work out this time."],
+  "swap.arrived": ["Takas isteği geldi","You have a swap request"],
+  "swap.show": ["Göster","Show"],
+  "swap.ok": ["Tamam","OK"],
+  "swap.tabLabel": ["%{tab}, takas isteği var","%{tab}, swap request waiting"],
+  "swap.pending": ["Yanıt bekleyen takas","Swap waiting for an answer"],
+  "swap.withdraw": ["İsteği geri çek","Take back request"],
+  "swap.withdrawing": ["İstek geri çekiliyor","Taking back your request"],
+  "swap.withdrawn": ["İstek geri çekildi.","Request taken back."],
+  "task.assignee.swapped": ["%{who} (takas)","%{who} (swap)"],
+  "swap.form.title": ["Takas","Swap"],
+  "swap.form.body": ["Bu sefer yapamayacaksan diğer kişinin bir işiyle değiştirebilirsin.","If you can't do it this time, you can trade it for one of the other person's chores."],
+  "swap.form.mine": ["Bu seferi takasla sende.","It's yours this time, through a swap."],
+  "swap.form.theirs": ["%{name} bu seferi takasla aldı.","%{name} has it this time, through a swap."],
+  "swap.form.returns": ["Sonraki seferde eski hâline döner.","It goes back to normal next time."],
+  "swap.form.pendingHint": ["Tekrarı, günü, sorumlusu ya da zorluğu değişirse istek kapanır.","If you change how often, which day, who does it or how hard it is, the request closes."],
+  "swap.reason.single": ["İkinci kişi katılınca kullanabilirsin.","You can use this once the second person joins."],
+  "swap.reason.together": ["Bu iş zaten ikinizin.","This one already belongs to both of you."],
+  "swap.reason.asNeeded": ["Belirli bir günü olmadığı için takas edilemez.","It has no set day, so it can't be swapped."],
+  "swap.reason.overdue": ["Günü geçtiği için takas edilemez. Diğer kişi yine tamamlayabilir.","Its day has passed, so it can't be swapped. The other person can still do it."],
+  "swap.reason.pending": ["Bu iş yanıt bekleyen bir takasta.","This chore is in a swap that's waiting for an answer."],
+  "swap.reason.swapped": ["Bu seferi zaten takas edildi.","It's already been swapped this time."],
+  "swap.reason.unknown": ["Takas bilgisi şu an alınamadı.","Can't check swaps right now."],
+  "swap.reason.unsaved": ["Önce değişikliklerini kaydet.","Save your changes first."],
+  "error.swapLimit": ["Bu hafta 2 takas açtın. Pazartesi yeniden açabilirsin.","You've opened 2 swaps this week. You can open more on Monday."],
+  "error.swapChanged": ["Bu takas artık geçerli değil. Liste yenilendi.","This swap is no longer available. The list has been updated."],
   "week.title": ["Evin haftası","Your home's week"],
   "week.progress": ["%{points} / %{goal} puan","%{points} / %{goal} points"],
   "week.progressLabel": ["%{points} puan, hedef %{goal}","%{points} points, goal %{goal}"],
@@ -702,13 +767,13 @@ const tabs = (active) => `<div class="tabs">${['today', 'tasks', 'expenses', 'ho
 const taskText = () => lang === 'tr'
   ? { wash: 'Çamaşırları yıka', dish: 'Bulaşıkları yıka', floor: 'Yerleri sil', bin: 'Çöpü çıkar', bulb: 'Balkondaki çiçekleri sula, kuru yaprakları topla', rent: 'Faturaları kontrol et', today: '26 Aralık Cumartesi', thu: '24 Aralık Perşembe', next: '31 Aralık Perşembe', at: '25 Aralık Cuma 19:40', old: '19 Aralık Cumartesi 11:05' }
   : { wash: 'Do the laundry', dish: 'Wash the dishes', floor: 'Mop the floors', bin: 'Take out the bins', bulb: 'Water the balcony plants and pick off dry leaves', rent: 'Check the bills', today: 'Saturday, December 26', thu: 'Thursday, December 24', next: 'Thursday, December 31', at: 'Friday, December 25 at 7:40 PM', old: 'Saturday, December 19 at 11:05 AM' };
-const who = (w) => { const s = sample(); return `<span class="who t-cap muted">${w === 'both' ? logo(16) : `<span class="half ${w === 'me' ? 'a' : 'b'}"></span>`}${w === 'both' ? t('task.assignee.together') : w === 'me' ? t('task.assignee.you') : s.b}</span>`; };
+const who = (w, swapped) => { const s = sample(), name = w === 'me' ? t('task.assignee.you') : s.b; return `<span class="who t-cap muted">${w === 'both' ? logo(16) : `<span class="half ${w === 'me' ? 'a' : 'b'}"></span>`}${w === 'both' ? t('task.assignee.together') : swapped ? t('task.assignee.swapped', { who: name }) : name}</span>`; };
 const doneBy = (w) => w === 'both' ? t('task.done.together') : w === 'me' ? t('task.done.me') : t('task.done.other', { name: w === 'left' ? t('task.formerMember') : sample().b });
 const pts = (n) => t(`points.count.${n === 1 ? 'one' : 'other'}`, { count: whole(n) });
 // points: satırda kazanılan puan (oyunlaştırma açık). thanks: 'ask' | 'sent' | 'got' | 'busy' | hata anahtarı
 const thanksPart = (state) => !state || state === 'got' ? '' : state === 'sent' ? `<p class="t-cap muted sent">${t('thanks.sent')}</p>` : state === 'busy' ? `<div class="sent" style="color:var(--link)">${spin}</div>` : `${state === 'ask' ? '' : `<p class="t-cap err">${t(state)}</p>`}${link(state === 'ask' ? 'thanks.action' : 'common.retry')}`;
-const task = (name, { by = 'both', done, due, busy, error, times = [], points, thanks } = {}) => `<div class="task"><span class="hit">${busy ? spin : `<span class="check${done ? ' on' : ''}"></span>`}</span>
-  <div class="mid2"><p class="t-label${done ? ' muted' : ''}">${name}</p>${done ? `<p class="t-cap muted">${thanks === 'got' ? t('thanks.received') : doneBy(done)}</p>` : `<p>${who(by)}</p>`}${due ? `<p class="t-cap">${t('today.dueOn', { date: due })}</p>` : ''}</div>${done ? `<div class="side">${link('task.undo')}${points ? `<span class="t-cap muted">${pts(points)}</span>` : ''}</div>` : `<span class="more">⋯<span class="hold t-label">${t('task.undo')}</span><span class="hold p t-cap">${pts(22)}</span></span>`}
+const task = (name, { by = 'both', done, due, busy, error, times = [], points, thanks, swapped } = {}) => `<div class="task"><span class="hit">${busy ? spin : `<span class="check${done ? ' on' : ''}"></span>`}</span>
+  <div class="mid2"><p class="t-label${done ? ' muted' : ''}">${name}</p>${done ? `<p class="t-cap muted">${thanks === 'got' ? t('thanks.received') : doneBy(done)}</p>` : `<p>${who(by, swapped)}</p>`}${due ? `<p class="t-cap">${t('today.dueOn', { date: due })}</p>` : ''}</div>${done ? `<div class="side">${link('task.undo')}${points ? `<span class="t-cap muted">${pts(points)}</span>` : ''}</div>` : `<span class="more">⋯<span class="hold t-label">${t('task.undo')}</span><span class="hold p t-cap">${pts(22)}</span></span>`}
   ${error ? `<div class="below"><p class="t-cap err">${t(error)}</p>${link('common.retry')}</div>` : ''}${thanksPart(thanks) ? `<div class="below">${thanksPart(thanks)}</div>` : ''}
   ${times.map((w) => { const [by2, p, th] = [].concat(w); return `<div class="sub" style="width:100%"><span class="t-cap muted">${p === undefined ? doneBy(by2) : p ? t('task.points.label', { done: doneBy(by2), points: pts(p) }) : `${doneBy(by2)}<br>${t('task.points.limit')}`}</span>${link('task.undo')}</div>${th ? `<div style="width:100%;padding-left:44px;margin-top:-8px">${thanksPart(th)}</div>` : ''}`; }).join('')}</div>`;
 const section = (key, rows) => `<div class="card"><h5 class="t-heading">${t(`today.section.${key}`)}</h5>${rows}</div>`;
@@ -716,15 +781,15 @@ const card = (titleText, body, button) => `<div class="card empty">${logo(56)}<d
 const today = ({ parts = '', count, all, noAdd, top, topKind, action, topVars, invite, noDate, sheet, strip = '', low } = {}) => { const x = taskText(); return `<div class="stack${strip ? ' game' : ''}"><div><div class="head">${title('tab.today')}${noAdd ? '' : link('task.add')}</div>${noDate ? '' : `<p class="t-body muted">${x.today}</p>`}${all ? `<p class="t-strong">${t('today.allDone.title')}</p>` : count ? `<p class="t-strong">${t('today.remaining', { count })}</p>` : ''}</div>
   ${top ? boxWith(top, topVars, topKind, action) : ''}${invite ? inviteLink() : ''}<div class="stack16">${low ? '' : strip}${parts}${low ? strip : ''}</div></div>${tabs('today')}${sheet || ''}`; };
 const boxWith = (key, vars, kind = 'bad', action) => `<div class="box ${kind} t-body"><p>${t(key, vars)}</p>${action ? link(action) : ''}</div>`;
-const sheet = (single) => `<div class="sheetveil"><div class="sheet stack16"><h5 class="t-heading">${taskText().floor}</h5>${single
+const sheet = (single, { swap } = {}) => `<div class="sheetveil"><div class="sheet stack16"><h5 class="t-heading">${taskText().floor}</h5>${single
   ? `${main('task.choose.me')}<div class="stack8"><div class="btn off">${t('task.choose.together')}</div><p class="t-cap muted center">${t('task.choose.togetherLater')}</p></div>`
-  : `${main('task.choose.together')}${second('task.choose.me')}`}<div class="center">${link('task.edit')}</div><div class="center">${link('common.cancel')}</div></div></div>`;
-const list = () => { const x = taskText();
-  const row = (name, repeat, by, day) => `<div class="task" style="align-items:center"><div class="mid2" style="padding:4px 0"><p class="t-label">${name}</p><p class="t-cap muted">${repeat}</p><p>${who(by)}</p>${day ? `<p class="t-cap">${day}</p>` : ''}</div><span class="t-heading muted">›</span></div>`;
-  return `<div class="card">${row(x.floor, t('task.repeat.weeklyOn', { day: t('weekday.long.thu') }), 'both', t('task.overdue', { date: x.thu }))}${row(x.dish, t('task.repeat.daily'), 'me', t('task.next', { date: t('date.today') }))}${row(x.rent, t('task.repeat.monthlyOn', { day: 31 }), 'other', t('task.next', { date: x.next }))}${row(x.bulb, t('task.repeat.asNeeded'), 'both')}</div>`; };
-const tasksList = ({ top, topKind, topVars } = {}) => `<div class="stack"><div class="head">${title('tab.tasks')}${link('task.add')}</div>${top ? boxWith(top, topVars, topKind) : ''}${list()}</div>${tabs('tasks')}`;
+  : `${main('task.choose.together')}${second('task.choose.me')}`.replace(/^[^]*$/, (both) => swap ? main('task.choose.me') + second('task.choose.together') : both)}${swap ? `<div class="center">${swap === true ? link('swap.action') : `<span class="txt muted">${t('swap.action')}</span><p class="t-cap muted">${t(swap)}</p>`}</div>` : ''}<div class="center">${link('task.edit')}</div><div class="center">${link('common.cancel')}</div></div></div>`;
+const list = (swapped) => { const x = taskText();
+  const row = (name, repeat, by, day, mark) => `<div class="task" style="align-items:center"><div class="mid2" style="padding:4px 0"><p class="t-label">${name}</p><p class="t-cap muted">${repeat}</p><p>${who(by, mark)}</p>${day ? `<p class="t-cap">${day}</p>` : ''}</div><span class="t-heading muted">›</span></div>`;
+  return `<div class="card">${row(x.floor, t('task.repeat.weeklyOn', { day: t('weekday.long.thu') }), 'both', t('task.overdue', { date: x.thu }))}${row(x.dish, t('task.repeat.daily'), 'me', t('task.next', { date: t('date.today') }), swapped)}${row(x.rent, t('task.repeat.monthlyOn', { day: 31 }), 'other', t('task.next', { date: x.next }))}${row(x.bulb, t('task.repeat.asNeeded'), 'both')}</div>`; };
+const tasksList = ({ top, topKind, topVars, swapped } = {}) => `<div class="stack"><div class="head">${title('tab.tasks')}${link('task.add')}</div>${top ? boxWith(top, topVars, topKind) : ''}${list(swapped)}</div>${tabs('tasks')}`;
 const chips = (label, items, on, cols, extra = '') => `<div class="stack8"><p class="t-label">${t(label)}</p><div class="chips" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${items.map((k, i) => `<div class="chip${i === on ? ' on' : ''}">${k}</div>`).join('')}</div>${extra}</div>`;
-const form = ({ name = '', repeat = 1, error, edit, single, last, busy, bottom, assigneeError, dialog, rule, game, gameLast } = {}) => { const s = sample(), x = taskText();
+const form = ({ name = '', repeat = 1, error, edit, single, last, busy, bottom, assigneeError, dialog, rule, game, gameLast, swap } = {}) => { const s = sample(), x = taskText();
   const opt = (label, on, help) => `<div class="opt${on ? ' on' : ''}" ${help ? 'style="padding-top:8px;padding-bottom:8px"' : ''}><i style="flex:none"></i><div><p>${label}</p>${help ? `<p class="t-cap muted">${help}</p>` : ''}</div></div>`;
   const small = (key) => `<p class="t-cap muted">${t(key)}</p>`;
   const lastCard = { none: `<p class="t-body muted">${t('taskForm.last.none')}</p>`, recent: `<div><p class="t-body">${doneBy('both')}</p><p class="t-cap muted">${x.at}</p></div>${second('task.undo')}`, old: `<div><p class="t-body">${doneBy('left')}</p><p class="t-cap muted">${x.old}</p></div><div class="stack8"><div class="btn off">${t('task.undo')}</div><p class="t-cap muted center">${t('taskForm.last.expired')}</p></div>` }[last];
@@ -733,9 +798,9 @@ const form = ({ name = '', repeat = 1, error, edit, single, last, busy, bottom, 
   ${chips('field.repeat.label', ['daily', 'weekly', 'monthly', 'asNeeded'].map((k) => t(`task.repeat.${k}`)), repeat, 2)}
   ${repeat === 1 ? chips('field.weekday.label', ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((k) => t(`weekday.short.${k}`)), 5, 4, rule ? small('taskForm.ruleChange') : '') : ''}
   ${repeat === 2 ? chips('field.monthDay.label', Array.from({ length: 31 }, (_, i) => i + 1), 30, 'auto-fill', small('field.monthDay.shortMonths')).replace('repeat(auto-fill,minmax(0,1fr))', 'repeat(auto-fill,minmax(44px,1fr))') : ''}
-  <div class="stack8"><p class="t-label">${t('field.assignee.label')}</p>${opt(t('task.assignee.together'), !assigneeError, single ? t('task.assignee.togetherLater') : '')}${opt(t('task.assignee.me'))}${single || assigneeError ? '' : opt(s.b)}${assigneeError ? `<p class="t-cap err">${t(assigneeError)}</p>` : ''}</div>
+  <div class="stack8"><p class="t-label">${t('field.assignee.label')}</p>${opt(t('task.assignee.together'), !assigneeError && !swap, single ? t('task.assignee.togetherLater') : '')}${opt(t('task.assignee.me'), swap && swap !== 'mine')}${single || assigneeError ? '' : opt(s.b, swap === 'mine')}${assigneeError ? `<p class="t-cap err">${t(assigneeError)}</p>` : ''}</div>
   ${chips('field.difficulty.label', ['easy', 'medium', 'hard'].map((k, i) => game ? `<div>${t(`task.difficulty.${k}`)}<br><span class="t-cap">${pts([5, 10, 20][i])}</span></div>` : t(`task.difficulty.${k}`)), 1, 3)}
-  ${edit ? `<div class="card stack16"><h5 class="t-heading">${t('taskForm.last.title')}</h5>${gameLast ? `<div><p class="t-body">${t('task.points.label', { done: doneBy('other'), points: pts(20) })}</p><p class="t-cap muted">${x.at}</p></div>${second('thanks.action')}${second('task.undo')}` : lastCard}</div><div class="btn del" style="margin-top:32px">${t('taskDelete.action')}</div>` : ''}</div>
+  ${edit ? `<div class="card stack16"><h5 class="t-heading">${t('taskForm.last.title')}</h5>${gameLast ? `<div><p class="t-body">${t('task.points.label', { done: doneBy('other'), points: pts(20) })}</p><p class="t-cap muted">${x.at}</p></div>${second('thanks.action')}${second('task.undo')}` : lastCard}</div>${swap ? swapForm(swap) : ''}<div class="btn del" style="margin-top:32px">${t('taskDelete.action')}</div>` : ''}</div>
   <div class="footer stack16">${bottom ? box(bottom) : ''}${main(edit ? 'taskForm.save' : 'taskForm.add', busy)}</div>
   ${dialog ? `<div class="veil"><div class="dialog stack8"><h5 class="t-heading">${t('taskDelete.confirmTitle')}</h5><p class="t-body">${t('taskDelete.confirmBody', { task: name })}</p><div>${link('common.cancel')}<span class="txt err">${t('taskDelete.action')}</span></div></div></div>` : ''}`; };
 const gameSetting = ({ on, busy, error, single } = {}) => { const row = (key, picked) => `<div class="opt${picked ? ' on' : ''}" style="padding-top:8px;padding-bottom:8px">${picked && busy ? spin.replace('class="spin"', 'class="spin" style="flex:none"') : '<i style="flex:none"></i>'}<div><p>${t(`settings.game.${key}`)}</p><p class="t-cap muted">${t(`settings.game.${key}Hint`)}</p></div></div>`;
@@ -831,8 +896,40 @@ const loadingCard = (key) => `<div class="card"><p class="t-cap muted">${t(key)}
 const rewardForm = ({ value = '', error, on, has, single, bottom, busy } = {}) => `<div class="bar">${link('common.cancel')}</div><div class="stack" style="margin-bottom:24px"><div class="stack8">${title('reward.title')}<p class="t-body muted">${t(single ? 'reward.subtitleSingle' : 'reward.subtitle')}</p></div>
   ${field('reward', { value, hint: 'field.reward.hint', error })}${words(chips('reward.ideas', ['movie', 'breakfast', 'walk', 'games'].map((k) => t(`reward.idea.${k}`)), on, 2))}${has ? `<div style="margin-top:32px">${second('reward.remove')}</div>` : ''}</div>
   <div class="footer stack16">${bottom ? box(bottom) : ''}${main('reward.save', busy)}</div>`;
+// Takas (gorev-takasi.md). İkili takastan sonrasını gösterir; solda hep ekrana bakan kişi.
+const SWAP = () => { const x = taskText(); return { floor: [x.floor, t('date.today'), 'hard', 20], wash: [x.wash, x.next, 'medium', 10], rent: [x.rent, x.next, 'easy', 5], bulb: [x.bulb, t('date.tomorrow'), 'medium', 10] }; };
+const cap1 = (v) => v.charAt(0).toLocaleUpperCase(lang) + v.slice(1);
+const hard = ([, , level, n], game = true) => game ? t('swap.difficulty', { difficulty: t(`task.difficulty.${level}`), points: pts(n) }) : t(`task.difficulty.${level}`);
+const duo = (mine, theirs, { game = true, name = sample().b } = {}) => `<div class="duo">${[[t('swap.you'), mine], [t('swap.other', { name }), theirs]].map(([label, k]) => { const v = SWAP()[k]; return `<div><p class="t-cap muted">${label}</p><p class="t-label">${v[0]}</p><p class="t-cap">${cap1(v[1])}</p><p class="t-cap">${hard(v, game)}</p></div>`; }).join('')}</div>`;
+const lastDay = (date = t('date.today')) => t('swap.lastDay', { date });
+// state: 'busy' | 'accepted' | 'declined' | 'closed' | 'changed' | hata anahtarı
+const swapCard = ({ mine = 'floor', theirs = 'wash', state, game, name, date, inner } = {}) => { const s = { accepted: 'swap.accepted', declined: 'swap.declined', closed: 'swap.closed', changed: 'error.swapChanged' }[state];
+  const error = state && !s && state !== 'busy';
+  // Kapanan kart, düğmeler varkenki yüksekliğini korur: aynı hücrede görünmeyen ilk hâli durur.
+  if (s && !inner) return `<div style="display:grid">${[swapCard({ mine, theirs, game, name, date }).replace('class="card swap"', 'class="card swap" style="grid-area:1/1;min-width:0;visibility:hidden"'), swapCard({ mine, theirs, state, game, name, date, inner: true }).replace('class="card swap"', 'class="card swap" style="grid-area:1/1;min-width:0"')].join('')}</div>`;
+  return `<div class="card swap"><h5 class="t-heading">${t('swap.request')}</h5>${!s || state === 'accepted' ? duo(mine, theirs, { game, name }) : ''}${s ? `<p class="t-body say">${t(s)}</p>` : `<p class="t-cap ${error ? 'err' : 'muted'}">${error ? t(state) : `${t('swap.onceShort')}<br>${lastDay(date)}`}</p>
+  <div class="stack8">${main('swap.accept', state === 'busy')}${state === 'busy' ? `<div class="btn off">${t('swap.decline')}</div>` : second('swap.decline')}</div>`}</div>`; };
+// state: 'withdrawn' | 'accepted' | 'failed' | 'closed'; kapanan kart açık hâlinin yüksekliğini korur
+const pendingCard = ({ busy, error, game, state } = {}) => { const at = (html, hidden) => html.replace('class="card swap"', `class="card swap" style="grid-area:1/1;min-width:0${hidden ? ';visibility:hidden' : ''}"`);
+  const head = `<div class="card swap"><h5 class="t-heading">${t('swap.pending')}</h5>`, pair = duo('wash', 'floor', { game });
+  const open = `${head}${pair}<p class="t-cap muted">${lastDay()} ${t('swap.lastDayHint')}</p>${error ? box(error) : ''}<div class="btn second">${busy ? spin : t('swap.withdraw')}</div></div>`;
+  return state ? `<div style="display:grid">${at(open, true)}${at(`${head.replace(t('swap.pending'), t('swap.form.title'))}${state === 'accepted' ? pair : ''}<p class="t-body say">${t(`swap.${state}`)}</p></div>`)}</div>` : open; };
+const news = (key, action = 'swap.ok') => `<div class="news"><span class="t-body">${t(key)}</span>${link(action)}</div>`;
+const dotted = (html) => html.replace('<span class="i-today"></span>', '<span class="i-today"></span><i class="dot"></i>');
+const swapSheet = ({ error, busy, full, game, left = 2, mine = 'wash', theirs = 'floor' } = {}) => `<div class="sheetveil"><div class="sheet stack16"><h5 class="t-heading">${t('swap.summary')}</h5>${duo(mine, theirs, { game })}<p class="t-body">${t('swap.once')}</p><p class="t-body">${t('swap.seen', { name: sample().b })} ${lastDay()} ${t('swap.lastDayHint')}</p>
+  ${full ? '' : `<div><p class="t-label">${t(`swap.left.${left === 1 ? 'one' : 'other'}`, { count: left })}</p><p class="t-cap muted">${t('swap.leftHint')}</p></div>`}${error ? box(error) : ''}${full ? `<div class="btn off">${t('swap.send')}</div>` : main('swap.send', busy)}<div class="center">${link('common.cancel')}</div></div></div>`;
+const swapScreen = ({ items = ['bulb', 'wash', 'rent'], state, top, sheet = '', game } = {}) => { const v = SWAP(), own = v.floor;
+  const row = (k) => `<div class="task"><div class="mid2"><p class="t-label">${v[k][0]}</p><p class="t-cap muted">${cap1(v[k][1])}<br>${hard(v[k], game)}</p></div><span class="t-heading muted">›</span></div>`;
+  return `<div class="bar">${link('common.cancel')}</div><div class="stack"><div class="stack8">${title('swap.title')}<p class="t-body muted">${t('swap.subtitle')}</p></div>${top ? box(top) : ''}
+  <div class="card"><p class="t-cap muted">${t('swap.yours')}</p><p class="t-heading">${own[0]}</p><p class="t-cap">${cap1(own[1])}, ${hard(own, game).toLocaleLowerCase(lang)}</p></div>
+  <div class="stack8"><h5 class="t-heading">${t('swap.pick')}</h5>${state === 'loading' ? part('loading') : state === 'error' ? box('error.offline', 'bad', 'common.retry') : items.length ? `<div class="card" style="padding:8px 16px">${items.map(row).join('')}</div>` : card(t('swap.empty.title'), t('swap.empty.body'))}</div></div>${sheet}`; };
+const swapForm = (kind) => { const off = (reason) => `<div class="stack8"><div class="btn off">${t('swap.action')}</div><p class="t-cap muted center">${t(reason)}</p></div>`;
+  const body = kind === 'open' ? `<p class="t-body muted">${t('swap.form.body')}</p>${second('swap.action')}` : kind === 'sent' ? `${box('swap.sent', 'info')}${off('swap.reason.pending')}<p class="t-cap muted center">${t('swap.form.pendingHint')}</p>` : kind === 'mine' || kind === 'theirs' ? `<div><p class="t-body">${t(`swap.form.${kind}`, { name: sample().b })}</p><p class="t-cap muted">${t('swap.form.returns')}</p></div>` : off(kind);
+  return `<div class="card stack16"><h5 class="t-heading">${t('swap.form.title')}</h5>${body}</div>`; };
+const reasons = () => `<div class="stack">${['swap.reason.single', 'swap.reason.together', 'swap.reason.asNeeded', 'swap.reason.swapped', 'swap.reason.pending', 'swap.reason.overdue', 'error.swapLimit', 'swap.reason.unknown', 'swap.reason.unsaved'].map((k) => `<div class="stack8"><div class="btn off">${t('swap.action')}</div><p class="t-cap muted center">${t(k)}</p></div>`).join('')}</div>`;
 const screens = () => {
   const s = sample(), x = taskText(), e = spend(), total = 480000;
+  const mineRow = task(x.floor, { by: 'me' }), washRow = task(x.dish, { by: 'other' });
   return [
     ['acilis', 'Açılış', [['Yükleniyor', splash()], ['Bağlantı yok (E8)', splash('error.offline')]]],
     ['giris', 'Giriş', [
@@ -926,6 +1023,47 @@ const screens = () => {
       ['Boş', `<div class="stack">${title('tab.tasks')}${card(t('today.empty.title'), t('tasks.empty.body'), 'today.empty.add')}</div>${tabs('tasks')}`],
       ['Boş hâl (#25)', tasksEmpty()],
     ]],
+    ['gorev-takasi', 'Görev takası', [
+      ['1. Açma: "Bugün"deki panel', today({ strip: weekStrip(), count: 2, parts: section('due', mineRow + washRow), sheet: sheet(false, { swap: true }) })],
+      ['2. Karşı işi seçme', swapScreen()],
+      ['3. Gönderme öncesi özet', swapScreen({ sheet: swapSheet() })],
+      ['4. Gelen istek: karşılama kartı', today({ count: 2, low: true, strip: weekStrip(), parts: swapCard() + section('due', task(x.floor, { by: 'other' }) + task(x.dish, { by: 'me' })) })],
+      ['5. Kabul edildi: kart yerinde, işler takasla', today({ count: 2, low: true, strip: weekStrip(), parts: swapCard({ state: 'accepted' }) + section('due', task(x.floor, { by: 'me', swapped: true }) + task(x.dish, { by: 'me' })) })],
+      ['Takas edilmiş işler, liste yeniden kurulunca', today({ count: 1, strip: weekStrip(), parts: section('due', task(x.floor, { by: 'me', swapped: true })) + section('done', task(x.wash, { done: 'other', points: 10, thanks: 'ask' })) })],
+      ['"Görevler"de takas edilmiş iş, sekmede nokta', dotted(tasksList({ swapped: true }))],
+      ['Ekran açıkken istek geldi: haber çubuğu', today({ count: 2, strip: weekStrip(), parts: section('due', mineRow + washRow), sheet: news('swap.arrived', 'swap.show') })],
+      ['Gönderen: yanıt bekliyor', today({ count: 1, strip: weekStrip(), parts: section('due', mineRow) + pendingCard() })],
+      ['Gönderildi', today({ count: 1, top: 'swap.sent', topKind: 'info', strip: weekStrip(), parts: section('due', mineRow) + pendingCard() })],
+      ['Geri çekilemedi (E8)', today({ count: 1, parts: section('due', mineRow) + pendingCard({ error: 'error.offline', game: false }) })],
+      ['Geri çekildi', today({ count: 1, strip: weekStrip(), parts: section('due', mineRow) + pendingCard({ state: 'withdrawn' }) })],
+      ['Sonuç: olmadı, ekran açıkken', today({ count: 1, strip: weekStrip(), parts: section('due', mineRow) + pendingCard({ state: 'failed' }), sheet: news('swap.failed') })],
+      ['Sonuç: kabul edildi, ekran açıkken', today({ count: 1, strip: weekStrip(), parts: section('due', task(x.floor, { by: 'other', swapped: true })) + pendingCard({ state: 'accepted' }), sheet: news('swap.accepted') })],
+      ['Sonuç: olmadı, sonra açınca', today({ count: 1, top: 'swap.failed', topKind: 'info', strip: weekStrip(), parts: section('due', mineRow) })],
+      ['Sonuç: kabul edildi, sonra açınca', today({ count: 1, top: 'swap.accepted', topKind: 'info', strip: weekStrip(), parts: section('due', task(x.floor, { by: 'other', swapped: true })) })],
+      ['Oyun kapalı: karşılama kartı', today({ count: 1, parts: swapCard({ game: false }) + section('due', task(x.floor, { by: 'other' })) })],
+      ['Yanıt gönderiliyor', today({ count: 1, parts: swapCard({ state: 'busy' }) + section('due', task(x.floor, { by: 'other' })) })],
+      ['Yanıt gönderilemedi (E8)', today({ count: 1, parts: swapCard({ state: 'error.offline' }) + section('due', task(x.floor, { by: 'other' })) })],
+      ['"Bu sefer olmasın"', today({ count: 1, parts: swapCard({ state: 'declined' }) + section('due', task(x.floor, { by: 'other' })) })],
+      ['Beklerken geri çekildi, düştü ya da görev değişti', today({ count: 1, parts: swapCard({ state: 'closed' }) + section('due', task(x.floor, { by: 'other' })) })],
+      ['Yanıtlarken değişmiş (E18)', today({ count: 1, parts: swapCard({ state: 'changed' }) + section('due', task(x.floor, { by: 'other' })) })],
+      ['Uzun iş adı ve kişi adı', today({ count: 1, parts: swapCard({ mine: 'bulb', theirs: 'rent', name: 'Abdurrahmangazioğlu', date: t('date.tomorrow') }) + section('due', task(x.floor, { by: 'me', swapped: true })) })],
+      ['Bugün iş yok, istek var', today({ parts: swapCard({ mine: 'rent', theirs: 'wash', date: x.next }) + card(t('today.nothing.title'), t('today.nothing.next', { task: x.rent, date: x.next })) })],
+      ['Özet: oyun kapalı, son hak', swapScreen({ game: false, sheet: swapSheet({ game: false, left: 1 }) })],
+      ['Gönderiliyor', swapScreen({ sheet: swapSheet({ busy: true }) })],
+      ['Gönderilemedi (E8)', swapScreen({ sheet: swapSheet({ error: 'error.offline' }) })],
+      ['Hak bu sırada bitmiş (E17)', swapScreen({ sheet: swapSheet({ error: 'error.swapLimit', full: true }) })],
+      ['Karşı iş bu sırada değişmiş (E18)', swapScreen({ top: 'error.swapChanged', items: ['bulb', 'rent'] })],
+      ['Uygun iş yok', swapScreen({ items: [] })],
+      ['Yükleniyor', swapScreen({ state: 'loading' })],
+      ['Liste alınamadı (E8)', swapScreen({ state: 'error' })],
+      ['Panel: hak bitti', today({ count: 1, parts: section('due', mineRow), sheet: sheet(false, { swap: 'error.swapLimit' }) })],
+      ['Panel: tek üye', today({ count: 1, invite: true, parts: section('due', mineRow), sheet: sheet(true, { swap: 'swap.reason.single' }) })],
+      ['Form: uygun', form({ name: x.wash, edit: true, last: 'none', swap: 'open' })],
+      ['Form: gönderildi, yanıt bekliyor', form({ name: x.wash, edit: true, last: 'none', swap: 'sent' })],
+      ['Form: takasla sende', form({ name: x.floor, edit: true, last: 'none', swap: 'mine' })],
+      ['Form: diğer kişi takasla aldı', form({ name: x.wash, edit: true, last: 'none', swap: 'theirs' })],
+      ['Kapalıyken bütün nedenler', reasons()],
+    ]],
     ['gorev-formu', 'Görev formu', [
       ['Yeni görev, ön seçimler', form()],
       ['Oyun açık: zorlukların puanı', form({ name: x.floor, game: true })],
@@ -1016,12 +1154,14 @@ function fit() {
     text.selectNodeContents(e);
     return text.getBoundingClientRect().width > e.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) + 1;
   };
-  const groups = [...document.querySelectorAll('.xrow, .kv, .words')];
+  const groups = [...document.querySelectorAll('.xrow, .kv, .words, .duo')];
   groups.forEach((e) => e.classList.remove('down'));
   document.body.classList.add('measure');
   const down = groups.filter((e) => spills(e) || [...e.children].some((c) => getComputedStyle(c).display !== 'inline' && spills(c)));
   document.body.classList.remove('measure');
   down.forEach((e) => e.classList.add('down'));
+  // Listenin dibinde haber çubuğu kadar boşluk
+  document.querySelectorAll('.news').forEach((e) => { e.parentElement.style.paddingBottom = `${e.offsetHeight + 116}px`; });
 }
 function draw() {
   const list = screens();

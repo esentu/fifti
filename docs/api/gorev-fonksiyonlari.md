@@ -1,12 +1,12 @@
 # Görev fonksiyonları ve canlı bağlantı
 
-Kaynak: #29, `supabase/migrations/20261226140000_gorevler.sql` ve `20261226150000_canli_duyuru.sql`; puan ve teşekkür #111, `20270101130000_puan_ve_tesekkur.sql`. Kriterler: `docs/specs/gorevler-ve-bugun.md`, `docs/specs/puanli-oyun.md` (H26, H28). Metin anahtarları: `docs/design/metinler.md`.
+Kaynak: #29, `supabase/migrations/20261226140000_gorevler.sql` ve `20261226150000_canli_duyuru.sql`; puan ve teşekkür #111, `20270101130000_puan_ve_tesekkur.sql`; takas #127, `takas-fonksiyonlari.md`. Kriterler: `docs/specs/gorevler-ve-bugun.md`, `docs/specs/puanli-oyun.md` (H26, H28). Metin anahtarları: `docs/design/metinler.md`.
 
 Hepsi `supabase.rpc()` ile ve oturum açıkken çağrılır. Beklenen hatalar da HTTP 200 ile gelir: önce `error` nesnesine, sonra `data.ok` değerine bakılır (`src/lib/call-function.ts` içindeki `callFunction` gibi). Görev tabloları API'den okunamaz.
 
 | Fonksiyon | Girdi | Başarı | Olası `error` |
 | --- | --- | --- | --- |
-| `get_tasks` | yok | `household_id`, `timezone`, `game_enabled`, `today`, `day_ends_at`, `tasks` | `no_household` |
+| `get_tasks` | yok | `household_id`, `timezone`, `game_enabled`, `today`, `day_ends_at`, `tasks`, `swaps` | `no_household` |
 | `create_task` | `p_household_id`, `p_title`, `p_difficulty`, `p_repeat`, `p_request_id`; isteğe bağlı `p_weekday`, `p_month_day`, `p_assignee_member_id` | `task` | `not_member`, `task_deleted`, `member_left`, `invalid_input` |
 | `update_task` | `p_task_id`, `p_title`, `p_difficulty`, `p_repeat`, `p_weekday`, `p_month_day`, `p_assignee_member_id` | `task` | `not_found`, `task_deleted`, `member_left`, `invalid_input` |
 | `delete_task` | `p_task_id` | yalnızca `ok` | `not_found` |
@@ -49,7 +49,8 @@ type Task = {
   repeat: 'daily' | 'weekly' | 'monthly' | 'as_needed';
   weekday: number | null; // 1 pazartesi ... 7 pazar; yalnızca weekly
   month_day: number | null; // 1-31; yalnızca monthly
-  assignee: Person | null; // null: "Birlikte"
+  assignee: Person | null; // kalıcı sorumlu; null: "Birlikte"
+  turn: TaskTurn; // sıradaki sefer ve takası: takas-fonksiyonlari.md
   status: 'overdue' | 'due' | 'as_needed' | 'done' | 'upcoming';
   due_on: LocalDate | null; // bekleyen işin günü; yalnızca overdue ve due
   next_on: LocalDate | null; // bugünden sonraki ilk gün; as_needed'da null
@@ -66,6 +67,7 @@ type GetTasksResult =
       today: LocalDate;
       day_ends_at: string; // ISO 8601, UTC
       tasks: Task[];
+      swaps: Swaps; // takas-fonksiyonlari.md
     }
   | { ok: false; error: 'no_household' };
 ```
@@ -88,7 +90,7 @@ Tek `get_tasks` yanıtı "Bugün" ve "Görevler" ekranlarının ikisine de yeter
 - **Gün değişimi:** `day_ends_at` anında `get_tasks` yeniden çağrılır. Uygulama öne gelince de çağrılır.
 
 ## Örnek yanıtlar
-`get_tasks`:
+`get_tasks` (`turn` ve `swaps` örneği `takas-fonksiyonlari.md` içinde):
 ```json
 {
   "ok": true,
@@ -215,7 +217,7 @@ Sunucu, bir şey değişince o anki üyelerin her birine kendi kanalından haber
 
 | Olay | Ne değişti | Çağrılacak |
 | --- | --- | --- |
-| `tasks_changed` | Görev ekleme, düzenleme, silme, tamamlama, geri alma, teşekkür, ödül | `get_tasks`; oyun açıksa `get_home_week` (`hafta-fonksiyonlari.md`) |
+| `tasks_changed` | Görev ekleme, düzenleme, silme, tamamlama, geri alma, teşekkür, ödül, takas | `get_tasks`; oyun açıksa `get_home_week` (`hafta-fonksiyonlari.md`) |
 | `household_changed` | Üye katıldı ya da ayrıldı, bir üyenin adı ya da evin oyunlaştırma ayarı değişti, ev silindi | `get_my_household` ve `get_tasks` |
 
 ```ts
