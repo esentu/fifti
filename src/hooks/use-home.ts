@@ -9,6 +9,7 @@ import {
   renewInviteCode,
   type Household,
 } from '@/lib/household';
+import { getHomeWeek } from '@/lib/week';
 import { useHousehold } from '@/session/use-household';
 
 import { useAppReturn } from './use-app-return';
@@ -30,6 +31,8 @@ type Uncertain = { homeId: string } & (
   | { action: 'rejected' }
 );
 type Action = Exclude<Uncertain['action'], 'rejected'>;
+/** Süren istek; `check` ayrılma onayından önce ödüle bakar. */
+export type HomeBusy = Action | 'check';
 
 /** İstek sunucuda tamamlanmışsa kişinin evden nasıl çıktığı */
 const exits = { renew: undefined, leave: 'left', delete: 'deleted', rejected: undefined } as const;
@@ -71,7 +74,7 @@ export function useHomeTab(): Home {
 export function useHomeState() {
   const { household, startHomeRequest } = useHousehold();
   const [message, setMessage] = useState<HomeMessage | null>(null);
-  const [busy, setBusy] = useState<Action | null>(null);
+  const [busy, setBusy] = useState<HomeBusy | null>(null);
   const [pulling, setPulling] = useState(false);
   const [uncertain, setUncertain] = useState<Uncertain | null>(null);
   // Durum bir sonraki çizimde değişir; hızlı ikinci dokunuşu bu engeller.
@@ -152,7 +155,7 @@ export function useHomeState() {
    * düğmeler açıldıktan sonra ev bir kez okunur; yeni bir işlem bu okumayı geçersiz kılar.
    */
   const perform = async (
-    action: Action,
+    action: HomeBusy,
     request: () => Promise<Uncertain | undefined>,
   ) => {
     if (running.current) return;
@@ -190,6 +193,26 @@ export function useHomeState() {
         ? { homeId: home.id, action: 'rejected' }
         : { homeId: home.id, action: 'renew', code };
     });
+
+  /**
+   * Evde ödül var mı; ayrılma onayından önce, bilinmiyorsa sorulur (H32.5). Öğrenilemezse null
+   * döner, hatası "Evden ayrıl"ın üstünde yazar.
+   */
+  const checkReward = async (home: Household): Promise<boolean | null> => {
+    let hasReward: boolean | null = null;
+    await perform('check', async () => {
+      const result = await getHomeWeek();
+      if (result.ok ? result.week.household_id !== home.id : result.failure === 'homeChanged') {
+        return { homeId: home.id, action: 'rejected' };
+      }
+      if (result.ok) hasReward = result.week.has_reward;
+      else {
+        const error = result.failure === 'offline' ? 'offline' : 'unexpected';
+        setMessage({ place: 'leave', key: `error.${error}`, tone: 'error' });
+      }
+    });
+    return hasReward;
+  };
 
   const leave = (home: Household) =>
     perform('leave', async () => {
@@ -273,6 +296,7 @@ export function useHomeState() {
     },
     refreshQuietly,
     renew,
+    checkReward,
     leave,
     remove,
   };

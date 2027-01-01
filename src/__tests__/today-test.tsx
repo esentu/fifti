@@ -765,6 +765,38 @@ describe('puan ve teşekkür', () => {
     expect(below().map(({ children }) => children.length)).toEqual([0]);
   });
 
+  test('#121: uzun adlı eşin yazısının yeri iş tamamlanmadan da aynı ölçüyle ayrılır', async () => {
+    await textScale(1);
+    setLanguage('en');
+    const name = 'Abdurrahmanoğulları1';
+    await openGame([{ title: 'Çöp' }], [], en);
+    server.accounts.get('can@example.com')!.name = name;
+    live.announce([ADA], 'household_changed');
+    await wait(1_000);
+    const text = fill(en.task.done.other, { name });
+    const size = ({ props }: ReturnType<typeof screen.getByText>) => {
+      const { color: _color, ...style } = StyleSheet.flatten(props.style);
+      return { ...style, max: props.maxFontSizeMultiplier };
+    };
+    gone(text);
+    const reserved = screen.getByText(text, { includeHiddenElements: true });
+    const place = reserved.parent!;
+    expect(StyleSheet.flatten(place.props.style)).toMatchObject({ width: '100%', opacity: 0 });
+    expect(StyleSheet.flatten(place.parent!.props.style).flexDirection).toBe('row');
+    const before = size(reserved);
+    server.addCompletion(server.tasks[0], [CAN]);
+    live.announce([ADA], 'tasks_changed');
+    await see(text);
+    expect(size(screen.getByText(text))).toEqual(before);
+  });
+
+  test('#122: en büyük yazıda bölünen "Teşekkür et" sola yaslıdır', async () => {
+    await textScale(3.1);
+    await openGame([{ title: 'Çöp' }], [[CAN]]);
+    const style = StyleSheet.flatten(screen.getByText(tr.thanks.action).props.style);
+    expect(style.textAlign).toBeUndefined();
+  });
+
   test('H26.1: sağda ayrılan yer iş tamamlanmadan ve sonra aynıdır', async () => {
     await textScale(1);
     await openGame([{ title: 'Çöp' }]);

@@ -1,6 +1,6 @@
 import { Alert, StyleSheet, View } from 'react-native';
 
-import type { HomeMessage } from '@/hooks/use-home';
+import type { HomeBusy, HomeMessage } from '@/hooks/use-home';
 import { useTranslation } from '@/i18n';
 import type { Household } from '@/lib/household';
 import { size, spacing, useColors } from '@/theme';
@@ -14,9 +14,11 @@ import { useRevealMessage } from './use-reveal-message';
 type ManageHomeCardProps = {
   household: Household;
   /** Süren istek; bitene kadar öbür işlem de kapalıdır. */
-  busy: 'renew' | 'leave' | 'delete' | null;
-  /** Evde bekleyen ya da açılmış ödül var; biri ayrılınca silinir (H32.5). */
-  hasReward: boolean;
+  busy: HomeBusy | null;
+  /** Evde bekleyen ya da açılmış ödül var mı; biri ayrılınca silinir (H32.5). null: bilinmiyor */
+  hasReward: boolean | null;
+  /** Bilinmiyorsa onaydan önce çağrılır; null dönerse onay açılmaz. */
+  onCheckReward: () => Promise<boolean | null>;
   leaveMessage: HomeMessage | null;
   deleteMessage: HomeMessage | null;
   onLeave: () => void;
@@ -28,6 +30,7 @@ export function ManageHomeCard({
   household,
   busy,
   hasReward,
+  onCheckReward,
   leaveMessage,
   deleteMessage,
   onLeave,
@@ -37,12 +40,14 @@ export function ManageHomeCard({
   const colors = useColors();
   const other = household.members.find(({ is_me }) => !is_me);
 
-  const confirmLeave = () =>
+  const confirmLeave = async () => {
+    const rewardLost = hasReward ?? (await onCheckReward());
+    if (rewardLost === null) return;
     Alert.alert(
       t('homeLeave.confirmTitle'),
       [
         t('homeLeave.confirmBody', { name: other?.display_name ?? '' }),
-        hasReward && t('homeLeave.confirmReward'),
+        rewardLost && t('homeLeave.confirmReward'),
       ]
         .filter(Boolean)
         .join(' '),
@@ -51,6 +56,7 @@ export function ManageHomeCard({
         { text: t('homeLeave.action'), style: 'destructive', onPress: onLeave },
       ],
     );
+  };
   const confirmDelete = () =>
     Alert.alert(
       t('homeDelete.confirmTitle'),
@@ -67,9 +73,15 @@ export function ManageHomeCard({
         label={t('homeLeave.action')}
         note={t(other ? 'homeLeave.hint' : 'homeLeave.closed')}
         message={leaveMessage}
-        busyLabel={busy === 'leave' ? t('homeLeave.leaving') : undefined}
+        busyLabel={
+          busy === 'leave'
+            ? t('homeLeave.leaving')
+            : busy === 'check'
+              ? t('common.loading')
+              : undefined
+        }
         disabled={!other || busy !== null}
-        onPress={confirmLeave}
+        onPress={() => void confirmLeave()}
       />
       <View style={[styles.divider, { backgroundColor: colors.divider }]} />
       <Action

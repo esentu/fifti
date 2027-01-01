@@ -849,6 +849,22 @@ describe('son tamamlama', () => {
     gone(tr.error.offline);
   });
 
+  test('#124: teşekkürün eski hatası oyun kapanınca kalkar, açılınca geri gelmez', async () => {
+    await openThankable();
+    server.failures.set('thank_completion', { status: 500, body: {} });
+    await press(thanksLabel);
+    await see(tr.error.unexpected);
+    gameOn(false);
+    await returnToApp();
+    await wait(300);
+    gone(tr.error.unexpected);
+    gameOn();
+    await returnToApp();
+    await wait(300);
+    expect(button(thanksLabel)).toBeTruthy();
+    gone(tr.error.unexpected);
+  });
+
   test('H28.3: süre dolduysa yazar, düğme kalkar', async () => {
     const { item } = await openThankable();
     item.expired = true;
