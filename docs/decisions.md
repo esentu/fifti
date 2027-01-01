@@ -113,3 +113,4 @@
 | 2027-01-01 | CTO kararı: Aylar arası karşılaştırma ve işlerin göreve göre dökümü Sprint 4'te yoktur | Bitmemiş ayı tam ayla karşılaştırmak yanıltır; sorumlusu belli görevde döküm dolaylı kişi karşılaştırmasıdır (#96) |
 | 2027-01-01 | CTO kararı: Eve sonradan katılan ya da dönen kişi, evin eski aylardaki ortak iş sayısını da görür | Giderlerdeki kurucu kararıyla (AS-12) aynı kural; iki telefonda sayı aynı kalır (H24.7, #96) |
 | 2027-01-01 | CTO kararı: "Evden ayrılan birinin yaptığı işler de var" cümlesi, şu anki üyelerden hiçbirinin yapmadığı her işi kapsar; iki eski üyenin birlikte yaptığı iş de buna girer | Yoksa evin toplamıyla kişi sayıları arasındaki fark açıklamasız kalırdı (H23.6, #98, #99) |
+| 2027-01-01 | Kurucu kararı: Sprint 5 puanlı oyun ve görev takasıdır; önce oyun, sonra takas yapılır | Yapım sırasını izler; takas oyundan sonra başlar (#107, #108) |
