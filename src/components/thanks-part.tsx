@@ -51,6 +51,7 @@ export function ThanksPart({ title, thanks, state, onThank, row }: ThanksPartPro
     <View style={styles.place}>
       <Button
         kind="text"
+        alignLeft
         label={t('thanks.action')}
         spokenLabel={t('thanks.actionLabel', { task: title })}
         busyLabel={busy ? t('thanks.sending') : undefined}

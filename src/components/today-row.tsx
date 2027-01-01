@@ -43,6 +43,7 @@ export function TodayRow({ task, members, actions, game = null, onOpen }: TodayR
   const largeText = fontScale > LARGE_TEXT;
   const middle = useRef<ComponentRef<typeof View>>(null);
   const assignee = useAssigneeName()(task.assignee);
+  const partner = members.find(({ is_me }) => !is_me);
   // Tamamlanınca satır kısalmaz; alttaki satırlar parmağın altından kaymaz.
   const [pendingHeight, setPendingHeight] = useState(0);
 
@@ -148,20 +149,39 @@ export function TodayRow({ task, members, actions, game = null, onOpen }: TodayR
             <AppText variant="label" besideWidth={besideTitle}>
               {task.title}
             </AppText>
-            <AssigneeLine
-              assignee={task.assignee}
-              members={members}
-              besideWidth={besideTitle}
-              maxScale={detailScale}
-            />
-            {dueOn && (
-              <AppText
-                variant="caption"
-                besideWidth={besideTitle}
-                maxFontSizeMultiplier={detailScale}>
-                {dueOn}
-              </AppText>
-            )}
+            <View style={styles.details}>
+              <View style={styles.detail}>
+                <AssigneeLine
+                  assignee={task.assignee}
+                  members={members}
+                  besideWidth={besideTitle}
+                  maxScale={detailScale}
+                />
+                {dueOn && (
+                  <AppText
+                    variant="caption"
+                    besideWidth={besideTitle}
+                    maxFontSizeMultiplier={detailScale}>
+                    {dueOn}
+                  </AppText>
+                )}
+              </View>
+              {/* Uzun adlı eş işi yapınca yazısı iki satıra inebilir; yeri önceden ayrılır. "Gerektiğinde"
+                  görevde yazı satırın altındadır, yer gerekmez. */}
+              {partner && task.repeat !== 'as_needed' && (
+                <View
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={[styles.detail, styles.hidden]}>
+                  <AppText
+                    variant="caption"
+                    besideWidth={besideTitle}
+                    maxFontSizeMultiplier={detailScale}>
+                    {t('task.done.other', { name: partner.display_name })}
+                  </AppText>
+                </View>
+              )}
+            </View>
           </Pressable>
         )}
         {completion ? (
@@ -253,6 +273,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   middle: { flex: 1, minHeight: size.touchTarget, justifyContent: 'center', gap: spacing.xs },
+  // Yan yana durur, yalnızca ilki görünür; yükseklik en yükseğininkidir.
+  details: { flexDirection: 'row', overflow: 'hidden' },
+  detail: { width: '100%', flexShrink: 0, gap: spacing.xs },
+  hidden: { opacity: 0 },
   more: {
     minWidth: size.touchTarget,
     minHeight: size.touchTarget,

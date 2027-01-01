@@ -31,7 +31,7 @@ Tamamı dokunulan tek kart: `surface`, kenarlık `outline`, `radius.lg`, iç bo�
 | Puan henüz gelmedi | Yalnızca `week.title` ve dönen gösterge | - |
 | Hiç alınamadı | Yalnızca `week.title` ve altında `week.unavailable` (`body`); mesaj kutusu ve düğme yok. Dokununca açılan ekranda yeniden denenir | - |
 
-- **Yükseklik:** Bütün hâllerde aynıdır; ekran açıkken hedefe ulaşmak işleri kaydırmaz. Puan gelmeden de yeri ayrılır.
+- **Yükseklik:** Bütün hâllerde aynıdır; ekran açıkken hedefe ulaşmak işleri kaydırmaz; yer, haftanın kendi sayılarına göre ayrılır (dört haneli puan). Puan gelmeden de yeri ayrılır.
 - Oyunlaştırma ayarı, ekrandaki liste kurulurken henüz bilinmiyorsa şerit sonradan araya girmez; liste yeniden kurulunca gelir. İş listesi puan bilgisini beklemez ve onun hatasından etkilenmez.
 - **"Bugün" açıkken oyunlaştırma değişirse (H32.8):** Açılınca şerit, puanlar ve teşekkür düğmeleri liste yeniden kurulunca birlikte gelir; kayan satır yanlış işi tamamlatabilir. Kapatılınca hepsi hemen kalkar, buradaki kayma kabul edilir.
 - Son alınan bilgi ekrandayken yenileme başarısızsa şerit olduğu gibi kalır.
@@ -76,7 +76,7 @@ Başlık `reward.title` (`heading`, başlık rolü), sonra sırayla:
 | Hedefe ulaşıldı (ödül açıldı, yapıldı ya da hiç yazılmamıştı) | Yalnızca `reward.nextWeek` (`caption`, `textMuted`) |
 | Bu haftanın ödülü yapıldı, sonra geri almayla hedefin altına düşüldü | `reward.nextWeek`; haftada bir ödül olur |
 
-**"Yaptık":** Telefonun uyarı penceresi: `reward.confirmTitle`, `reward.confirmBody`, düğmeler `common.cancel` (iptal türü) ve `reward.done`. Onaylanınca düğme yükleniyor (`reward.doing`), sonra kutu kalkar; mesaj yoktur. Öbür kişi önce bastıysa sonuç aynıdır, hata gösterilmez. E8, E9 kutunun içinde, düğmenin üstünde.
+**"Yaptık":** Telefonun uyarı penceresi: `reward.confirmTitle`, `reward.confirmBody`, düğmeler `common.cancel` (iptal türü) ve `reward.done`. Onaylanınca düğme yükleniyor (`reward.doing`), sonra kutu kalkar; mesaj yoktur. Öbür kişi önce bastıysa sonuç aynıdır, hata gösterilmez. E8, E9 kutunun içinde, düğmenin üstünde; ödül geri alınıp yeniden açılırsa eski hata görünmez.
 
 Ödülün yanında tutar, bağlantı ya da satın alma yoktur (H30.3). Fifti'nin ödülü vermediği ayrıca anlatılmaz; "Yaptık" bunu söyler.
 
@@ -101,7 +101,7 @@ Bütçe formu gibi kurulur (`butce.md`), alt menüsü yoktur.
 - Öneri, seçildiği dilde sıradan metin olarak saklanır; sonradan çevrilmez.
 - **Alan hatası:** `field.reward.required`, `field.reward.tooLong`.
 - **Yükleniyor:** Basılan düğme, etiketi `reward.saving` ya da `reward.removing`; öbür düğme, alan ve öneriler kapanır.
-- **Başarılı:** Form kapanır, "Evin haftası"nda `reward.saved` ya da `reward.removed`. Kaldırma onay sormaz, ödül yeniden yazılabilir. Değiştirmeden kaydedince istek gitmez, form kapanır.
+- **Başarılı:** Form kapanır, "Evin haftası"nda `reward.saved` ya da `reward.removed`. Bu kutu, ekrandan çıkınca ya da ödül kartının hâli değişince kalkar (eş ödülü değiştirdi, hedefe ulaşıldı, "Yaptık" dendi). Kaldırma onay sormaz, ödül yeniden yazılabilir. Değiştirmeden kaydedince istek gitmez, form kapanır.
 - **E8, E9:** Alt çubukta; yazılan kalır.
 - **Diğer kişi bu sırada değiştirdiyse:** Açık alan değişmez; son kaydedilen geçerlidir.
 - **Bu sırada hedefe ulaşıldıysa:** Form kapanır, "Evin haftası"nda `reward.locked` (bilgi). Yazılan kaydedilmez.

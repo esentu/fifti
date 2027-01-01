@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -35,7 +35,16 @@ export default function HomeScreen() {
   const { household, message, busy } = home;
   // Ayrılma onayı ödülün silineceğini güncel bilgiyle söyler.
   const { hasReward, refreshQuietly: refreshWeek } = useWeek();
-  useFocusEffect(useCallback(() => refreshWeek.current(), [refreshWeek]));
+  const focused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      refreshWeek.current();
+      return () => {
+        focused.current = false;
+      };
+    }, [refreshWeek]),
+  );
 
   // Ev silinince ya da çıkış yapılınca ekran kapanana kadar bir an boş kalır.
   if (!household) return null;
@@ -76,6 +85,11 @@ export default function HomeScreen() {
           household={household}
           busy={busy}
           hasReward={hasReward}
+          onCheckReward={async () => {
+            const found = await home.checkReward(household);
+            // Kişi bu sırada başka sekmeye geçtiyse onay orada açılmaz.
+            return focused.current ? found : null;
+          }}
           leaveMessage={messageAt('leave')}
           deleteMessage={messageAt('delete')}
           onLeave={() => void home.leave(household)}

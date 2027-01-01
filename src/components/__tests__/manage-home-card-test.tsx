@@ -23,6 +23,7 @@ const card = (members: Household['members'], leaveMessage: HomeMessage | null) =
     household={{ id: 'ev', name: 'Ev', type: 'couple', members, invite: null }}
     busy={null}
     hasReward={false}
+    onCheckReward={async () => null}
     leaveMessage={leaveMessage}
     deleteMessage={null}
     onLeave={() => {}}

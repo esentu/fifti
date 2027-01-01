@@ -8,17 +8,28 @@ import type { useHomeState } from './use-home';
 import { useNewDay } from './use-new-day';
 import { useTasks, type useTasksState } from './use-tasks';
 
-/** Ödül formunun sonucu; "Evin haftası"ndan çıkılana kadar görünür. */
+/** Ödül formunun sonucu; "Evin haftası"ndan çıkılana ya da ödül değişene kadar görünür. */
 export type WeekNotice = { kind: 'saved' | 'removed' | 'locked' };
 
 type Stored = {
   homeId: string;
   /** Oyunlaştırma kapalıyken null */
   week: OpenWeek | null;
-  hasReward: boolean;
+  /** null: bilinmiyor; hafta okunamadı */
+  hasReward: boolean | null;
   error: RequestFailure | null;
   notice: WeekNotice | null;
 };
+
+/** Ödül kartında görünen; değişince formun sonucu artık doğru olmayabilir. */
+const rewardState = (week: OpenWeek | null) =>
+  week && JSON.stringify([week.reward, week.reward_locked, week.opened_rewards]);
+
+/** Form, kilidi haftadan önce öğrenebilir; "artık değişmez" bilgisi kilit açılınca kalkar. */
+const noticeHolds = (notice: WeekNotice | null, before: OpenWeek | null, now: OpenWeek | null) =>
+  notice?.kind === 'locked'
+    ? !before?.reward_locked || !!now?.reward_locked
+    : rewardState(before) === rewardState(now);
 
 type Week = ReturnType<typeof useWeekState>;
 
@@ -83,16 +94,18 @@ export function useWeekState(
       const current: Stored =
         previous?.homeId === forHome
           ? previous
-          : { homeId: forHome, week: null, hasReward: false, error: null, notice: null };
+          : { homeId: forHome, week: null, hasReward: null, error: null, notice: null };
       return { ...current, ...change(current) };
     });
   };
 
   const show = (forHome: string, fresh: HomeWeek) => {
-    update(forHome, () => ({
-      week: fresh.game_enabled ? fresh : null,
+    const next = fresh.game_enabled ? fresh : null;
+    update(forHome, ({ week, notice }) => ({
+      week: next,
       hasReward: fresh.has_reward,
       error: null,
+      notice: noticeHolds(notice, week, next) ? notice : null,
     }));
     if (!fresh.game_enabled) turnGameOff(forHome);
   };
@@ -114,7 +127,7 @@ export function useWeekState(
     // Kişi bu evden ayrılmış ya da başka bir eve geçmiş olabilir.
     if (result.ok || result.failure === 'homeChanged') home.refreshQuietly.current();
     const error = !result.ok && result.failure === 'offline' ? 'offline' : 'unexpected';
-    update(homeId, () => ({ error }));
+    update(homeId, () => ({ error, hasReward: null }));
   };
 
   // Dinleyiciler bir kez kurulur ama hep son çizimdeki işlevi çağırır.
@@ -139,8 +152,11 @@ export function useWeekState(
 
   return {
     week,
-    /** Evde bekleyen ya da açılmış ödül var; oyunlaştırma kapalıyken de bilinir (H32.5). */
-    hasReward: current?.hasReward ?? false,
+    /**
+     * Evde bekleyen ya da açılmış ödül var mı; oyunlaştırma kapalıyken de bilinir (H32.5). Son okuma
+     * başarısızsa ya da henüz bitmediyse null.
+     */
+    hasReward: current?.hasReward ?? null,
     error: current?.error ?? null,
     notice: current?.notice ?? null,
     pulling,

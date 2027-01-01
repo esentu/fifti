@@ -47,6 +47,7 @@ Her bölüm bir karttır (`Card`, başlığı bölüm adı); satırlar arasında
 
 - Sekme açılınca ve uygulama öne gelince eldeki liste hemen dizilir. Ardından sunucudan gelen değişiklikler yerinde gösterilir; yanıt beklenirken dokunan kişinin satırı kaymaz. Aşağı çekince gelen yeni liste dizilir.
 - Tamamlanan satır kısalmaz: geciken işin gün satırı kalkınca da yüksekliği korunur, "Geri al"ın yeri önceden ayrılır.
+- Tamamlanan satır uzamaz da: eşin adı çok uzunsa `task.done.other` iki satıra iner, ikinci satırın yeri yapılacak satırda da ayrılır (#121). "Gerektiğinde" görevde ayrılmaz; orada bu yazı satırın altındadır.
 - Telefonun yazısı çok büyükse (`LARGE_TEXT`) "Geri al" satırın altına iner.
 
 **"Gerektiğinde" görevi:** Tamamlanınca bölümünde kalır. Dolu daire 1 saniye görünür, bu sırada dokunulmaz (çift dokunuş iki kayıt açmaz); sonra yeniden boşalır. Bugünkü her tamamlama, satırın altında kendi satırında kimin yaptığı ve `task.undo` ile durur. Bunlar `today.section.done` içinde yinelenmez.
@@ -62,7 +63,7 @@ Her bölüm bir karttır (`Card`, başlığı bölüm adı); satırlar arasında
 
 | Hâl | Satırda |
 | --- | --- |
-| Diğer kişi tek başına yapmış, 24 saat geçmemiş | Kimin yaptığının altında metin düğmesi `thanks.action` |
+| Diğer kişi tek başına yapmış, 24 saat geçmemiş | Kimin yaptığının altında metin düğmesi `thanks.action`; iki satıra inerse sola yaslıdır |
 | Gönderiliyor | Düğmenin yerinde dönen gösterge; ikinci dokunuş çalışmaz |
 | Edildi | Aynı 44px'lik yerde `thanks.sent` (`caption`, `textMuted`); dokunulmaz, geri alınamaz |
 | Teşekkür alan kişinin telefonu | `task.done.me` yerinde `thanks.received`; satır uzamaz |

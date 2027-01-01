@@ -324,6 +324,50 @@ describe('hafta şeridi', () => {
   });
 });
 
+test('#124: şeridin ayrılan yeri haftanın kendi sayılarıyladır, hedefe ulaşınca da aynı kalır', async () => {
+  const home = await openToday({ week: { goal: 1000, points: 985 } });
+  const reserved = () =>
+    within(strip())
+      .getAllByText(/ \/ /, { includeHiddenElements: true })
+      .map(({ props }) => props.children)
+      .slice(1);
+  const before = reserved();
+  expect(before.length).toBeGreaterThan(0);
+  expect(new Set(before)).toEqual(new Set(['2.000 / 1.000 puan'.replace(/ /g, '\u00a0')]));
+  server.setWeek(home.id, { points: 1005 });
+  await change();
+  expect(stripLabel()).toContain('1.005 puan, hedef 1.000');
+  expect(reserved()).toEqual(before);
+});
+
+/** Haftanın sıradaki yanıtı sunucudan çıkar ama telefona ancak bırakılınca ulaşır. */
+function holdNextWeek() {
+  let release = () => {};
+  const arrival = new Promise<void>((resolve) => (release = resolve));
+  let held = false;
+  globalThis.fetch = (async (input: any, init: any) => {
+    const reply = await fakeFetch(input, init);
+    if (!held && String(input).includes('get_home_week')) {
+      held = true;
+      await arrival;
+    }
+    return reply;
+  }) as typeof fetch;
+  return () => act(async () => release());
+}
+
+test('#124: eski okumanın geç yanıtı yenisini ezmez', async () => {
+  const home = await openToday();
+  const release = holdNextWeek();
+  await change();
+  server.setWeek(home.id, { points: 45 });
+  await change();
+  expect(stripLabel()).toContain('45 puan');
+  await release();
+  await wait(50);
+  expect(stripLabel()).toContain('45 puan');
+});
+
 describe('evin haftası', () => {
   test('hedef sürüyor, ödül bekliyor; geri "Bugün"e döner', async () => {
     await openWeek({
@@ -470,6 +514,24 @@ describe('evin haftası', () => {
     expect(bodies('finish_reward')).toHaveLength(2);
   });
 
+  test('#124: "Yaptık" hatası, ödül geri alınıp yeniden açılınca geri gelmez', async () => {
+    const home = await openWeek({ week: { goal: 52, points: 55 }, reward: 'Film gecesi' });
+    server.failures.set('finish_reward', BROKEN);
+    await press('Yaptık: Film gecesi');
+    await confirm();
+    await see(tr.error.unexpected);
+    // Araya giren yenileme hatayı silmez.
+    await change();
+    expect(shown(tr.error.unexpected)).toBe(true);
+    server.setWeek(home.id, { points: 35 });
+    await change();
+    expect(shown(tr.error.unexpected)).toBe(false);
+    server.setWeek(home.id, { points: 55 });
+    await change();
+    expect(button('Yaptık: Film gecesi')).toBeTruthy();
+    expect(shown(tr.error.unexpected)).toBe(false);
+  });
+
   test('reward_not_open: iş geri alınmışsa hata yok, ödül yeniden bekler (H30.4)', async () => {
     const home = await openWeek({ week: { goal: 52, points: 55 }, reward: 'Film gecesi' });
     await press('Yaptık: Film gecesi');
@@ -508,6 +570,19 @@ describe('evin haftası', () => {
     expect(isToday()).toBeTruthy();
     expect(shown(tr.week.gameOff)).toBe(true);
     noStrip();
+  });
+
+  test('#124: üstünde "Ayın özeti" varken oyun kapanırsa ona dönülünce kapanır', async () => {
+    const home = await openWeek();
+    await press(tr.summary.title);
+    await seeTitle(tr.summary.title);
+    server.setGame(home.id, false);
+    await change('household_changed');
+    expect(screen.getByRole('header', { name: tr.summary.title })).toBeTruthy();
+    await press(tr.common.back);
+    await wait(300);
+    expect(isToday()).toBeTruthy();
+    expect(shown(tr.week.gameOff)).toBe(true);
   });
 
   test('ikinci kişi ayrılınca metinler tek kişilik olur, ödüller kalkar', async () => {
@@ -657,6 +732,167 @@ describe('ödül formu', () => {
     await see(tr.week.gameOff);
     expect(isToday()).toBeTruthy();
     expect(shown(tr.error.unexpected)).toBe(false);
+  });
+});
+
+describe('#125: formun sonucu ödül değişince kalkar', () => {
+  const saveReward = async () => {
+    const home = await openForm();
+    await write('Piknik');
+    await press(tr.reward.save);
+    await see(tr.reward.saved);
+    await change();
+    // Ödüle dokunmayan yenilemede kalır.
+    server.setWeek(home.id, { points: 40 });
+    await change();
+    expect(shown('40 / 52 puan')).toBe(true);
+    expect(shown(tr.reward.saved)).toBe(true);
+    return home;
+  };
+
+  test.each<[string, (homeId: string) => void, string]>([
+    ['kaldırınca', (id) => void (server.week(id).rewards = []), tr.reward.prompt],
+    ['değiştirince', (id) => void (server.week(id).rewards[0].title = 'Oyun akşamı'), 'Oyun akşamı'],
+  ])('eş %s', async (_name, partner, text) => {
+    const home = await saveReward();
+    partner(home.id);
+    await change();
+    expect(shown(text)).toBe(true);
+    expect(shown(tr.reward.saved)).toBe(false);
+  });
+
+  test('hedefe ulaşılınca', async () => {
+    const home = await saveReward();
+    server.setWeek(home.id, { points: 55 });
+    await change();
+    expect(button('Yaptık: Piknik')).toBeTruthy();
+    expect(shown(tr.reward.saved)).toBe(false);
+  });
+
+  test('kaydederken açılmış ödüle "Yaptık" denince', async () => {
+    const home = await openForm();
+    await write('Piknik');
+    server.lostReplies.add('set_reward');
+    await press(tr.reward.save);
+    await see(tr.error.offline);
+    server.lostReplies.clear();
+    server.setWeek(home.id, { points: 55 });
+    await press(tr.reward.save);
+    await see(tr.reward.saved);
+    await press('Yaptık: Piknik');
+    await confirm();
+    await wait(300);
+    expect(shown(tr.reward.nextWeek)).toBe(true);
+    expect(shown(tr.reward.saved)).toBe(false);
+  });
+
+  test('"Ödül kaldırıldı", eş yenisini yazınca', async () => {
+    const home = await openForm({ reward: 'Film gecesi' });
+    await press(tr.reward.remove);
+    await see(tr.reward.removed);
+    server.addReward(home.id, 'Piknik');
+    await change();
+    expect(shown('Piknik')).toBe(true);
+    expect(shown(tr.reward.removed)).toBe(false);
+  });
+
+  test('"Artık değişmez" kilit sürdükçe durur, açılınca kalkar', async () => {
+    const home = await openForm();
+    await write('Piknik');
+    server.setWeek(home.id, { points: 55 });
+    await press(tr.reward.save);
+    await see(tr.reward.locked);
+    await change();
+    expect(shown(tr.reward.nextWeek)).toBe(true);
+    expect(shown(tr.reward.locked)).toBe(true);
+    server.setWeek(home.id, { points: 35 });
+    await change();
+    expect(button(tr.reward.add)).toBeTruthy();
+    expect(shown(tr.reward.locked)).toBe(false);
+  });
+});
+
+describe('#124: ayrılma onayından önce ödül bilinmiyorsa', () => {
+  const body = fill(tr.homeLeave.confirmBody, { name: 'Can' });
+  const openHome = async (reward?: string, failFrom: 'start' | 'later' = 'start') => {
+    const fail = () => void server.failures.set('get_home_week', BROKEN);
+    if (failFrom === 'start') fail();
+    const home = await openToday({ reward });
+    fail();
+    await pressTab(tr.tab.home);
+    await wait(300);
+    return home;
+  };
+
+  test.each([
+    ['ödül varsa söyler', 'Film gecesi', `${body} ${tr.homeLeave.confirmReward}`],
+    ['ödül yoksa söylemez', undefined, body],
+  ])('yeniden okunur: %s', async (_name, reward, text) => {
+    await openHome(reward);
+    server.failures.clear();
+    const release = hold();
+    await press(tr.homeLeave.action);
+    expect(button(tr.common.loading)).toBeBusy();
+    expect(alert).not.toHaveBeenCalled();
+    await release();
+    await wait(300);
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert.mock.lastCall![1]).toBe(text);
+    await confirm();
+    await seeTitle(tr.homeChoice.title);
+  });
+
+  test('önce okunmuş ama yenilenememiş bilgiye güvenilmez', async () => {
+    const home = await openHome(undefined, 'later');
+    server.addReward(home.id, 'Film gecesi');
+    server.failures.clear();
+    await press(tr.homeLeave.action);
+    await wait(300);
+    expect(alert.mock.lastCall![1]).toBe(`${body} ${tr.homeLeave.confirmReward}`);
+  });
+
+  test('yine okunamazsa onay açılmaz, hata yazar', async () => {
+    await openHome('Film gecesi');
+    await press(tr.homeLeave.action);
+    await see(tr.error.unexpected);
+    expect(alert).not.toHaveBeenCalled();
+    expect(bodies('leave_household')).toEqual([]);
+    expect(button(tr.homeLeave.action)).toBeEnabled();
+  });
+
+  test('H14.8: ayrılmanın yanıtı kaybolduysa yeniden basınca "Evden ayrıldın" yazar', async () => {
+    await openToday();
+    await pressTab(tr.tab.home);
+    await wait(300);
+    // Ayrılma sunucuda tamamlanır; yanıtı da ardından gelen okumalar da telefona ulaşmaz.
+    for (const name of ['leave_household', 'get_my_household', 'get_home_week']) {
+      server.lostReplies.add(name);
+    }
+    await press(tr.homeLeave.action);
+    await confirm();
+    await see(tr.error.offline);
+    expect(server.households[0].members).toEqual([CAN]);
+    // Haftanın okunamadığı sekme açılınca görülür; ödül artık bilinmez.
+    await pressTab(tr.tab.today);
+    await pressTab(tr.tab.home);
+    await wait(300);
+    server.lostReplies.clear();
+    await press(tr.homeLeave.action);
+    await seeTitle(tr.homeChoice.title);
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(bodies('leave_household')).toHaveLength(1);
+    await see(tr.homeLeave.done);
+  });
+
+  test('bu sırada başka sekmeye geçildiyse onay açılmaz', async () => {
+    await openHome('Film gecesi');
+    server.failures.clear();
+    const release = hold();
+    await press(tr.homeLeave.action);
+    await pressTab(tr.tab.today);
+    await release();
+    await wait(300);
+    expect(alert).not.toHaveBeenCalled();
   });
 });
 

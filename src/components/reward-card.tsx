@@ -27,7 +27,7 @@ type RewardCardProps = {
 export function RewardCard({ homeId, week, alone, onEdit }: RewardCardProps) {
   const { t } = useTranslation();
   const title = useRef<ComponentRef<typeof Text>>(null);
-  const { finish, finishing, failed } = useFinishReward(homeId);
+  const { finish, finishing, failed } = useFinishReward(homeId, week);
 
   // "Yaptık" denince kutu kalkar; ekran okuyucu odağı kartın başlığına gelir.
   const pressed = useRef<string | null>(null);
@@ -128,12 +128,14 @@ function OpenedReward({ reward, title, action, busy, disabled, error, onDone }: 
 }
 
 /** "Yaptık" isteği; aynı anda tek ödül. Diğer kişi önce bastıysa da başarılıdır. */
-function useFinishReward(homeId: string) {
+function useFinishReward(homeId: string, { opened_rewards: opened }: OpenWeek) {
   const home = useHome();
   const tasks = useTasks();
   const week = useWeek();
   const [finishing, setFinishing] = useState<string | null>(null);
   const [failed, setFailed] = useState<{ id: string; error: RequestFailure } | null>(null);
+  // İş geri alınıp ödül yeniden beklemeye geçtiyse hatası kalkar; ödül yine açılınca geri gelmez.
+  if (failed && !opened.some(({ id }) => id === failed.id)) setFailed(null);
   // Durum bir sonraki çizimde değişir; hızlı ikinci dokunuşu bu engeller.
   const running = useRef(false);
 

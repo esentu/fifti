@@ -157,7 +157,7 @@ flowchart TD
 ```
 
 - Ev, görevler, giderler ve bütçe kalan kişide kalır. Ayrılana verilmiş görevler "Birlikte" olur. Yaptığı işlerin ve ödediği giderlerin kaydı kalır, adının yerinde "Evden ayrılan kişi" yazar.
-- Evin ödülleri silinir. Ödül varsa onay penceresi bunu söyler, oyunlaştırma kapalıyken de.
+- Evin ödülleri silinir. Ödül varsa onay penceresi bunu söyler, oyunlaştırma kapalıyken de. Ödül olup olmadığı bilinmiyorsa önce okunur; okunamazsa onay açılmaz, hata yazar.
 - Kalan kişi davet kodunu "Süresi doldu" olarak görür. Birini çağırmak için "Kodu yenile"ye basması gerekir.
 - Ayrılan kişi yeni kodla aynı eve dönerse kayıtlarda adı yeniden görünür.
 - Dönen ya da sonradan katılan kişi, evin eski giderlerini, notlarını ve bütçesini de görür.

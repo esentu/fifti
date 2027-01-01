@@ -49,7 +49,7 @@ Her işlem: sola yaslı silme düğmesi (en az 44px), altında bir satır açık
 - Büyük yazıda düğme iki satıra inerse açıklaması gibi sola yaslanır.
 
 ## Evden ayrılma
-1. `homeLeave.action` telefonun uyarı penceresini açar: `homeLeave.confirmTitle`, `homeLeave.confirmBody`, düğmeler `common.cancel` (iptal türü) ve `homeLeave.action` (silme türü). Evde bekleyen ya da açılmış ödül varsa metnin sonuna bir boşlukla `homeLeave.confirmReward` eklenir; oyunlaştırma kapalıyken de, çünkü ödül yine silinir (H32.5).
+1. `homeLeave.action` telefonun uyarı penceresini açar: `homeLeave.confirmTitle`, `homeLeave.confirmBody`, düğmeler `common.cancel` (iptal türü) ve `homeLeave.action` (silme türü). Evde bekleyen ya da açılmış ödül varsa metnin sonuna bir boşlukla `homeLeave.confirmReward` eklenir; oyunlaştırma kapalıyken de, çünkü ödül yine silinir (H32.5). Ödül olup olmadığı okunamadıysa onaydan önce yeniden okunur: düğme `common.loading` hâlindedir; yine okunamazsa onay açılmaz, E8 ya da E9 düğmenin üstünde görünür.
 2. Onaylanınca düğme yükleniyor hâline geçer (`homeLeave.leaving`).
 3. Başarılıysa ev seçimi açılır, bilgi kutusunda `homeLeave.done`. Yinelenen istekte de sonuç aynıdır; kişi bu arada başka bir eve geçtiyse o evden ayrılmaz, hata gösterilmeden o evin ekranı görünür (H14.8).
 4. **E8, E9:** Düğmenin üstünde; ekrandaki bilgiler kalır. İstek sunucuda tamamlanmış olabilir: ev bilgisi bir kez kendiliğinden istenir, kişinin evi kalmamışsa 3. adım uygulanır.

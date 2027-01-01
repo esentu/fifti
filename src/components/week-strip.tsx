@@ -57,7 +57,14 @@ export function WeekStrip({ week, error, onPress }: WeekStripProps) {
     : [t(error ? 'week.unavailable' : 'common.loading')];
 
   // Şerit bütün hâllerinin en yükseği kadardır; puan gelince ya da hedefe ulaşınca işler kaymaz.
-  const goal = { main: texts.progress({ points: 100, goal: 100 }), share: 1 };
+  // Haftanın puanı hedefin iki katını pek geçmez; dört haneli sayının yeri baştan ayrılır.
+  const goal = {
+    main: texts.progress({
+      points: Math.max(100, week?.points ?? 0, 2 * (week?.goal ?? 0)),
+      goal: Math.max(100, week?.goal ?? 0),
+    }),
+    share: 1,
+  };
   const others: Lines[] = [
     { ...goal, days: texts.daysLeft(7), short: t('week.short.reached') },
     { ...goal, days: texts.daysLeft(1), short: t('week.short.reward') },
