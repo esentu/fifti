@@ -106,7 +106,7 @@ Bugün sorumlu görevde tutulur, tek bir sefere ayrı sorumlu verilemez. Yeni su
 - **AS-16, kurucu kararı (2027-01-01):** Takas, oyun denenip bitince başlar; yetişmezse Sprint 6'nın ilk işi olur.
 
 ## İş sırası
-1-6. sıradaki oyun işleri #110-#115 olarak açıldı. 7-10. sıradaki takas işleri #115 bitince açılır. Her birinde ilgili hikâyelerin kabul kriterleri ve `CLAUDE.md` içindeki bitti tanımı geçerlidir.
+1-6. sıradaki oyun işleri #110-#115 olarak açıldı. 7-10. sıradaki takas işleri #126-#129 olarak açıldı. Her birinde ilgili hikâyelerin kabul kriterleri ve `CLAUDE.md` içindeki bitti tanımı geçerlidir.
 
 | Sıra | Rol | Kapsam | Kabul kriterleri | Bağımlılık |
 | --- | --- | --- | --- | --- |
