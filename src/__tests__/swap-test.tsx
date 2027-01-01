@@ -377,11 +377,12 @@ describe('karşılama kartı', () => {
     await see(tr.swap.closed);
   });
 
-  test('öbür telefondan verilen kabulde ve rette kendi yanıtı yazar', async () => {
+  test.each(['accepted', 'declined'] as const)('öbür telefondan verilen yanıt: %s', async (state) => {
     await openToday({ before: () => void canAsks() });
-    server.closeSwap(server.swaps[0], 'accepted');
+    server.closeSwap(server.swaps[0], state);
     await news();
-    await see(tr.swap.accepted);
+    await see(tr.swap[state]);
+    expect(shown(tr.swap.closed)).toBe(false);
   });
 
   test('yanıtı kaybolan kabul: önce E8, liste yenilenince "Takas tamam"', async () => {
@@ -493,6 +494,18 @@ describe('satırlar kaymaz', () => {
     expect(cards()).toBe(0);
   });
 
+  test('gönderenin kartı reddedilince de yüksekliğini korur', async () => {
+    await openToday({ before: () => void adaAsks() });
+    await touch();
+    await layout('swap-card', 280);
+    server.closeSwap(server.swaps[0], 'declined');
+    await news();
+    expect(within(screen.getByTestId('swap-card')).getByText(tr.swap.failed)).toBeTruthy();
+    expect(styleOf('swap-card').minHeight).toBe(280);
+    await pull();
+    expect(cards()).toBe(0);
+  });
+
   test('çubuk kapansa da dipteki boşluk liste yeniden kurulana kadar kalır', async () => {
     await openToday();
     const space = () => {
@@ -569,6 +582,20 @@ describe('satırlar kaymaz', () => {
     expect(shown(tr.today.invite.title)).toBe(true);
     expect(cards()).toBe(0);
     for (const text of [tr.swap.failed, tr.swap.accepted]) expect(shown(text)).toBe(false);
+  });
+
+  test('kabul edilmiş takas eş ayrılınca kalkarsa açık kartta "Bu istek kapandı" yazar', async () => {
+    await openToday({ before: () => void adaAsks() });
+    await touch();
+    server.closeSwap(server.swaps[0], 'accepted');
+    await news();
+    await press(tr.swap.ok);
+    server.leave(CAN);
+    live.announce([ADA], 'household_changed');
+    await wait(500);
+    expect(within(screen.getByTestId('swap-card')).getByText(tr.swap.closed)).toBeTruthy();
+    expect(bar()).toBeNull();
+    expect(row('Süpürme').props.accessibilityLabel).toBe('Süpürme, Sen');
   });
 
   test('"(takas)" satırı uzatacaksa liste yeniden kurulunca gelir', async () => {
