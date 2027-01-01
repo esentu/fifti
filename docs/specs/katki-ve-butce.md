@@ -6,7 +6,7 @@ Kaynak: `docs/plan.md`, `docs/decisions.md`. İş: #96. Bu spec'i kullanan işle
 
 Numaralar `docs/specs/giderler.md` dosyasından devam eder (H21, G.12, AS-13, AS-14). E8, E9 ve G.1-G.11 burada da geçerlidir.
 
-"CTO'ya öneri" diye işaretli kurallar, CTO onaylayınca `docs/decisions.md` dosyasına yazılır. "CTO kararı" yazanlar oradadır. Kurucunun karar vereceği tek konu AS-14'tür.
+"CTO kararı" ve "kurucu kararı" yazan kurallar `docs/decisions.md` dosyasındadır. Açık soru kalmadı.
 
 ## Bu ekran neyi ekliyor
 
@@ -22,7 +22,7 @@ Numaralar `docs/specs/giderler.md` dosyasından devam eder (H21, G.12, AS-13, AS
 
 ## Kavramlar
 
-**Ayın özeti.** Tek bir ayın evce görünümü. Adında "katkı" geçmez, çünkü kişilerin payını çağrıştırır. **CTO'ya öneri:** TR "Ayın özeti", EN "Month summary"; son yazım #97 içinde.
+**Ayın özeti.** Tek bir ayın evce görünümü. Adında "katkı" geçmez, çünkü kişilerin payını çağrıştırır. **CTO kararı:** TR "Ayın özeti", EN "Month summary"; son yazım #97 içinde.
 
 **Kategori toplamı.** O ay içinde aynı kategoriye yazılan giderlerin kuruş cinsinden toplamı. Ay kuralı giderlerle aynıdır: giderin tarihi geçerlidir.
 
@@ -37,7 +37,7 @@ Numaralar `docs/specs/giderler.md` dosyasından devam eder (H21, G.12, AS-13, AS
 ### H21. Ayın özetini açma
 Evin bir üyesi olarak ayın özetine giderlerden ulaşmak istiyorum ki listeyi tek tek toplamam gerekmesin.
 
-- **H21.1** Özet, "Giderler" ekranından tek dokunuşla açılır; yeni sekme eklenmez. Ayrı bir ekrandır, geri düğmesi vardır ve geri hareketi çalışır (H8.3). **CTO'ya öneri:** alt menü dört sekme kalır, Sprint 5'in ekranlarına yer kalsın.
+- **H21.1** Özet, "Giderler" ekranından tek dokunuşla açılır; yeni sekme eklenmez. Ayrı bir ekrandır, geri düğmesi vardır ve geri hareketi çalışır (H8.3). **CTO kararı:** alt menü dört sekme kalır, Sprint 5'in ekranlarına yer kalsın.
 - **H21.2** Özet, "Giderler"de bakılan ayla açılır. Aylar arasında H16.4'teki sınırlarla gezilir. Geri dönülünce "Giderler" özette en son bakılan aydadır.
 - **H21.3** Evde hiç gider ya da hiç görev olmasa da özet açılır.
 - **H21.4** Uygulama açıkken ay değişirse içinde bulunulan aya bakan özet yeni aya geçer, geçmiş aya bakan yerinde kalır. Ayı evin saat dilimiyle sunucu belirler; telefonun saati ya da saat dilimi sonucu değiştirmez.
@@ -50,7 +50,7 @@ Evin bir üyesi olarak ayın harcamasını kategorilere göre görmek istiyorum 
 - **H22.1** Ayın toplamı ve altında, o ay gideri olan her kategori tutarıyla görünür. Gideri olmayan kategori yazılmaz.
 - **H22.2** Kategori toplamlarının toplamı ayın toplamına kuruşu kuruşuna eşittir ve "Giderler"deki toplamla aynıdır. Hesap tam sayıyla yapılır.
 - **H22.3** Sıra büyük tutardan küçüğedir. Eşit tutarlarda H15.5'teki kategori sırası geçerlidir; iki telefonda sıra aynıdır.
-- **H22.4** Her kategoride, ayın toplamı içindeki yerini gösteren sade bir çubuk bulunabilir. Aynı bilgi tutar olarak da yazar. Yüzde yazılmaz. **CTO'ya öneri:** yuvarlanan yüzdeler 100 etmeyebilir; tutar yeter.
+- **H22.4** Her kategoride, ayın toplamı içindeki yerini gösteren sade bir çubuk bulunabilir. Aynı bilgi tutar olarak da yazar. Yüzde yazılmaz. **CTO kararı:** yuvarlanan yüzdeler 100 etmeyebilir; tutar yeter.
 - **H22.5** Hiçbir kategori "çok" ya da "fazla" diye işaretlenmez; uyarı rengi, uyarı işareti ve tasarruf öğüdü yoktur.
 - **H22.6** Ödeyen bu ekranda hiç görünmez. Ortak hesaptan ödenen ve evden ayrılan kişinin ödediği giderler de kategorilerine eklenir, ayrıca belirtilmez.
 - **H22.7** O ay gider yoksa bunu söyleyen tek bir cümle görünür; 0,00 TL'lik kategori satırları görünmez.
@@ -67,7 +67,7 @@ Evin bir üyesi olarak ay içinde evde ne kadar iş bittiğini, evimizin seçti�
 | Oyunlaştırma kapalı | Ortak |
 | Oyunlaştırma açık, evde iki üye var | Yarış |
 | Oyunlaştırma açık, evde tek üye var | Ortak (CTO kararı) |
-| Oyunlaştırma açık, ama bakılan ay şu anki iki üyeden birinin eve katıldığı aydan önce | Ortak. **CTO'ya öneri:** evde olmayan kişi 0 ile yarışmış görünmez; eve dönende son katılma geçerlidir |
+| Oyunlaştırma açık, ama bakılan ay şu anki iki üyeden birinin eve katıldığı aydan önce | Ortak. **CTO kararı:** evde olmayan kişi 0 ile yarışmış görünmez; eve dönende son katılma geçerlidir |
 
 - **H23.2** Ortak görünümde tek bir sayı yazar (ör. "Bu ay evde 42 iş tamamlandı."). Kişi adı, kişi sayısı, sıra ya da "birlikte / tek başına" ayrımı yoktur. **CTO kararı:** bu görünümde sunucu kişi kişi sayıyı hiç döndürmez.
 - **H23.3** Yarış görünümünde iki üyenin adı ve o ay tamamladığı iş sayısı, ayrıca evin toplamı yazar. Yarış yalnızca iş sayısıyladır; puan yoktur (CTO kararı).
@@ -101,7 +101,7 @@ Evin bir üyesi olarak özetin iki telefonda aynı ve güncel olmasını istiyor
 - **H24.4** Yüklenirken ya da hata varken "0", 0,00 TL veya boş ay cümlesi bir an bile görünmez. Bağlantı koparsa ekrandaki son bilgi kalır, güncellenemediği yazar.
 - **H24.5** Ay hızla değiştirilirse geç gelen yanıt başka bir ayın bilgisini ekrana yazmaz.
 - **H24.6** Biri evden ayrılınca kategori toplamları ve evin iş sayısı değişmez; ev tek üyeli kaldığı için ortak görünüm açılır. Ayrılan kişi evin özetini artık okuyamaz; yeni bir eve geçerse yalnızca yeni evinkini görür.
-- **H24.7** Eve sonradan katılan ya da geri dönen kişi, evde olmadığı ayların özetini de görür. Giderlerde bu bir kurucu kararıdır (H19.8). **CTO'ya öneri:** evin iş sayısında da aynısı geçerli olsun. Katıldığı aydan önceki aylarda kişi kişi sayı görmez (H23.1).
+- **H24.7** Eve sonradan katılan ya da geri dönen kişi, evde olmadığı ayların özetini de görür. Giderlerde bu bir kurucu kararıdır (H19.8). **CTO kararı:** evin iş sayısında da aynısı geçerli olsun. Katıldığı aydan önceki aylarda kişi kişi sayı görmez (H23.1).
 - **H24.8** Ev silinince özetin dayandığı kayıtlar da silinir (H13.4, H19.7); yeni bir silme metni gerekmez.
 
 ### H25. Oyunlaştırma ayarı
@@ -116,6 +116,7 @@ Evin bir üyesi olarak yarışı açıp kapatmak istiyorum ki uygulama evimizin 
 - **H25.7** İki kişi aynı anda değiştirirse son kaydedilen geçerlidir. Yanıtı kaybolan isteğin yinelenmesi eşin sonraki seçimini ezmez; geç gelen istek kişinin sonraki evini etkilemez (H18.7 ile aynı kural).
 - **H25.8** Tek üyeli evde de değiştirilebilir; yarışın ikinci kişi katılınca görüneceği yanında yazar.
 - **H25.9** Üye ayrılınca ayar evde kalır, sonradan katılan aynı ayarı görür; ev silinince silinir. Üyesi olunmayan evin ayarı okunamaz ve değiştirilemez.
+- **H25.10** Ayar yeni evlerde ve güncellemeden önce kurulmuş evlerde kapalı başlar (AS-14, kurucu kararı).
 
 ## Bütün hikâyeler için
 - **G.12** Kategori toplamları, evin ve kişilerin iş sayıları hata takibine, kullanım analitiğine ya da uygulama günlüğüne yazılmaz (G.11 ile aynı kural).
@@ -137,23 +138,17 @@ Okuma ve ayar migration ister; o PR'ı kurucu merge eder. Nasıl yapılacağı #
 - **Ev arkadaşı bölüşümü:** eşit ya da yüzdeyle bölme, denge, "Ödendi" notu (ayrı sprint, kurucu kararı)
 - Puanlı yarış, teşekkür, haftalık hedef, ödül, ev sağlığı (Sprint 5). Zorluk bu yüzden yarışı etkilemez
 - Kişiye özel oyunlaştırma ayarı, ayın birincisi için rozet, kutlama ya da bildirim
-- **Aylar arası karşılaştırma ve eğilim grafiği.** CTO'ya öneri: sonraya kalsın. Bitmemiş ayı tam bir ayla karşılaştırmak yanıltır, birkaç aylık kayıt olmadan da az şey söyler. Aylar arasında elle gezilebilir
+- **Aylar arası karşılaştırma ve eğilim grafiği.** CTO kararı: sonraya kalsın. Bitmemiş ayı tam bir ayla karşılaştırmak yanıltır, birkaç aylık kayıt olmadan da az şey söyler. Aylar arasında elle gezilebilir
 - Pasta ya da çizgi grafik; yalnızca H22.4'teki sade çubuk vardır
 - Kategoriye dokunup giderlerini süzme, kategoriye özel bütçe
-- İşlerin göreve, zorluğa ya da güne göre dökümü. CTO'ya öneri: sorumlusu belli görevde döküm, dolaylı bir kişi karşılaştırmasıdır
+- İşlerin göreve, zorluğa ya da güne göre dökümü. CTO kararı: sorumlusu belli görevde döküm, dolaylı bir kişi karşılaştırmasıdır
 - Bütçe kurallarında değişiklik, geçmiş ayların bütçesi
 - Yıllık özet, dışa aktarma, paylaşma, bildirim
 
 ## Açık sorular
 
-**AS-14. Oyunlaştırma başlangıçta açık mı, kapalı mı olsun?** (kurucu kararı)
+Yok.
 
-| Seçenek | Artısı | Eksisi |
-| --- | --- | --- |
-| **A. Yeni ve mevcut evlerde kapalı (öneri)** | Kişi kişi sayı ancak ev isteyince görünür; güncelleme kimseyi şaşırtmaz | Ayarı fark etmeyen ev yarışı hiç görmez |
-| B. Yeni ve mevcut evlerde açık | Oyun hemen görünür | Kişiler seçmeden karşılaştırılır; mevcut evde güncellemeyle birden belirir |
-| C. Yeni evlerde açık, mevcut evlerde kapalı | Yeni ev oyunu görür, mevcut ev şaşırmaz | Yeni evde yine sorulmadan açılır; iki ayrı başlangıç kuralı olur |
-
-Cevap yalnızca başlangıç değerini etkiler; tasarımı bekletmez, #98 başlamadan gerekir.
+**Kapanan:** AS-14 (oyunlaştırma başlangıçta açık mı?) 2027-01-01'de kurucu kararıyla kapandı: yeni ve mevcut evlerde kapalı (H25.10).
 
 **Kapanan:** AS-13 (emek nasıl görünsün?) 2026-12-27'de kurucu kararıyla kapandı: oyunlaştırma açıksa kişi kişi yarış, kapalıysa evin ortak sayısı (H23, H25).
