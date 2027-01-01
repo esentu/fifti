@@ -222,3 +222,15 @@ export function groupByDay(expenses: Expense[]): { day: LocalDate; expenses: Exp
   }
   return days;
 }
+
+/**
+ * Ayın kategori toplamları: büyük tutardan küçüğe, eşitse formdaki sırayla (H22.3). Gideri olmayan
+ * kategori yoktur. Toplamları ayın toplamına eşittir.
+ */
+export const categoryTotals = (expenses: Expense[]): { category: Category; total: Kurus }[] =>
+  CATEGORIES.map((category) => ({
+    category,
+    total: expenses.reduce((sum, item) => (item.category === category ? sum + item.amount : sum), 0),
+  }))
+    .filter(({ total }) => total > 0)
+    .sort((a, b) => b.total - a.total);

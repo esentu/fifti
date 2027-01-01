@@ -9,3 +9,9 @@ export function useContentWidth() {
   const insets = useSafeAreaInsets();
   return Math.min(width - insets.left - insets.right - 2 * spacing.lg, size.contentMaxWidth);
 }
+
+/** Kartın bir yanındaki iç boşluk ve kenarlık */
+export const CARD_INSET = spacing.md + size.outline;
+
+/** Kartın içinde içeriğe kalan genişlik */
+export const useCardWidth = () => useContentWidth() - 2 * CARD_INSET;

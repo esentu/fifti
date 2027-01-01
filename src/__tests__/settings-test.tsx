@@ -51,8 +51,8 @@ jest.mock('expo-secure-store', () => {
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 const seeTitle = (name: string) =>
   waitFor(() => expect(screen.getByRole('header', { name })).toBeTruthy());
-/** Sırasıyla görünüm ve dil listesinin satırları */
-const rows = () => screen.getAllByRole('radio');
+/** Sırasıyla görünüm ve dil listesinin satırları; evi olanda üstlerinde oyunlaştırma listesi vardır. */
+const rows = () => screen.getAllByRole('radio').slice(-6);
 const checked = () =>
   rows().flatMap((row, index) => (row.props.accessibilityState.checked ? [index] : []));
 const choose = (index: number) => fireEvent.press(rows()[index]);

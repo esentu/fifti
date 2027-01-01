@@ -81,12 +81,12 @@ Evin bir üyesi olarak ay içinde evde ne kadar iş bittiğini, evimizin seçti�
 | Geç yapılan iş | Yapıldığı ayda 1 | Aynı |
 | Geri alınan tamamlama | 0; eski ayın sayısı da azalır | Aynı |
 | Sonradan silinen görevin tamamlamaları | Sayılmayı sürdürür, görevin adı görünmez | Aynı |
-| Evden ayrılan ya da hesabını silen kişinin tek başına yaptığı iş | Sayılmayı sürdürür | Kimseye yazılmaz |
+| Şu anki üyelerden hiçbirinin yapmadığı iş: evden ayrılan ya da hesabını silen kişinin tek başına ya da ayrılan başka biriyle yaptığı | Sayılmayı sürdürür | Kimseye yazılmaz |
 | Şu anki üyenin, ayrılan kişiyle birlikte yaptığı iş | 1 | Yalnızca şu anki üyeye 1 |
 
   Örnek: Ayşe 10, Barış 7 işi tek başına, 5 işi birlikte yaptı. Toplam 22, Ayşe 15, Barış 12.
 - **H23.5** Kişi sayılarının toplamı evin toplamını tutmayabilir. O ay şu anki iki üyenin birlikte yaptığı iş varsa, bunun ikisine de sayıldığı kısa bir cümleyle yazar. Ayrılan kişiyle birlikte yapılan iş bu cümleyi çıkarmaz.
-- **H23.6** Evden ayrılan kişi yarışta yer almaz; adı, sayısı ya da "Evden ayrılan kişi" satırı görünmez (H14.5 ile uyumlu). Tek başına yaptığı iş o ayın toplamında varsa, toplamın evden ayrılan birinin yaptıklarını da içerdiği sayı verilmeden yazar. Aynı kişi eve dönerse kayıtları yeniden onun olur ve katıldığı aydan itibaren yarışta sayılır.
+- **H23.6** Evden ayrılan kişi yarışta yer almaz; adı, sayısı ya da "Evden ayrılan kişi" satırı görünmez (H14.5 ile uyumlu). O ayın toplamında şu anki üyelerden hiçbirinin yapmadığı bir iş varsa (ayrılan kişinin tek başına ya da ayrılan başka biriyle yaptığı), toplamın evden ayrılan birinin yaptıklarını da içerdiği sayı verilmeden yazar. Aynı kişi eve dönerse kayıtları yeniden onun olur ve katıldığı aydan itibaren yarışta sayılır.
 - **H23.7** Sayısı büyük olan üsttedir. Eşitlikte ikisi de aynı biçimde görünür, berabere oldukları yazar ve sıra iki telefonda aynıdır. İkisi de 0 ise yarış ve beraberlik yazmaz; toplam da 0 ise H23.9 geçerlidir, değilse yalnızca toplam ve H23.6'daki cümle görünür.
 - **H23.8** Dil suçlamaz (CTO kararı): önde olan söylenebilir; geride olan için "geride", "kaybetti", "az" gibi söz, uyarı rengi, aradaki fark ya da öğüt yazmaz. Bitmemiş ayda kimse "kazandı" diye anılmaz. Yapılmayan ve geciken iş sayısı, önceki ayla fark iki görünümde de yoktur.
 - **H23.9** Evin toplamı 0 ise iki görünümde de bunu söyleyen aynı sakin cümle görünür; görev yapmaya çağrı yoktur.

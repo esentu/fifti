@@ -72,11 +72,12 @@ flowchart TD
   F -->|biter ya da<br/>vazgeçilir| G
   G -->|belirle ya da değiştir,<br/>yalnızca bu ayda| P["Aylık bütçe"]
   P -->|biter ya da<br/>vazgeçilir| G
+  G <-->|bakılan ay<br/>ikisinde aynı| A["Ayın özeti"]
 ```
 
 ```mermaid
 flowchart TD
-  E["Ev"] <--> A["Fifti ayarları:<br/>ad, görünüm, dil"]
+  E["Ev"] <--> A["Fifti ayarları:<br/>ad, oyunlaştırma,<br/>görünüm, dil"]
   E -->|Çıkış yap| G["Giriş yap"]
   E -->|Evden ayrıl<br/>ya da Evi sil| S["Ev seçimi"]
   A & G & S ~~~ Z["&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;<br/>&nbsp;"]:::bos
@@ -85,7 +86,7 @@ flowchart TD
 
 Evde tek kişi varken "Bugün"de bir davet kartı durur; dokununca "Ev" sekmesi açılır.
 
-"Fifti ayarları" iki yerde de aynı ekrandır; "Geri" açıldığı yere döner.
+"Fifti ayarları" iki yerde de aynı ekrandır; "Geri" açıldığı yere döner. Oyunlaştırma evin ayarı olduğu için evi olmayan kişide görünmez.
 
 Kişi başka telefonundan bir eve katılır ya da ev kurarsa, evi olmayan kişinin hangi ekranı açık olursa olsun "Bugün" kendiliğinden açılır. Başka telefonundan evden çıkarsa ev seçimi açılır.
 
@@ -344,6 +345,21 @@ flowchart TD
 - İki kişi değiştirirse son kaydedilen geçerlidir. Yanıtı kaybolan istek yinelenince eşin arada yazdığı kalır; tutar değiştirildiyse yeni tutar yazılır.
 - Ev arkadaşı evinde kartın altında giderlerin kişiler arasında bölüşülmediği yazar.
 
+### Ayın özeti
+
+```mermaid
+flowchart TD
+  A["Giderler:<br/>Ayın özeti"] --> B["Ayın toplamı ve<br/>kategoriler"]
+  A --> C{"Oyunlaştırma açık,<br/>iki kişi de o ay<br/>evde miydi?"}
+  C -->|Hayır| D["Evin ortak<br/>iş sayısı"]
+  C -->|Evet| E["Yarış: iki kişinin<br/>iş sayısı ve<br/>evin toplamı"]
+```
+
+- "Giderler"de bakılan ayla açılır; dönünce "Giderler" özette en son bakılan aydadır. Kategoriler büyük tutardan küçüğedir. Kimin ödediği hiçbir durumda yazmaz.
+- Oyunlaştırma "Fifti ayarları"ndadır, evindir ve kapalı başlar. İki kişi de değiştirir, dokununca kaydedilir ve öbür telefonda kendiliğinden görünür. Kapatılınca kişi sayıları hemen kalkar, kayıtlar silinmez.
+- Birlikte yapılan iş iki kişiye de, evin toplamında bir kez sayılır. Evden ayrılanın adı ve sayısı yazmaz; yalnızca toplamda onun işlerinin de olduğu yazar.
+- Giderler ve işler ayrı okunur: biri okunamazsa öbürü görünür. İkisi de okunamazsa tek hata kutusu çıkar.
+
 ### Eşin telefonunda
 
 - Eklenen, değişen, silinen gider ve bütçe öbür telefonda 5 saniye içinde kendiliğinden görünür. Eş ayrılınca, dönünce ya da adını değiştirince satırlardaki ad da yenilenir.
@@ -469,7 +485,7 @@ sequenceDiagram
 
 - Kilit sırası her yerde aynıdır: kişi, ev, evin satırları. Hesap silme bir fonksiyon değildir; aynı sırayı `profiles` tetikleyicisi `lock_homes_of_deleted_profile` sağlar. Hesaba bağlanan yeni bir tablo eklenirse o tablonun evi de tetikleyiciye eklenir.
 - `public` fonksiyonlar yalnızca aynı adlı `private` fonksiyonu çağırır; kural `private`'takindedir.
-- Beklenen hatalar HTTP 200 ile `ok: false` ve `error` olarak döner. Hata adını ekrandaki metne [household.ts](../src/lib/household.ts), [tasks.ts](../src/lib/tasks.ts) ve [expenses.ts](../src/lib/expenses.ts) çevirir.
+- Beklenen hatalar HTTP 200 ile `ok: false` ve `error` olarak döner. Hata adını ekrandaki metne [household.ts](../src/lib/household.ts), [tasks.ts](../src/lib/tasks.ts), [expenses.ts](../src/lib/expenses.ts) ve [month-chores.ts](../src/lib/month-chores.ts) çevirir.
 - Sözleşme: [ev-fonksiyonlari.md](api/ev-fonksiyonlari.md), [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md), [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md), [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md).
 
 ### Canlı haber
@@ -501,7 +517,8 @@ Her kişinin kendi kanalı vardır (`user:` ve hesap kimliği). Alıcıları her
 
 - `tasks_changed` gelince `get_tasks`, `expenses_changed` gelince `get_expenses`, `household_changed` gelince `get_my_household` ile ikisi birden çağrılır. 200 ms içinde gelenler birleşir. Evi olmayan kişide `get_my_household`, "Fifti ayarları" açıkken ayrıca `profiles` okunur.
 - "Giderler" bu oturumda hiç açılmadıysa `get_expenses` haberle çağrılmaz; ilk okuma sekme açılınca yapılır. Yalnızca bakılan ay okunur, öbür aylar açılınca yenilenir.
-- Haber kaçabilir. Bu yüzden sekme açılınca, uygulama öne gelince, aşağı çekilince ve kanal yeniden kurulunca da okunur; `day_ends_at` anında `get_tasks` ve `get_expenses` yeniden istenir ([use-new-day.ts](../src/hooks/use-new-day.ts)).
+- "Ayın özeti" açıkken `tasks_changed` ve `household_changed` gelince `get_month_chores` de çağrılır. "Fifti ayarları" açıkken `household_changed` gelince `get_game_setting` çağrılır. `household_changed` ayrıca bakılmayan ayların eldeki kişi sayılarını bıraktırır.
+- Haber kaçabilir. Bu yüzden sekme açılınca, uygulama öne gelince, aşağı çekilince ve kanal yeniden kurulunca da okunur; `day_ends_at` anında `get_tasks`, `get_expenses` ve özet açıkken `get_month_chores` yeniden istenir ([use-new-day.ts](../src/hooks/use-new-day.ts)).
 - Evi olmayan kişide ev, haber ya da kanal gelince okunur; okuma başarısızsa aralıklarla yeniden denenir. Arka planda durur, yarıda kalan deneme öne gelince kanal kurulamasa da sürer.
 
 ---
@@ -553,7 +570,7 @@ Sözleşme: [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
 
 | Ne | Uygulama | Sunucu | Spec ve tasarım | Test |
 | --- | --- | --- | --- | --- |
-| Ayın listesi, toplam, ay sınırları | [expenses.tsx](../app/%28has-home%29/%28tabs%29/expenses.tsx), [use-expenses.ts](../src/hooks/use-expenses.ts), [expense-list.tsx](../src/components/expense-list.tsx), [expense-row.tsx](../src/components/expense-row.tsx), [expense-summary.tsx](../src/components/expense-summary.tsx), [month-switcher.tsx](../src/components/month-switcher.tsx) | `get_expenses`, `expense_json`, `month_start` | H16, [giderler.md](specs/giderler.md), [giderler.md (tasarım)](design/giderler.md) | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [expenses-test.ts](../src/lib/__tests__/expenses-test.ts), [expense-layout-test.tsx](../src/components/__tests__/expense-layout-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
+| Ayın listesi, toplam, ay sınırları | [expenses.tsx](../app/%28has-home%29/%28tabs%29/expenses.tsx), [use-expenses.ts](../src/hooks/use-expenses.ts), [expense-list.tsx](../src/components/expense-list.tsx), [expense-row.tsx](../src/components/expense-row.tsx), [expense-summary.tsx](../src/components/expense-summary.tsx), [month-navigation.tsx](../src/components/month-navigation.tsx), [month-switcher.tsx](../src/components/month-switcher.tsx) | `get_expenses`, `expense_json`, `month_start` | H16, [giderler.md](specs/giderler.md), [giderler.md (tasarım)](design/giderler.md) | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [expenses-test.ts](../src/lib/__tests__/expenses-test.ts), [expense-layout-test.tsx](../src/components/__tests__/expense-layout-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
 | Ekleme, düzenleme, silme | [expense-form.tsx](../app/%28has-home%29/expense-form.tsx), [expenses.ts](../src/lib/expenses.ts), [expense-saver.ts](../src/lib/expense-saver.ts) (yineleme) | `create_expense`, `update_expense`, `delete_expense` | H15, H17, [gider-formu.md](design/gider-formu.md) | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh) |
 | Tutarın yazımı ve gösterimi | [money.ts](../src/lib/money.ts), [amount-field.tsx](../src/components/amount-field.tsx) | `expenses_amount_range` | H15.3, H15.4, [gider-formu.md](design/gider-formu.md) | [money-test.ts](../src/lib/__tests__/money-test.ts) |
 | Kategoriler | [expenses.ts](../src/lib/expenses.ts), [option-grid.tsx](../src/components/option-grid.tsx) | `expenses_category_valid` | H15.5 | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
@@ -564,12 +581,14 @@ Sözleşme: [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
 
 ### Ayın özeti ve oyunlaştırma
 
-Sözleşme: [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md). Sunucusu hazırdır; ekranları #99 ve #100 ile gelir.
+Sözleşme: [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md). Bakılan ay, "Giderler"le ortaktır ([use-expenses.ts](../src/hooks/use-expenses.ts)).
 
 | Ne | Uygulama | Sunucu | Spec ve tasarım | Test |
 | --- | --- | --- | --- | --- |
-| Ayın biten işleri, yarış ya da ortak görünüm | Henüz yok | `get_month_chores` | H23, [katki-ve-butce.md](specs/katki-ve-butce.md), [ayin-ozeti.md](design/ayin-ozeti.md) | [13_is_sayisi_test.sql](../supabase/tests/13_is_sayisi_test.sql) |
-| Oyunlaştırma ayarı | Henüz yok | `get_game_setting`, `set_game_enabled`, `notify_game_changed` | H25, [ayarlar.md](design/ayarlar.md) | [14_oyunlastirma_test.sql](../supabase/tests/14_oyunlastirma_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
+| Ekran, aylar, hata ve yüklenme | [month-summary.tsx](../app/%28has-home%29/month-summary.tsx), [month-navigation.tsx](../src/components/month-navigation.tsx), [summary-card.tsx](../src/components/summary-card.tsx) | - | H21, H24, [ayin-ozeti.md](design/ayin-ozeti.md) | [month-summary-test.tsx](../src/__tests__/month-summary-test.tsx) |
+| Kategori toplamları | [expenses.ts](../src/lib/expenses.ts) (`categoryTotals`), [money-card.tsx](../src/components/money-card.tsx) | `get_expenses` | H22, [ayin-ozeti.md](design/ayin-ozeti.md) | [month-chores-test.ts](../src/lib/__tests__/month-chores-test.ts), [summary-layout-test.tsx](../src/components/__tests__/summary-layout-test.tsx) |
+| Ayın biten işleri, yarış ya da ortak görünüm | [month-chores.ts](../src/lib/month-chores.ts), [use-month-chores.ts](../src/hooks/use-month-chores.ts), [chores-card.tsx](../src/components/chores-card.tsx), [use-chore-texts.ts](../src/i18n/use-chore-texts.ts) | `get_month_chores` | H23, [katki-ve-butce.md](specs/katki-ve-butce.md), [ayin-ozeti.md](design/ayin-ozeti.md) | [month-summary-test.tsx](../src/__tests__/month-summary-test.tsx), [month-chores-test.ts](../src/lib/__tests__/month-chores-test.ts), [13_is_sayisi_test.sql](../supabase/tests/13_is_sayisi_test.sql) |
+| Oyunlaştırma ayarı | [settings.tsx](../app/settings.tsx), [game-setting.tsx](../src/components/game-setting.tsx), [use-game-setting.ts](../src/hooks/use-game-setting.ts) | `get_game_setting`, `set_game_enabled`, `notify_game_changed` | H25, [ayarlar.md](design/ayarlar.md) | [game-setting-test.tsx](../src/__tests__/game-setting-test.tsx), [14_oyunlastirma_test.sql](../supabase/tests/14_oyunlastirma_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 
 ### Her yeri ilgilendirenler
 

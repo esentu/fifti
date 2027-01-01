@@ -90,6 +90,10 @@ export const server = {
   expenses: [] as FakeExpense[],
   /** Evin kimliğiyle */
   budgets: new Map<string, FakeBudget>(),
+  /** Oyunlaştırma ayarı, evin kimliğiyle; yoksa kapalıdır. */
+  games: new Map<string, { requestIds: string[]; enabled: boolean }>(),
+  /** Üyenin eve katıldığı gün, hesap kimliğiyle; verilmezse çok eskidir. */
+  joinedOn: new Map<string, string>(),
   today: TODAY,
   timezone: 'Europe/Istanbul',
   /** Günün bitişi; verilmezse altı saat sonrası */
@@ -117,6 +121,8 @@ export const server = {
     this.completions.length = 0;
     this.expenses.length = 0;
     this.budgets.clear();
+    this.games.clear();
+    this.joinedOn.clear();
     live.reset();
     this.today = TODAY;
     this.dayEndsAt = null;
@@ -222,6 +228,10 @@ export const server = {
     const requestIds = this.budgets.get(homeId)?.requestIds ?? [];
     this.budgets.set(homeId, { requestIds, amount });
   },
+  setGame(homeId: string, enabled: boolean) {
+    const requestIds = this.games.get(homeId)?.requestIds ?? [];
+    this.games.set(homeId, { requestIds, enabled });
+  },
   count(path: string) {
     return this.requests.filter((request) => request.path.includes(path)).length;
   },
@@ -244,7 +254,7 @@ function scheduleOf({ repeat, weekday, month_day: monthDay }: FakeTask) {
     : { status: 'upcoming', due_on: null, next_on: next };
 }
 
-/** Sözleşme: docs/api/ev-fonksiyonlari.md, gorev-fonksiyonlari.md ve gider-fonksiyonlari.md */
+/** Sözleşme: docs/api/ev-fonksiyonlari.md, gorev-fonksiyonlari.md, gider-fonksiyonlari.md, ozet-fonksiyonlari.md */
 function callFunction(name: string, args: any, userId: string): object {
   const mine = server.households.find(({ members }) => members.includes(userId));
   const fail = (error: string) => ({ ok: false, error });
@@ -436,6 +446,63 @@ function callFunction(name: string, args: any, userId: string): object {
         server.budgets.get(mine.id)!.requestIds.push(args.p_request_id);
       }
       return { ok: true, budget: server.budgets.get(mine.id)!.amount };
+    }
+    case 'get_game_setting':
+      if (!mine) return fail('no_household');
+      return {
+        ok: true,
+        household_id: mine.id,
+        game_enabled: server.games.get(mine.id)?.enabled ?? false,
+      };
+    case 'set_game_enabled': {
+      if (!mine || mine.id !== args.p_household_id) return fail('not_member');
+      if (!server.games.get(mine.id)?.requestIds.includes(args.p_request_id)) {
+        server.setGame(mine.id, args.p_enabled);
+        server.games.get(mine.id)!.requestIds.push(args.p_request_id);
+      }
+      return { ok: true, game_enabled: server.games.get(mine.id)!.enabled };
+    }
+    case 'get_month_chores': {
+      if (!mine) return fail('no_household');
+      const month = monthOf(args?.p_month ?? server.today);
+      // Silinen görevin kayıtları da sayılır.
+      const taskIds = server.tasks.filter(({ homeId }) => homeId === mine.id).map(({ id }) => id);
+      const done = server.completions.filter(
+        ({ taskId, on, undone }) => !undone && monthOf(on) === month && taskIds.includes(taskId),
+      );
+      const result = {
+        ok: true,
+        household_id: mine.id,
+        today: server.today,
+        day_ends_at: server.dayEndsAt ?? new Date(Date.now() + 6 * HOUR * 1000).toISOString(),
+        current_month: currentMonth,
+        month,
+        view: 'shared',
+        total: done.length,
+      };
+      const everyoneJoined = mine.members.every(
+        (id) => monthOf(server.joinedOn.get(id) ?? '2020-01-01') <= month,
+      );
+      if (!server.games.get(mine.id)?.enabled || mine.members.length < 2 || !everyoneJoined) {
+        return result;
+      }
+      const byMembers = ({ people }: FakeCompletion) =>
+        people.filter((id) => mine.members.includes(id)).length;
+      return {
+        ...result,
+        view: 'race',
+        done_together: done.some((item) => byMembers(item) === 2),
+        includes_former: done.some((item) => byMembers(item) === 0),
+        members: mine.members
+          .map((id) => ({
+            member_id: server.memberId(id),
+            display_name: nameOf(id),
+            is_me: id === userId,
+            count: done.filter(({ people }) => people.includes(id)).length,
+          }))
+          // Eşitlikte önce katılan üsttedir.
+          .sort((a, b) => b.count - a.count),
+      };
     }
     case 'get_tasks':
       if (!mine) return fail('no_household');
@@ -629,6 +696,10 @@ const handle = async (input: any, init: any): Promise<Response> => {
     const membersOf = () =>
       server.households.find(({ members }) => members.includes(userId))?.members ?? [];
     const before = [...membersOf()];
+    const gameOf = () =>
+      server.games.get(server.households.find(({ members }) => members.includes(userId))?.id ?? '')
+        ?.enabled ?? false;
+    const gameBefore = gameOf();
     const reply = callFunction(name, body, userId);
     // Haber değişikliği yapana da gider.
     if ('ok' in reply && reply.ok) {
@@ -636,6 +707,10 @@ const handle = async (input: any, init: any): Promise<Response> => {
         live.announce(membersOf(), 'tasks_changed');
       }
       if (/_(expense|budget)$/.test(name)) live.announce(membersOf(), 'expenses_changed');
+      // Değer değişmediyse haber gitmez.
+      if (name === 'set_game_enabled' && gameOf() !== gameBefore) {
+        live.announce(membersOf(), 'household_changed');
+      }
       if (/^(create|join)_household$/.test(name)) live.announce(membersOf(), 'household_changed');
       // Evi olmasa da kişinin kendi telefonlarına gider.
       if (name === 'update_display_name') {

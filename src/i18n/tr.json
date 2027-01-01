@@ -313,6 +313,19 @@
       "saving": "Kaydediliyor",
       "saved": "Adın kaydedildi."
     },
+    "home": {
+      "title": "Ev ayarı",
+      "subtitle": "Evin ortak ayarı. Değiştirirsen evdeki herkeste değişir."
+    },
+    "game": {
+      "label": "Oyunlaştırma",
+      "on": "Açık",
+      "onHint": "Ayın özetinde kimin kaç iş tamamladığı yarış olarak görünür.",
+      "off": "Kapalı",
+      "offHint": "Ayın özetinde yalnızca evin toplam iş sayısı görünür.",
+      "single": "Yarış, ikinci kişi katılınca görünür.",
+      "saving": "Oyunlaştırma kaydediliyor"
+    },
     "phone": "Bu telefon",
     "subtitle": "Yalnızca bu telefondaki Fifti'yi değiştirir.",
     "sameAsPhone": "Telefonla aynı",
@@ -368,6 +381,25 @@
       "title": "Bu ayda gider yok"
     },
     "notSplit": "Giderler kişiler arasında bölüşülmez; yalnızca evin toplamı görünür."
+  },
+  "summary": {
+    "title": "Ayın özeti",
+    "chores": "Evde tamamlanan işler",
+    "choresCount": {
+      "one": "%{count} iş",
+      "other": "%{count} iş"
+    },
+    "noChores": "Bu ayda tamamlanan iş yok",
+    "race": {
+      "title": "İş yarışı",
+      "leading": "%{name} önde",
+      "finishedAhead": "%{name} ayı önde bitirdi",
+      "tied": "Şu an berabere",
+      "finishedTied": "Ay berabere bitti",
+      "together": "Birlikte yaptığınız işler ikinize de sayılır.",
+      "former": "Evin toplamında, evden ayrılan birinin yaptığı işler de var."
+    },
+    "notUpdated": "Özet güncellenemedi. Ekranda son alınan bilgiler var."
   },
   "expense": {
     "add": "Gider ekle",
