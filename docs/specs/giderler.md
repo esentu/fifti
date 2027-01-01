@@ -8,6 +8,8 @@ Numaralar `docs/specs/evden-ayrilma.md` dosyasından devam eder (H15, E16, G.9).
 
 **Önceki spec'lerde değişenler:** Alt menü dört sekme olur (H8.2). Evden ayrılma ve ev silme onayları giderleri de söyler (H13.4, H14.1).
 
+**Sprint 4'te eklenenler:** Kategori toplamları ayrı bir özet ekranında gelir (`katki-ve-butce.md`, H22). Bu dosyadaki kurallar değişmez.
+
 ## Kavramlar
 
 **Gider.** Ev için yapılmış bir harcamanın kaydıdır. Fifti para göndermez, almaz ve hiçbir banka hesabına bağlanmaz.
