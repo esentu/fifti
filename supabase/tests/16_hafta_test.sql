@@ -3,7 +3,7 @@
 -- Her bölüm "temel" noktasına döner: 3 Ocak 2027 pazar, A'nın görevleri yeni eklenmiş.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(174);
+select plan(180);
 
 insert into auth.users (id, email, raw_user_meta_data)
 select ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid,
@@ -340,6 +340,23 @@ rollback to sifir;
 select pg_temp.gerial(1, 't1'), pg_temp.gerial(1, 't2');
 select pg_temp.sil('Bulaşık'), pg_temp.sil('Çamaşır'), pg_temp.sil('Cam');
 select is(pg_temp.hafta() || ' ' || pg_temp.oduller(), '0/- Film | - | açık', 'Ulaşılmadan 0''a inen planda hedef yok');
+rollback to temel;
+
+-- Tek iş yapılır, günü değişir, geri alınır: plan da puan da 0'a iner
+select pg_temp.an('2027-01-04 10:00+03');
+select pg_temp.sil('Bulaşık'), pg_temp.sil('Çamaşır');
+select pg_temp.odulyaz(1, 'Film');
+select pg_temp.an('2027-01-12 10:00+03');
+select is(pg_temp.yap(1, 'Cam', 'tek') || ' ' || pg_temp.hafta() || ' ' || pg_temp.oduller(), 'tamam 20/16 tamam - | Film | kilitli', 'Tek işle ulaşılır');
+select is(pg_temp.degistir('Cam', 'hard', 'weekly', 4) || ' ' || pg_temp.hafta(), 'tamam 20/16 tamam', 'Günü değişir, yapılan gün planda');
+savepoint tek;
+select is(pg_temp.gerial(2, 'tek') || ' ' || pg_temp.hafta() || ' ' || pg_temp.oduller(), 'tamam 0/- Film | - | açık', 'Puan da 0''a inince ulaşılmış sayılmaz, ödül yeniden bekler');
+select is(pg_temp.odulyaz(2, 'Gezi') || ' ' || pg_temp.oduller(), 'tamam Gezi | - | açık', 'Ödül yeniden değiştirilebilir');
+rollback to tek;
+select pg_temp.yaptik(1, pg_temp.odul('Film'));
+select is(pg_temp.gerial(2, 'tek') || ' ' || pg_temp.hafta() || ' ' || pg_temp.oduller(), 'tamam 0/- - | - | kilitli', 'Yaptık denmişse öyle kalır, o hafta yenisi yazılmaz (H30.4)');
+select pg_temp.an('2027-01-18 10:00+03');
+select is(pg_temp.odulyaz(1, 'Yeni') || ' ' || pg_temp.oduller(), 'tamam Yeni | - | açık', 'Sonraki hafta yazılır');
 rollback to temel;
 
 -- H32.1-H32.3: oyun kapalı ---------------------------------------------------------------------------

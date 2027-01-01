@@ -6,9 +6,11 @@
 -- değişmediği için sonuç pazartesi 00:00'daki planla aynıdır. Plan daha yazılmadıysa
 -- okuma aynı hesabı yazmadan yapar (private.planned_days).
 --
--- Bunu fonksiyonlar değil tablo tetikleyicileri yapar: görevlere, tamamlamalara ya da
--- oyun ayarına dokunan hiçbir yol, ileride eklenecekler de, planı atlayamaz. Yazan
--- her yol evi önceden kilitlediği için tetikleyici ayrıca kilit almaz.
+-- Bunu fonksiyonlar değil tablo tetikleyicileri yapar: görev ekleyen ya da değiştiren,
+-- iş tamamlayan, geri alan ve oyun ayarını değiştiren yollar, ileride eklenecekler de,
+-- planı atlayamaz. Görev satırının gerçekten silinmesi (DELETE) bunun dışındadır; bugün
+-- böyle bir yol yoktur, görev deleted_at yazılarak silinir, satır yalnızca evle gider.
+-- Yazan her yol evi önceden kilitlediği için tetikleyici ayrıca kilit almaz.
 
 
 -- Günde 2 sınırının ve haftanın puanının hesabı (#118 incelemesi)
@@ -248,8 +250,9 @@ begin
   from private.week_plan p where p.household_id = p_household_id;
 
   v_reached := case
-    -- Plan 0'a indiyse önceden ulaşılmış hedef kalır (H29.7).
-    when v_goal = 0 then v_week.reached
+    -- Plan 0'a indiyse önceden ulaşılmış hedef, evin o hafta puanı oldukça kalır (H29.7).
+    when v_goal = 0 then
+      v_week.reached and private.week_points(p_household_id, v_week.week_start) > 0
     -- Oyun kapalıyken yeni sonuç oluşmaz, ama geri alma eskisini kaldırır (H32.1).
     when private.week_points(p_household_id, v_week.week_start) >= v_goal then
       v_week.reached or (select h.game_enabled from public.households h where h.id = p_household_id)
