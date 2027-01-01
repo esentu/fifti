@@ -375,7 +375,7 @@ select pg_temp.ac(1, 'Süpürme', 'Banyo', 't1'), pg_temp.yanitla(2, 'accept', '
 savepoint iki;
 delete from realtime.messages;
 select is(pg_temp.sonuc(pg_temp.cagir(2, format('public.leave_household(%L)', pg_temp.uye(2)))) || ' ' || pg_temp.haberler(), 'tamam household_changed 1, household_changed 2, tasks_changed 1', 'Ayrılma');
-select is(pg_temp.sefer('Süpürme') || ' ; ' || pg_temp.sefer('Banyo') || ' ; ' || pg_temp.takaslar(1), '01-07 Kisi1 (Kisi1) ; 01-08 Birlikte (Birlikte) together ; 0 | gelen - | giden - | olmayan 1', 'Kalanınkiler kendisinde, ayrılanınkiler Birlikte');
+select is(pg_temp.sefer('Süpürme') || ' ; ' || pg_temp.sefer('Banyo') || ' ; ' || pg_temp.takaslar(1) || ' ' || pg_temp.kapanan(1, 't2'), '01-07 Kisi1 (Kisi1) ; 01-08 Birlikte (Birlikte) together ; 0 | gelen - | giden - | olmayan 0 failed', 'Kalanınkiler kendisinde, ayrılanınkiler Birlikte; düşen istek yeni sonuç sayılmaz');
 insert into public.household_members (household_id, user_id, slot) values (pg_temp.ev(), '00000000-0000-0000-0000-000000000002', 2);
 select is(pg_temp.takaslar(2) || ' ' || pg_temp.yanitla(2, 'accept', 't2') || ' ' || pg_temp.sefer('Süpürme'), '2 | gelen - | giden - | olmayan 0 swap_unavailable 01-07 Kisi1 (Kisi1)', 'Dönünce istek ve takas dirilmez');
 rollback to iki;

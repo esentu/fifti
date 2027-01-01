@@ -196,8 +196,8 @@ end;
 $$;
 
 -- Biri ayrılınca ya da hesabını silince (H35.7). Kabul edilmiş takas da kalktığı için
--- sonucu artık doğru değildir. Evde kalana yalnızca olmayan isteği gösterilir; eve yeni
--- gelen, ayrılanın verdiği yanıtları kendisininmiş gibi görmez.
+-- sonucu artık doğru değildir. Evde kalana sonuç yeni diye gösterilmez, ayrılmayı zaten
+-- görür; eve yeni gelen, ayrılanın verdiği yanıtları kendisininmiş gibi görmez.
 create function private.end_swaps_of_left_home()
 returns trigger
 language plpgsql
@@ -209,8 +209,7 @@ begin
   update private.swap_requests r
   set status = 'lapsed',
       expires_on = null,
-      unseen = r.requester_user_id <> old.user_id
-        and (r.status = 'open' or (r.unseen and r.status <> 'accepted'))
+      unseen = false
   where r.household_id = old.household_id and r.status <> 'withdrawn';
   return null;
 end;

@@ -86,7 +86,7 @@ await supabase.rpc('open_swap', {
 - **Kapanan kart:** `incoming` ya da `outgoing` içinden çıkan isteğin `id` değeri `closed` içinde aranır. Yanıtı kaybolan ya da öbür telefondan verilen yanıtta da sonuç oradadır. Alanda bulunmuyorsa istek onun yanıtıyla kapanmamıştır (geri çekildi ya da düştü).
 - **Sonuç, bir kez:** `unseen: true` olan gösterilir ve `dismiss_swap_result` çağrılır. Görüldüğü sunucuda durur, kişinin bütün telefonları için geçerlidir; öbür telefonuna `tasks_changed` gider, eşine gitmez. Çağrı yinelenebilir. Başarısızsa sonuç sonraki okumada yeniden `unseen` gelir, bu yüzden uygulama gösterdiği `id` değerlerini açık kaldığı sürece hatırlar.
 - `closed` bir geçmiş değildir, listelenmez (H35.8): açıldığı haftadan sonraki haftanın sonuna, görülmediyse görülene kadar durur.
-- Biri ayrılınca evde kalan, yalnızca düşen isteğinin sonucunu alır.
+- Biri ayrılınca evde kalanın istekleri `closed` içinde `failed` ve `unseen: false` döner: açık kart kapanır, çubuk ya da mesaj kutusu çıkmaz.
 
 ## Hata → metin
 | `error` | No | Sonra |

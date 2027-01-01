@@ -293,7 +293,7 @@ flowchart TD
 - İstek, iki günden önce gelenin sonunda düşer. Görev silinir, yapılır ya da başlığı dışında değişirse hemen düşer.
 - Kabul edilmiş takas geri alınmaz. Görevlerden biri değişirse onunki biter, öbürü sürer. Zorluk ve başlık değişikliği takası bitirmez.
 - Puan işi yapanındır; takas puanı, hedefi ve ev sağlığını değiştirmez.
-- Biri evden ayrılınca istekler ve takaslar kalkar.
+- Biri evden ayrılınca istekler ve takaslar kalkar; evde kalana ayrıca sonuç gösterilmez.
 
 ### Evin haftası
 
