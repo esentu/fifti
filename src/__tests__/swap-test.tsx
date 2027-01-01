@@ -600,7 +600,7 @@ describe('satırlar kaymaz', () => {
     await touch();
     server.closeSwap(server.swaps[0], 'accepted');
     await news();
-    await press(tr.swap.ok);
+    expect(within(bar()!).getByText(tr.swap.accepted)).toBeTruthy();
     server.leave(CAN);
     live.announce([ADA], 'household_changed');
     await wait(500);

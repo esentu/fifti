@@ -59,7 +59,15 @@ export function useSwapResults() {
       const shown = new Set(seen.current);
       if (place === 'bar') {
         // Gösterilmeden önce öbür telefonda görülen ya da eşin ayrılmasıyla kapanan çıkmaz.
-        keep(({ id }) => shown.has(id) || unseen.some((swap) => swap.id === id), fresh);
+        // Görünen "Takas tamam" da eş ayrılıp takas kalkınca gider.
+        const undone = ({ id, outcome }: Result) =>
+          !!list.swaps?.closed.some((swap) => swap.id === id && swap.outcome !== outcome);
+        keep(
+          (result) =>
+            !undone(result) &&
+            (shown.has(result.id) || unseen.some((swap) => swap.id === result.id)),
+          fresh,
+        );
         return null;
       }
       keep(({ id }) => shown.has(id));
