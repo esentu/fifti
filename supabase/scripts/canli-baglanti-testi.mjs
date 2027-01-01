@@ -175,6 +175,15 @@ async function calistir() {
   esit('Ayse haberden sonra teşekkürü okur', { points: 7, thanks: 'received' },
     (await A.cagir('get_tasks')).tasks.find((t) => t.id === kolay.id).last_completion.game);
   await duyurulur('yinelenen teşekkür', tesekkur, [], [A, B, C]);
+  const odul = (k, baslik) =>
+    k.cagir('set_reward', { p_household_id: ev.id, p_title: baslik, p_request_id: randomUUID() });
+  await duyurulur('ödül yazma (H32.8)', () => odul(A, 'Film gecesi'), [A, B], [C]);
+  esit('ödül haberi metni taşımaz', ['id'],
+    [...new Set([A, B].flatMap((k) => k.gelen.flatMap((h) => Object.keys(h.veri))))]);
+  esit('Baris haberden sonra ödülü okur', 'Film gecesi', (await B.cagir('get_home_week')).reward.title);
+  await duyurulur('aynı ödül', () => odul(B, 'Film gecesi'), [], [A, B, C]);
+  await duyurulur('ödülü kaldırma', () =>
+    B.cagir('remove_reward', { p_household_id: ev.id, p_request_id: randomUUID() }), [A, B], [C]);
   await duyurulur('ayarı kapatma', () => ayarla(B, false), [A, B], [C], AYAR);
 
   console.log('# Sahte haber');

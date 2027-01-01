@@ -114,6 +114,7 @@ const { data, error } = await supabase.rpc('leave_household', { p_member_id: me.
 - `not_member`: kimlik boştur ya da kişinin şu anki evindeki diğer üyenindir; uygulamadan beklenmez. Başka her kimlikte `ok` döner ve hiçbir şey değişmez; ayrılan kişi eski eşinin hâlâ evde olup olmadığını böylece öğrenemez.
 - **Kalan kişi** `household_changed` ve ayrılana verilmiş görev varsa `tasks_changed` haberi alır. Kodu `used` görünür, yenileyebilir.
 - **Ayrılan kişi** de `household_changed` alır; açık olan başka telefonu da evden çıkar. Sonra o evden haber gelmez.
+- **Ödüller** ayrılınca silinir. Onay penceresi bunu `get_home_week` yanıtındaki `has_reward` ile söyler, oyun kapalıyken de (`hafta-fonksiyonlari.md`).
 - Ayrılanın görevleri "Birlikte" olur, kayıtları adsız kalır: `docs/api/gorev-fonksiyonlari.md`, `Person`.
 
 ## Görünen ad

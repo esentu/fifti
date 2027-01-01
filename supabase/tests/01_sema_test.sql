@@ -2,7 +2,7 @@
 -- tablo RLS'siz kalırsa ya da fazladan yetki alırsa bu dosya kırılır.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(23);
+select plan(27);
 
 select columns_are('public', 'profiles',
   array['id', 'display_name', 'created_at'], 'profiles sütunları');
@@ -31,6 +31,11 @@ select columns_are('private', 'budgets', array['household_id', 'amount'], 'budge
 select columns_are('private', 'budget_requests', array['household_id', 'request_id'], 'budget_requests sütunları');
 select columns_are('private', 'game_setting_requests', array['household_id', 'request_id'],
   'Ayarı kimin değiştirdiği tutulmaz (H25.3)');
+select columns_are('private', 'weeks', array['household_id', 'week_start', 'reached', 'reward_done'], 'weeks sütunları');
+select columns_are('private', 'week_plan', array['household_id', 'task_id', 'day', 'doable_until', 'points'], 'week_plan sütunları');
+select columns_are('private', 'rewards', array['id', 'household_id', 'title', 'opened_week'],
+  'Ödülde yalnızca metin var: tutar, bağlantı ya da yazan kişi yok (H30.3)');
+select columns_are('private', 'reward_requests', array['household_id', 'request_id'], 'reward_requests sütunları');
 
 select is_empty(
   $$select table_schema, table_name, column_name
@@ -105,7 +110,9 @@ select results_eq(
       ('public.create_expense'), ('public.delete_expense'), ('public.get_expenses'),
       ('public.remove_budget'), ('public.set_budget'), ('public.update_expense'),
       ('private.get_game_setting'), ('private.get_month_chores'), ('private.set_game_enabled'),
-      ('public.get_game_setting'), ('public.get_month_chores'), ('public.set_game_enabled')
+      ('public.get_game_setting'), ('public.get_month_chores'), ('public.set_game_enabled'),
+      ('private.finish_reward'), ('private.get_home_week'), ('private.remove_reward'), ('private.set_reward'),
+      ('public.finish_reward'), ('public.get_home_week'), ('public.remove_reward'), ('public.set_reward')
     ) v(f) order by 1$$,
   'Yalnızca authenticated, yalnızca izin verilen fonksiyonları çağırabilir'
 );

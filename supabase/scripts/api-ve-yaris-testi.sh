@@ -288,6 +288,26 @@ for fonksiyon in get_game_setting get_month_chores; do
 done
 esit "oturumsuz ayar değiştirme reddedilir" 401 "$(cagir "$ANON_KEY" set_game_enabled "$oyun")"
 
+echo "# Evin haftası: API ve yalıtım"
+KAPALI_ALANLAR=game_enabled,has_reward,household_id,ok
+odul=$(govde --arg ev "$EV_A" '{p_household_id: $ev, p_title: "Film gecesi", p_request_id: "ffffffff-0000-0000-0000-000000000001"}')
+esit "A ödül yazar" "200 Film gecesi" "$(cagir "$A" set_reward "$odul") $(alan .reward.title)"
+ODUL=$(alan .reward.id)
+esit "A haftasını alır; bu hafta hedef yok" "200 $EV_A 5 null true 100" \
+  "$(cagir "$A" get_home_week '{}') $(alan '"\(.household_id) \(.points) \(.goal) \(.next_week_has_goal) \(.health.value)"')"
+esit "B yalnızca kendi haftasını alır" "200 $KAPALI_ALANLAR $EV_B false" "$(cagir "$B" get_home_week '{}') $(anahtarlar) $(alan '"\(.household_id) \(.has_reward)"')"
+esit "B, A'nın ödülünü yazamaz" '200 {"ok":false,"error":"not_member"}' "$(cagir "$B" set_reward "$odul") $(jq -c '{ok, error}' "$yanit")"
+esit "B, A'nın ödülünü kaldıramaz" "200 not_member" "$(cagir "$B" remove_reward "$(jq -c 'del(.p_title)' <<<"$odul")") $(alan .error)"
+cagir "$B" finish_reward "{\"p_reward_id\":\"$ODUL\"}" >/dev/null
+esit "B, A'nın ödülüne dokunamaz" 1 "$(sql "select count(*) from private.rewards where id = '$ODUL'")"
+esit "metinsiz ödül isteği reddedilir" 404 "$(cagir "$A" set_reward "$(jq -c 'del(.p_title)' <<<"$odul")")"
+esit "açılmamış ödüle Yaptık denmez" "200 reward_not_open" "$(cagir "$A" finish_reward "{\"p_reward_id\":\"$ODUL\"}") $(alan .error)"
+for tablo in weeks week_plan rewards reward_requests; do
+  esit "$tablo tablosu API'de yok" 404 "$(istek GET "/rest/v1/$tablo" "$A" '')"
+done
+esit "oturumsuz get_home_week reddedilir" 401 "$(cagir "$ANON_KEY" get_home_week '{}')"
+esit "oturumsuz set_reward reddedilir" 401 "$(cagir "$ANON_KEY" set_reward "$odul")"
+
 echo "# Ad değiştirme: API"
 esit "ad değişir" '200 {"ok":true,"display_name":"Barış"}' "$(cagir "$B" update_display_name '{"p_display_name":" Barış "}') $(jq -c '{ok, display_name}' "$yanit")"
 istek GET '/rest/v1/profiles?select=display_name' "$B" '' >/dev/null
@@ -381,6 +401,7 @@ esit "kapalıyken kişi sayısı yok" "200 $ORTAK_ALANLAR" "$(cagir "$A" get_mon
 cagir "$A" get_tasks '{}' >/dev/null
 esit "kapalıyken listede puan ve teşekkür yok" "false null" "$(alan '"\(.game_enabled) \(.tasks[0].last_completion.game)"')"
 esit "kapalıyken teşekkür yinelenemez" game_disabled "$(cagir "$C" thank_completion "$tesekkur" >/dev/null; alan .error)"
+esit "kapalıyken haftanın bilgisi yok, yalnızca ödül olduğu döner (H32.5)" "200 $KAPALI_ALANLAR true" "$(cagir "$A" get_home_week '{}') $(anahtarlar) $(alan .has_reward)"
 
 echo "# Ev fonksiyonları: aynı anda işlemler"
 P1=$(kimlik ayse); P2=$(kimlik baris); P3=$(kimlik cem); P4=$(kimlik deniz)
@@ -844,6 +865,70 @@ cakisti "ev kilitliyken, teşekkür edip ayrılmış kişinin hesap silmesi" "se
 esit "hesap silinir, teşekkür kalır" "0 P1=7" "$(sql "select count(*) from auth.users where id = '$P2'") $(puanlar)"
 oturum ilker >/dev/null; P2=$(kimlik ilker)
 
+echo "# Hedef ve ödül: aynı anda işlemler"
+odulyaz() { kisi "$1" "set_reward('$EV', '$2', '$3')"; } # kişi, metin, istek
+odulkaldir() { kisi "$1" "remove_reward('$EV', '$2')"; }
+yaptik() { kisi "$1" "finish_reward('$(sql 'select id from private.rewards')')"; }
+oduller() { sql "select coalesce(string_agg(title || case when opened_week is null then ' bekliyor' else ' açık' end, ', '), 'yok') from private.rewards"; }
+plan() { sql "select coalesce(sum(points), 0) from private.week_plan"; }
+hedefli() { # Görev geçen haftadan kalma, bu haftanın planı daha yazılmamış: günlük kolay iş, plan 35
+  gorev daily
+  sql "delete from private.weeks; update private.tasks set start_date = start_date - 10;
+    update public.households set game_enabled = true; delete from private.weeks"
+}
+esikte() { # Hedef 4 puan, ödül bekliyor; tek tamamlama hedefi açar
+  hedefli
+  sql "$(odulyaz "$P1" Film $R3)" >/dev/null
+  sql "delete from private.week_plan where day <> private.household_today(household_id)"
+}
+
+hedefli
+cakisti "haftanın ilk iki işlemi: silme ve tamamlama" "$(gorevsil "$P1")" "$(yap "$P2" false $R1)"
+esit "plan bir kez oluşur, geçen günler kalır" "ok task_deleted t 1" "$(sonuc ilk) $(sonuc ikinci) \
+$(sql "select coalesce((select sum(points) from private.week_plan), 0) = 5 * (extract(isodow from private.household_today('$EV')) - 1)") $(sql 'select count(*) from private.weeks')"
+
+hedefli
+cakisti "haftanın ilk iki işlemi: iki ödül" "$(odulyaz "$P1" Film $R1)" "$(odulyaz "$P2" Gezi $R2)"
+esit "son kaydedilen geçerli, plan tek (H30.2)" "ok ok Gezi bekliyor 35" "$(sonuc ilk) $(sonuc ikinci) $(oduller) $(plan)"
+
+hedefli
+cakisti "aynı ödül isteği iki kez" "$(odulyaz "$P1" Film $R1)" "$(odulyaz "$P1" Film $R1)"
+esit "tek ödül" "ok ok Film bekliyor" "$(sonuc ilk) $(sonuc ikinci) $(oduller)"
+
+cakisti "önce eşin değişikliği, sonra eski isteğin yinelemesi" "$(odulyaz "$P2" Gezi $R2)" "$(odulyaz "$P1" Film $R1)"
+esit "yineleme eşin ödülünü ezmez (H32.9)" "ok ok Gezi bekliyor" "$(sonuc ilk) $(sonuc ikinci) $(oduller)"
+
+esikte
+cakisti "önce hedefe ulaşma, sonra ödülü değiştirme" "$(yap "$P1" false $R1)" "$(odulyaz "$P2" Gezi $R2)"
+esit "açılan ödül değişmez (H30.4)" "ok reward_locked Film açık" "$(sonuc ilk) $(sonuc ikinci) $(oduller)"
+
+esikte
+cakisti "önce ödülü değiştirme, sonra hedefe ulaşma" "$(odulyaz "$P2" Gezi $R2)" "$(yap "$P1" false $R1)"
+esit "yeni ödül açılır" "ok ok Gezi açık" "$(sonuc ilk) $(sonuc ikinci) $(oduller)"
+
+esikte
+sql "$(yap "$P1" false $R1)" >/dev/null
+cakisti "iki kişi aynı anda Yaptık der" "$(yaptik "$P1")" "$(yaptik "$P2")"
+esit "ikisi de hata almaz" "ok ok yok" "$(sonuc ilk) $(sonuc ikinci) $(oduller)"
+
+esikte
+sql "$(yap "$P1" false $R1)" >/dev/null
+cakisti "önce geri alma, sonra Yaptık" "$(gerial "$P1")" "$(yaptik "$P2")"
+esit "ödül yeniden bekler" "ok reward_not_open Film bekliyor" "$(sonuc ilk) $(sonuc ikinci) $(oduller)"
+
+esikte
+cakisti "önce ayrılma, sonra ayrılanın ödülü" "$(ayril "$P2")" "$(odulyaz "$P2" Gezi $R2)"
+esit "ödül silinir, ayrılan yazamaz (H32.5)" "ok not_member yok" "$(sonuc ilk) $(sonuc ikinci) $(oduller)"
+
+esikte
+cakisti "önce hedefe ulaşma, sonra eşin hesap silmesi" "$(yap "$P1" false $R1)" "$(hesapsil "$P2")"
+esit "hedef kalır, ödül silinir" "ok t yok" "$(sonuc ilk) $(sql 'select reached from private.weeks') $(oduller)"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
+esikte
+cakisti "önce oyunu kapatma, sonra hedefe ulaşma" "$(oyna "$P1" false $R2)" "$(yap "$P2" false $R1)"
+esit "kapalıyken ödül açılmaz (H32.1)" "ok ok Film bekliyor" "$(sonuc ilk) $(sonuc ikinci) $(oduller)"
+
 echo "# Puandan önceki kayıtların doldurulması"
 # Migration'dan önceki hâle dönüp dosyayı yeniden çalıştırır; sonunda her şey geri alınır.
 oyunlu as_needed
@@ -933,7 +1018,8 @@ for ((tur = 0; tur < 25; tur++)); do
   birlikte=$([ $((tur % 2)) = 0 ] && echo true || echo false) # Teşekkür yalnızca tek başına yapılan işe edilir.
   for is in "$(yap "$P1" $birlikte $R1)" "$(yap "$P2" true $R2)" "$(ata "$P1")" "$(ata "$P2")" "$(evsil "$P1")" \
     "$(gerial "$P1")" "$(ayril "$P1")" "$(ayril "$P2")" "$(katil "$P3")" "$(adla "$P1" "a$tur")" "$(adla "$P2" "b$tur")" "$(gorevsil "$P1")" \
-    "$(sagol "$P1")" "$(sagol "$P2")" "$(oyna "$P2" false $R2)" "begin; $(hesapsil "$P2"); rollback" "$(yenile "$P2")"; do
+    "$(sagol "$P1")" "$(sagol "$P2")" "$(oyna "$P2" false $R2)" "$(odulyaz "$P1" Film $R1)" "$(odulyaz "$P2" Gezi $R2)" \
+    "$(odulkaldir "$P1" $R3)" "$(kisi "$P2" "get_home_week()")" "begin; $(hesapsil "$P2"); rollback" "$(yenile "$P2")"; do
     psql "$DB_URL" -qAtX -c "$is" >>"$gecici/yuk" 2>&1 &
     surecler+=($!)
   done
