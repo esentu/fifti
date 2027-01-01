@@ -8,6 +8,8 @@ type ButtonProps = {
   label: string;
   /** Aynı yazılı düğmeler yan yanaysa ekran okuyucunun okuyacağı metin */
   spokenLabel?: string;
+  /** Ekran okuyucunun etiketten sonra okuyacağı metin; ör. düğmenin neden kapalı olduğu */
+  hint?: string;
   onPress: () => void;
   kind?: 'primary' | 'secondary' | 'text' | 'danger';
   /** Verilirse yazının yerinde gösterge döner, basış çalışmaz ve ekran okuyucu bu metni okur. */
@@ -32,6 +34,7 @@ const labelColors = {
 export function Button({
   label,
   spokenLabel = label,
+  hint,
   onPress,
   kind = 'primary',
   busyLabel,
@@ -80,6 +83,7 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={busyLabel ?? spokenLabel}
+      accessibilityHint={hint}
       accessibilityState={{ busy, disabled: busy || !!disabled }}
       disabled={busy || disabled}
       onPress={() => {

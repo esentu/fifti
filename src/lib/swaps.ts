@@ -119,3 +119,41 @@ export const swapChoices = ({ tasks }: TaskList, language: string): SwapSide[] =
 /** İstek, iki günden önce gelenin sonunda düşer (H34.5). */
 export const lastDayOf = (mine: SwapSide, theirs: SwapSide): LocalDate =>
   mine.day < theirs.day ? mine.day : theirs.day;
+
+/** Karttaki isteğin hâli. `changed`: kişi yanıtlarken istek kapanmış (E18). */
+export type SwapCardStatus =
+  | 'open'
+  | 'accepted'
+  | 'declined'
+  | 'withdrawn'
+  | 'failed'
+  | 'closed'
+  | 'changed';
+
+type CardState = { status: 'busy' | 'failed' | 'changed' } | undefined;
+
+/** Gelen isteğin kartı. Kişi yanıtladıysa, yanıtı kaybolmuş olsa da, kendi yanıtının sonucu yazar. */
+export function incomingStatus(swaps: Swaps | undefined, id: string, state: CardState): SwapCardStatus {
+  // Kişinin isteği sürerken gelen haber kartı değiştirmez.
+  if (state?.status === 'busy') return 'open';
+  const answered = swaps?.closed.find((swap) => swap.id === id);
+  if (answered) return answered.outcome;
+  if (state?.status === 'changed') return 'changed';
+  return !swaps || swaps.incoming.some((swap) => swap.id === id) ? 'open' : 'closed';
+}
+
+/** Gönderenin kartı. `alone`: diğer kişi evden ayrıldı; sonuç değil, isteğin kapandığı yazar. */
+export function outgoingStatus(
+  swaps: Swaps | undefined,
+  id: string,
+  state: CardState,
+  alone: boolean,
+): SwapCardStatus {
+  if (state?.status === 'busy') return 'open';
+  const outcome = swaps?.closed.find((swap) => swap.id === id)?.outcome;
+  if (outcome === 'withdrawn') return outcome;
+  if (state?.status === 'changed') return 'changed';
+  if (outcome === 'accepted') return outcome;
+  if (!outcome && (!swaps || swaps.outgoing.some((swap) => swap.id === id))) return 'open';
+  return alone ? 'closed' : 'failed';
+}

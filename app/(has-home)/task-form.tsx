@@ -14,6 +14,7 @@ import { MonthDayField } from '@/components/month-day-field';
 import { OptionGrid } from '@/components/option-grid';
 import { Screen } from '@/components/screen';
 import { ScreenTitle } from '@/components/screen-title';
+import { SwapFormCard } from '@/components/swap-form-card';
 import { TextField } from '@/components/text-field';
 import { TopBar } from '@/components/top-bar';
 import { useForm } from '@/hooks/use-form';
@@ -335,6 +336,17 @@ function TaskForm({ homeId, today, task, place }: TaskFormProps) {
           task={task}
           disabled={locked}
           onTaskDeleted={showDeletedElsewhere}
+        />
+      )}
+      {task && (
+        <SwapFormCard
+          task={task}
+          unsaved={
+            ruleChanged ||
+            difficulty !== task.difficulty ||
+            assignee !== (task.assignee?.member_id ?? TOGETHER)
+          }
+          disabled={locked}
         />
       )}
       {task && (

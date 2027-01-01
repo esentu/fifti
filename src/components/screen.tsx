@@ -33,16 +33,21 @@ type Reveal = {
   reveal: (field: Field, options?: { showsEnd?: boolean }) => void;
   follow: (field: Field) => void;
   unfollow: (field: Field) => void;
+  /** Ekranı başa kaydırır. */
+  toStart: () => void;
 };
 
 const RevealContext = createContext<Reveal>({
   reveal: () => {},
   follow: () => {},
   unfollow: () => {},
+  toStart: () => {},
 });
 
 /** Verilen bölümü bir kez ekranın görünen kısmına kaydırır. */
 export const useRevealField = () => use(RevealContext).reveal;
+
+export const useScrollToStart = () => use(RevealContext).toStart;
 
 /**
  * Odaktaki alanı yardım ya da hata metniyle birlikte görünür tutar: klavye sonradan açılınca yeniden
@@ -60,11 +65,23 @@ type ScreenProps = {
    * alana yer bırakmaz; o zaman klavye kapanana kadar içeriğin sonunda durur.
    */
   footer?: ReactNode;
+  /** İçeriğin üstünde, ekranın dibinde sabit duran çubuk; içeriği itmez. */
+  overlay?: ReactNode;
+  /** Son satır çubuğun altında kalmasın diye içeriğin dibine eklenen boşluk */
+  overlaySpace?: number;
   /** Ekrana dokunulunca; kaydırma da dokunmayla başlar. */
   onTouch?: () => void;
 };
 
-export function Screen({ children, centered, refreshControl, footer, onTouch }: ScreenProps) {
+export function Screen({
+  children,
+  centered,
+  refreshControl,
+  footer,
+  overlay,
+  overlaySpace = 0,
+  onTouch,
+}: ScreenProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   // Sekmelerde alt güvenli alanı menü ekler.
@@ -108,6 +125,7 @@ export function Screen({ children, centered, refreshControl, footer, onTouch }: 
         // Odak başka alana geçtiyse yeni alan izlenmeye devam eder.
         if (followed.current === field) followed.current = null;
       },
+      toStart: () => scroll.current?.scrollTo({ y: 0 }),
     }),
     [reveal],
   );
@@ -137,7 +155,7 @@ export function Screen({ children, centered, refreshControl, footer, onTouch }: 
           centered && styles.centered,
           {
             paddingTop: spacing.lg,
-            paddingBottom: (inTabs || footer ? 0 : insets.bottom) + spacing.lg,
+            paddingBottom: (inTabs || footer ? 0 : insets.bottom) + spacing.lg + overlaySpace,
             paddingLeft: insets.left + spacing.lg,
             paddingRight: insets.right + spacing.lg,
           },
@@ -149,6 +167,16 @@ export function Screen({ children, centered, refreshControl, footer, onTouch }: 
           </View>
         </RevealContext>
       </ScrollView>
+      {overlay && (
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.overlay,
+            { paddingLeft: insets.left + spacing.md, paddingRight: insets.right + spacing.md },
+          ]}>
+          <RevealContext value={revealing}>{overlay}</RevealContext>
+        </View>
+      )}
       {footer && !footerInContent && <Footer keyboardOpen={keyboardOpen}>{footer}</Footer>}
     </KeyboardAvoidingView>
   );
@@ -195,5 +223,6 @@ const styles = StyleSheet.create({
   centered: { justifyContent: 'center' },
   footer: { alignItems: 'center', paddingTop: spacing.md, borderTopWidth: size.outline },
   footerColumn: { width: '100%', maxWidth: size.contentMaxWidth, gap: spacing.md },
+  overlay: { position: 'absolute', left: 0, right: 0, bottom: spacing.sm, alignItems: 'center' },
   column: { width: '100%', maxWidth: size.contentMaxWidth, gap: spacing.lg },
 });
