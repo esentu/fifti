@@ -6,7 +6,6 @@ Son güncelleme: 2027-01-01. CTO, sohbeti kapatmadan önce bu dosyayı güncelle
 - **Sprint 1 ve 2'nin özellikleri `main`'de:** hesap, ev, görevler, Bugün, canlı eşitleme, evden ayrılma, ad değiştirme.
 - **Sprint 3'ün (ortak giderler) özellikleri `main`'de:** gider ekranları, aylık bütçe, canlı görünme. qa'nın uçtan uca denemesi geçti (#70). Kurallar (`docs/specs/giderler.md`) ve sunucu (`docs/api/gider-fonksiyonlari.md`) da `main`'de.
 - **Sprint 4'ün (ayın özeti) özellikleri `main`'de:** kategori toplamları, biten işler (yarış ya da ortak), oyunlaştırma ayarı (kapalı başlar). qa'nın uçtan uca denemesi geçti (#100). Kurallar: `docs/specs/katki-ve-butce.md`, sunucu: `docs/api/ozet-fonksiyonlari.md`.
-
 - **Sprint 5'in oyun bölümü `main`'de:** puan, puanlı yarış, teşekkür, haftalık hedef, ödül, ev sağlığı. qa'nın uçtan uca denemesi geçti (#115). Kurallar: `docs/specs/puanli-oyun.md`, sunucu: `docs/api/gorev-fonksiyonlari.md` ve `docs/api/hafta-fonksiyonlari.md`. fifti-dev'de ilk hedef 4 Ocak 2027 Pazartesi başlar.
 
 ## Sıradaki işler
