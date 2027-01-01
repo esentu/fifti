@@ -67,7 +67,7 @@ Evin bir üyesi olarak eşimin yaptığı işe teşekkür etmek istiyorum ki far
 
 - **H28.1** Diğer kişinin tek başına yaptığı işe, tamamlandığı satırdan tek dokunuşla teşekkür edilir. Kendi işine ve birlikte yapılan işe teşekkür seçeneği görünmez.
 - **H28.2** Her tamamlamaya en çok bir teşekkür edilir ve yapana 2 puan ekler. Sunucu ikinci teşekkürü saymaz. Günlük puan sınırını aşmış işe de teşekkür edilir, ama iş puansız kaldıkça 2 puan eklenmez; iş sonradan puanlı olursa (H26.3) teşekkürün 2 puanı da sayılır.
-- **H28.3** Teşekkür, tamamlamadan sonraki 24 saat içinde edilir; geri almayla aynı yerlerden ulaşılır (H12.1). Süreyi sunucu denetler.
+- **H28.3** Teşekkür, tamamlamadan sonraki 24 saat içinde edilir; geri almayla aynı yerlerden ulaşılır (H12.1). Süreyi sunucu denetler. Süre geçince düğme gizlenir; bu, G.8'in istisnasıdır (CTO kararı), çünkü kapalı düğme satırları kalabalıklaştırır ve teşekkür edilmediğini hatırlatırdı.
 - **H28.4** Teşekkür iki telefonda da satırda görünür. Geri alınamaz; iş geri alınırsa teşekkür ve 2 puanı da kalkar.
 - **H28.5** Teşekkür edilmemesi hiçbir yerde yazmaz ve hatırlatılmaz. Telefon bildirimi yapım sırasındaki 7. adımda gelir.
 
