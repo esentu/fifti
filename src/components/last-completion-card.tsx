@@ -66,6 +66,8 @@ export function LastCompletionCard({
     !thanksFor || (game && thanksFor === completion?.id && (canThank || refused))
       ? lastMessage
       : undefined;
+  // Kalkan hata, oyun yeniden açılınca geri gelmez.
+  if (lastMessage && !message) setMessage(undefined);
 
   const undo = async ({ id }: Completion) => {
     if (running.current) return;

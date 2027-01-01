@@ -3,6 +3,7 @@ import type { TranslationKey } from '@/i18n';
 const MEMBER_NAME_MAX = 20;
 const HOME_NAME_MAX = 30;
 const TASK_TITLE_MAX = 50;
+const REWARD_MAX = 50;
 const NOTE_MAX = 50;
 const CODE_LENGTH = 6;
 const PASSWORD_MIN = 8;
@@ -21,7 +22,7 @@ export function normalizeName(name: string): string {
 // Sunucu gibi kod noktası sayılır; .length emojiyi iki sayardı.
 const countCharacters = (text: string) => [...text].length;
 
-function validateName(field: 'memberName' | 'homeName' | 'taskTitle', max: number, name: string) {
+function validateName(field: 'memberName' | 'homeName' | 'taskTitle' | 'reward', max: number, name: string) {
   const normalized = normalizeName(name);
   if (!normalized.replace(INVISIBLE, '')) return `field.${field}.required` as const;
   if (countCharacters(normalized) > max) return `field.${field}.tooLong` as const;
@@ -35,6 +36,9 @@ export const validateHomeName = (name: string): TranslationKey | undefined =>
 
 export const validateTaskTitle = (title: string): TranslationKey | undefined =>
   validateName('taskTitle', TASK_TITLE_MAX, title);
+
+export const validateReward = (title: string): TranslationKey | undefined =>
+  validateName('reward', REWARD_MAX, title);
 
 /** Sunucuya gönderilecek not; görünen karakteri olmayan not yoktur (sunucuda `clean_note`). */
 export function normalizeNote(note: string): string | null {

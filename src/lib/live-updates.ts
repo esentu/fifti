@@ -18,15 +18,18 @@ const MAX_REOPEN_MS = 5 * 60_000;
 /** Bu kadar açık kalan kanal sağlamdır; hemen kapanan kanal beklemeyi sıfırlamaz. */
 const STABLE_MS = 60_000;
 
-const listeners = new Set<(change: LiveChange) => void>();
+/** `gameSaved`: haberin nedeni, oyunlaştırmanın bu telefondan değiştirilmesidir. */
+type Listener = (change: LiveChange, gameSaved: boolean) => void;
+const listeners = new Set<Listener>();
 
-export function onLiveChange(listener: (change: LiveChange) => void) {
+export function onLiveChange(listener: Listener) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
 
 let mergeTimer: ReturnType<typeof setTimeout> | undefined;
 const pending = new Set<LiveChange>();
+let gameSaved = false;
 
 /** Bilgiyi yeniden okutur. Kişinin kendi değişikliğinde de çağrılır; canlı bağlantı kopuk olabilir. */
 export function announceChange(change: LiveChange) {
@@ -34,10 +37,18 @@ export function announceChange(change: LiveChange) {
   mergeTimer ??= setTimeout(() => {
     // `all` öbürlerini de kapsar; aynı bilgi iki kez okunmaz.
     const merged: LiveChange[] = pending.has('all') ? ['all'] : [...pending];
+    const ownGame = gameSaved;
     mergeTimer = undefined;
     pending.clear();
-    merged.forEach((one) => listeners.forEach((listener) => listener(one)));
+    gameSaved = false;
+    merged.forEach((one) => listeners.forEach((listener) => listener(one, ownGame)));
   }, MERGE_MS);
+}
+
+/** Kişi evin oyunlaştırma ayarını bu telefondan değiştirdi. */
+export function announceGameSaved() {
+  gameSaved = true;
+  announceChange('all');
 }
 
 // Kapanmakta olan bağlantının üstüne yenisi kurulamaz; açılış bunu bekler.
@@ -126,6 +137,7 @@ export function openLiveUpdates(): () => void {
     clearTimeout(mergeTimer);
     mergeTimer = undefined;
     pending.clear();
+    gameSaved = false;
     if (!channel) return;
     void client.removeChannel(channel);
     closing = client.realtime.disconnect().catch(() => {});

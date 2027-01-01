@@ -362,7 +362,7 @@ Yalnızca oyunlaştırma açıkken görünür (H32.1).
 | `week.short.reached` | Hedef tamam | Goal reached | Yalnızca şeritte (H29.5) |
 | `week.short.reward` | Ödül açıldı | Reward ready | Yalnızca şeritte; "Yaptık" denene kadar (H30.5) |
 | `week.unavailable` | Şu an gösterilemiyor | Can't show this right now | Yalnızca şeritte; puan bilgisi hiç alınamadıysa |
-| `week.goal` | Haftanın hedefi | Weekly goal | Kartın adı |
+| `week.goal.title` | Haftanın hedefi | Weekly goal | Kartın adı |
 | `week.goal.reached` | Haftanın hedefi tamam | You reached the weekly goal | H29.5; tek kişiye de iki kişiye de uyar |
 | `week.goal.reachedBody` | Birlikte başardınız. | You did it together. | İki üye |
 | `week.goal.reachedBodySingle` | Eline sağlık. | Nice work. | Tek üye (H29.10) |
@@ -483,7 +483,7 @@ Yalnızca oyunlaştırma açıkken görünür (H32.1).
 | `settings.home.subtitle` | Evin ortak ayarı. Değiştirirsen evdeki herkeste değişir. | Shared by your home. If you change it, it changes for everyone at home. | H25.2 |
 | `settings.game.label` | Oyunlaştırma | Game mode | H25.1 |
 | `settings.game.on` | Açık | On |  |
-| `settings.game.onHint` | İşler puan kazandırır. Haftalık hedef, ödül, teşekkür, ev sağlığı ve puan yarışı görünür. | Chores earn points. You see the weekly goal, reward, thank-yous, home health and the points race. | H26-H31. #114'e kadar geçici metin: "İşler puan kazandırır. Teşekkür ve puan yarışı görünür." / "Chores earn points. You see thank-yous and the points race." |
+| `settings.game.onHint` | İşler puan kazandırır. Haftalık hedef, ödül, teşekkür, ev sağlığı ve puan yarışı görünür. | Chores earn points. You see the weekly goal, reward, thank-yous, home health and the points race. | H26-H31 |
 | `settings.game.off` | Kapalı | Off |  |
 | `settings.game.offHint` | Bunların hiçbiri görünmez. İşler kaydedilmeye devam eder; yeniden açınca puanları da gelir. | None of these are shown. Chores are still recorded, and their points appear if you turn it back on. | H32.1, H32.2 |
 | `settings.game.single` | Puan yarışı ve teşekkür, ikinci kişi katılınca görünür. | The points race and thank-yous appear once the second person joins. | H25.8; yalnızca tek üyeliyken |

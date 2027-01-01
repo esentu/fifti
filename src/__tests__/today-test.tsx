@@ -691,7 +691,12 @@ describe('puan ve teşekkür', () => {
     fill(texts.thanks.actionLabel, { task: title });
   const thanksButton = (title: string) =>
     screen.queryByRole('button', { name: thanksLabel(title) });
-  const gameOn = () => server.setGame(server.households[0].id, true);
+  /** Hedef vardır; hafta şeridi "10 / 1.000 puan" yazar, satırların puanıyla karışmaz. */
+  const gameOn = () => {
+    const [{ id }] = server.households;
+    server.setGame(id, true);
+    server.setWeek(id, { goal: 1000 });
+  };
   /** Ada'nın telefonunda oyunlaştırma açık; işleri verilen kişiler yapmıştır. */
   const openGame = (tasks: Tasks, doneBy: (string[] | null)[] = [], texts = tr) =>
     openToday(tasks, {
@@ -978,6 +983,64 @@ describe('puan ve teşekkür', () => {
     gone('10 puan');
     await pull();
     expect(screen.getByText('10 puan')).toBeTruthy();
+    expect(thanksButton('Çöp')).toBeTruthy();
+  });
+
+  /** Ayar ekranında "Açık" seçilir, "Bugün"e dönülür; ayar `save`, liste `list` ms sonra yanıtlanır. */
+  const turnOnAndReturn = async ({ save, list }: { save: number; list: number }) => {
+    const { home } = await openToday([{ title: 'Çöp' }], {
+      before: () => {
+        server.addCompletion(server.tasks[0], [CAN]);
+        server.setWeek(server.households[0].id, { goal: 1000 });
+      },
+    });
+    live.drop();
+    await pressTab(tr.tab.home);
+    await press(tr.settings.title);
+    await seeTitle(tr.settings.title);
+    await wait(1_000);
+    server.delays.set('set_game_enabled', save).set('get_tasks', list);
+    await fireEvent.press(screen.getAllByRole('radio', { name: tr.settings.game.on })[0]);
+    await press(tr.common.back);
+    await pressTab(tr.tab.today);
+    await wait(100);
+    return home;
+  };
+
+  test.each([
+    ['liste yavaş', { save: 0, list: 4_000 }],
+    ['kayıt yavaş', { save: 2_000, list: 100 }],
+  ])('#114: oyun bu telefondan açılıp hemen dönülünce puan ve şerit gelir (%s)', async (_n, slow) => {
+    await turnOnAndReturn(slow);
+    gone('10 puan');
+    await wait(7_000);
+    expect(screen.getByText('10 puan')).toBeTruthy();
+    expect(thanksButton('Çöp')).toBeTruthy();
+    expect(screen.getByText('10 / 1.000 puan')).toBeTruthy();
+  });
+
+  test('#114: kişi bu sırada dokunduysa satırlar kaymaz, puan liste yeniden kurulunca gelir', async () => {
+    await turnOnAndReturn({ save: 0, list: 4_000 });
+    await fireEvent(circle('Çöp'), 'touchStart', { nativeEvent: {} });
+    await wait(7_000);
+    gone('10 puan');
+    server.delays.clear();
+    await pull();
+    expect(screen.getByText('10 puan')).toBeTruthy();
+  });
+
+  test('#114: oyun kapatılıp açılınca teşekkürün eski hatası geri gelmez', async () => {
+    const { home } = await openGame([{ title: 'Çöp' }], [[CAN]]);
+    server.failures.set('thank_completion', { status: 500, body: {} });
+    await press(thanksLabel('Çöp'));
+    await see(tr.error.unexpected);
+    for (const enabled of [false, true]) {
+      server.setGame(home.id, enabled);
+      live.announce([ADA], 'household_changed');
+      await wait(1_000);
+    }
+    await pull();
+    gone(tr.error.unexpected);
     expect(thanksButton('Çöp')).toBeTruthy();
   });
 

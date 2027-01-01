@@ -129,6 +129,12 @@
       "label": "How much for a month?",
       "required": "Enter the budget.",
       "tooSmall": "The budget needs to be at least %{min}. If you don't want one, you can remove it."
+    },
+    "reward": {
+      "label": "What should the reward be?",
+      "hint": "Up to 50 characters.",
+      "required": "Write a reward or pick a suggestion.",
+      "tooLong": "A reward can be up to 50 characters."
     }
   },
   "signIn": {
@@ -324,7 +330,7 @@
     "game": {
       "label": "Game mode",
       "on": "On",
-      "onHint": "Chores earn points. You see thank-yous and the points race.",
+      "onHint": "Chores earn points. You see the weekly goal, reward, thank-yous, home health and the points race.",
       "off": "Off",
       "offHint": "None of these are shown. Chores are still recorded, and their points appear if you turn it back on.",
       "single": "The points race and thank-yous appear once the second person joins.",
@@ -369,7 +375,8 @@
     "confirmTitle": "Leave this home?",
     "confirmBody": "%{name}, the tasks and the expenses stay. You won't be able to see this home anymore; to come back, you'll need a new invite code. You keep your account.",
     "leaving": "Leaving the home",
-    "done": "You left the home."
+    "done": "You left the home.",
+    "confirmReward": "The home's rewards will be deleted."
   },
   "expenses": {
     "previousMonth": "Previous month",
@@ -481,5 +488,73 @@
       "one": "%{count} point",
       "other": "%{count} points"
     }
+  },
+  "week": {
+    "title": "Your home's week",
+    "progress": "%{points} / %{goal} points",
+    "progressLabel": "%{points} points, goal %{goal}",
+    "daysLeft": "%{count} days left",
+    "lastDay": "Last day of the week",
+    "short": {
+      "reached": "Goal reached",
+      "reward": "Reward ready"
+    },
+    "unavailable": "Can't show this right now",
+    "goal": {
+      "title": "Weekly goal",
+      "reached": "You reached the weekly goal",
+      "reachedBody": "You did it together.",
+      "reachedBodySingle": "Nice work.",
+      "startsMonday": "A new goal starts on Monday.",
+      "none": "There's no goal this week.",
+      "needsTasks": "The goal is built from repeating tasks.",
+      "together": "A chore you do together counts once toward the goal."
+    },
+    "notUpdated": "Couldn't update the week. You're seeing the last information we received.",
+    "gameOff": "Game mode was turned off for your home. You can turn it back on in Fifti settings."
+  },
+  "health": {
+    "title": "Home health",
+    "value": "%{value} / 100",
+    "valueLabel": "%{value} out of 100",
+    "waiting": {
+      "one": "%{count} chore is waiting",
+      "other": "%{count} chores are waiting"
+    },
+    "none": "Nothing is waiting",
+    "empty": "It shows up here once there is a repeating task."
+  },
+  "reward": {
+    "title": "Reward of the week",
+    "prompt": "What would you like to do together when you reach the goal?",
+    "promptSingle": "What would you like to do when you reach the goal?",
+    "add": "Choose a reward",
+    "change": "Change reward",
+    "waiting": "It opens when you reach the goal.",
+    "opened": "Your reward is ready",
+    "openedSingle": "Your reward is ready",
+    "done": "We did it",
+    "doneSingle": "I did it",
+    "doneLabel": "%{action}: %{reward}",
+    "doing": "Clearing the reward",
+    "confirmTitle": "All done with this reward?",
+    "confirmBody": "%{reward}\nIt will be cleared from the screen. This can't be undone.",
+    "nextWeek": "You can choose a new reward on Monday.",
+    "subtitle": "This reward is for both of you, so talk it over and choose together. Either of you can change it until you reach the goal.",
+    "subtitleSingle": "You can change it until you reach the goal.",
+    "ideas": "A few ideas",
+    "idea": {
+      "movie": "Movie night",
+      "breakfast": "Long breakfast",
+      "walk": "Long walk",
+      "games": "Game night"
+    },
+    "save": "Save",
+    "saving": "Saving the reward",
+    "remove": "Remove reward",
+    "removing": "Removing the reward",
+    "saved": "Reward saved.",
+    "removed": "Reward removed.",
+    "locked": "The goal has been reached, so this week's reward can't be changed anymore."
   }
 }

@@ -27,6 +27,8 @@ type TaskTabProps = {
   summary?: ReactNode;
   /** Mesajın altında, liste gelmeden de görünen kart */
   card?: ReactNode;
+  /** Liste geldikten sonra en altta duran kart */
+  end?: ReactNode;
   /** Evde hiç görev yokken */
   emptyBody: string;
   /** Yalnızca görev varken çizilir. */
@@ -40,6 +42,7 @@ export function TaskTab({
   showsDate,
   summary,
   card,
+  end,
   emptyBody,
   children,
 }: TaskTabProps) {
@@ -94,6 +97,7 @@ export function TaskTab({
           action={{ label: t('today.empty.add'), onPress: addTask }}
         />
       )}
+      {list && end}
       {!list && !tasks.error && (
         <ActivityIndicator color={colors.link} accessibilityLabel={t('common.loading')} />
       )}
@@ -107,6 +111,7 @@ function NoticeBox({ notice, today }: { notice: TaskNotice; today: LocalDate }) 
   const formatDay = useFormatDay();
   if (notice.kind === 'taskDeleted') return <MessageBox message={t('error.taskDeleted')} />;
   if (notice.kind === 'memberLeft') return <MessageBox message={t('error.memberLeft')} />;
+  if (notice.kind === 'gameOff') return <MessageBox tone="info" message={t('week.gameOff')} />;
   if (notice.kind === 'deleted') return <MessageBox tone="info" message={t('taskDelete.done')} />;
 
   const added = notice.kind === 'added';

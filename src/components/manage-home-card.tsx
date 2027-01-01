@@ -15,6 +15,8 @@ type ManageHomeCardProps = {
   household: Household;
   /** Süren istek; bitene kadar öbür işlem de kapalıdır. */
   busy: 'renew' | 'leave' | 'delete' | null;
+  /** Evde bekleyen ya da açılmış ödül var; biri ayrılınca silinir (H32.5). */
+  hasReward: boolean;
   leaveMessage: HomeMessage | null;
   deleteMessage: HomeMessage | null;
   onLeave: () => void;
@@ -25,6 +27,7 @@ type ManageHomeCardProps = {
 export function ManageHomeCard({
   household,
   busy,
+  hasReward,
   leaveMessage,
   deleteMessage,
   onLeave,
@@ -37,7 +40,12 @@ export function ManageHomeCard({
   const confirmLeave = () =>
     Alert.alert(
       t('homeLeave.confirmTitle'),
-      t('homeLeave.confirmBody', { name: other?.display_name ?? '' }),
+      [
+        t('homeLeave.confirmBody', { name: other?.display_name ?? '' }),
+        hasReward && t('homeLeave.confirmReward'),
+      ]
+        .filter(Boolean)
+        .join(' '),
       [
         { text: t('common.cancel'), style: 'cancel' },
         { text: t('homeLeave.action'), style: 'destructive', onPress: onLeave },

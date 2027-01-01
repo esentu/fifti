@@ -5,7 +5,7 @@
 // Yalnızca tipler: bu dosya istemciden önce yüklenir, istemciyi içe aktaran modül burada çalıştırılmaz.
 import type { Category, Expense } from '@/lib/expenses';
 import type { Invite } from '@/lib/household';
-import { addMonths, monthOf, nextDay, weekdayOf } from '@/lib/local-date';
+import { addMonths, monthOf, nextDay, previousDay, weekdayOf } from '@/lib/local-date';
 import type { Difficulty, Repeat, Task } from '@/lib/tasks';
 
 import { live } from './fake-socket';
@@ -76,6 +76,29 @@ type FakeBudget = {
   requestIds: string[];
   amount: number | null;
 };
+type FakeReward = {
+  id: string;
+  title: string;
+  /** Açıldığı haftanın pazartesisi; null: bekliyor */
+  openedWeek: string | null;
+};
+type FakeWeek = {
+  /** Pazartesi planından; null: bu hafta hedef yok */
+  goal: number | null;
+  /** Verilmezse bu haftanın işlerinden hesaplanır. */
+  points?: number;
+  /** Verilmezse puandan; hedefi silmelerle 0'a inmiş ama ulaşılmış haftada verilir. */
+  reached?: boolean;
+  /** Verilmezse tekrarlı görev varsa vardır. */
+  nextWeekHasGoal?: boolean;
+  /** Verilmezse bekleyen iş yoktur. */
+  health?: { value: number; waiting: number };
+  /** Eskisi önce */
+  rewards: FakeReward[];
+  /** Bu haftanın ödülüne "Yaptık" dendi. */
+  done: boolean;
+  requestIds: string[];
+};
 type Failure = { status: number; body: object };
 
 /** Sunucunun günü: cumartesi */
@@ -96,6 +119,9 @@ export const server = {
   budgets: new Map<string, FakeBudget>(),
   /** Oyunlaştırma ayarı, evin kimliğiyle; yoksa kapalıdır. */
   games: new Map<string, { requestIds: string[]; enabled: boolean }>(),
+  /** Evin haftası, evin kimliğiyle; `setWeek` ile hazırlanır. */
+  weeks: new Map<string, FakeWeek>(),
+  rewardsIssued: 0,
   /** Üyenin eve katıldığı gün, hesap kimliğiyle; verilmezse çok eskidir. */
   joinedOn: new Map<string, string>(),
   today: TODAY,
@@ -114,6 +140,8 @@ export const server = {
   failures: new Map<string, Failure>(),
   /** Yolu bu metinlerden birini içeren istek sunucuda tamamlanır ama yanıtı telefona ulaşmaz. */
   lostReplies: new Set<string>(),
+  /** Yolu bu metni içeren istek sunucuya bu kadar ms geç varır. */
+  delays: new Map<string, number>(),
   /** Doluysa istekler bu söz tamamlanana kadar bekler. */
   gate: null as Promise<void> | null,
 
@@ -126,6 +154,8 @@ export const server = {
     this.expenses.length = 0;
     this.budgets.clear();
     this.games.clear();
+    this.weeks.clear();
+    this.rewardsIssued = 0;
     this.joinedOn.clear();
     live.reset();
     this.today = TODAY;
@@ -135,6 +165,7 @@ export const server = {
     this.departures.clear();
     this.tooManyAttempts = false;
     this.lostReplies.clear();
+    this.delays.clear();
     this.requests.length = 0;
     this.failures.clear();
     this.revoked.length = 0;
@@ -174,6 +205,7 @@ export const server = {
     home.members.splice(home.members.indexOf(userId), 1);
     home.invite.status = 'used';
     for (const task of this.tasks) if (task.assignee === userId) task.assignee = null;
+    this.week(home.id).rewards.length = 0;
     this.departures.set(userId, (this.departures.get(userId) ?? 0) + 1);
   },
   addTask(homeId: string, values: Partial<FakeTask> = {}) {
@@ -238,6 +270,19 @@ export const server = {
     const requestIds = this.games.get(homeId)?.requestIds ?? [];
     this.games.set(homeId, { requestIds, enabled });
   },
+  week(homeId: string): FakeWeek {
+    const week = this.weeks.get(homeId) ?? { goal: null, rewards: [], done: false, requestIds: [] };
+    this.weeks.set(homeId, week);
+    return week;
+  },
+  setWeek(homeId: string, values: Partial<FakeWeek>) {
+    return Object.assign(this.week(homeId), values);
+  },
+  addReward(homeId: string, title: string, openedWeek: string | null = null) {
+    const reward = { id: `odul-${++this.rewardsIssued}`, title, openedWeek };
+    this.week(homeId).rewards.push(reward);
+    return reward;
+  },
   count(path: string) {
     return this.requests.filter((request) => request.path.includes(path)).length;
   },
@@ -260,7 +305,7 @@ function scheduleOf({ repeat, weekday, month_day: monthDay }: FakeTask) {
     : { status: 'upcoming', due_on: null, next_on: next };
 }
 
-/** Sözleşme: docs/api/ev-fonksiyonlari.md, gorev-fonksiyonlari.md, gider-fonksiyonlari.md, ozet-fonksiyonlari.md */
+/** Sözleşme: docs/api/ev-fonksiyonlari.md, gorev-fonksiyonlari.md, gider-fonksiyonlari.md, ozet-fonksiyonlari.md, hafta-fonksiyonlari.md */
 function callFunction(name: string, args: any, userId: string): object {
   const mine = server.households.find(({ members }) => members.includes(userId));
   const fail = (error: string) => ({ ok: false, error });
@@ -291,6 +336,52 @@ function callFunction(name: string, args: any, userId: string): object {
     );
     if (item.dueOn === null && sameDay.indexOf(item) > 1) return 0;
     return { easy: 5, medium: 10, hard: 20 }[item.difficulty];
+  };
+  let weekStart = server.today;
+  while (weekdayOf(weekStart) > 1) weekStart = previousDay(weekStart);
+  /** Hedefe ulaşıldıysa bekleyen ödülü açar, altına düşüldüyse yeniden bekletir (H30.4). */
+  const refreshWeek = (week: FakeWeek) => {
+    const taskIds = server.tasks.filter(({ homeId }) => homeId === mine!.id).map(({ id }) => id);
+    const points =
+      week.points ??
+      server.completions
+        .filter(({ taskId, on, undone }) => !undone && on >= weekStart && taskIds.includes(taskId))
+        .reduce((sum, item) => sum + chorePoints(item), 0);
+    const reached = week.reached ?? (week.goal !== null && points >= week.goal);
+    if (gameEnabled()) {
+      for (const reward of week.rewards) {
+        if (reached && !reward.openedWeek) reward.openedWeek = weekStart;
+        else if (!reached && reward.openedWeek === weekStart) reward.openedWeek = null;
+      }
+    }
+    return { points, reached };
+  };
+  const weekView = () => {
+    const week = server.week(mine!.id);
+    const { points, reached } = refreshWeek(week);
+    const known = { ok: true, household_id: mine!.id, has_reward: week.rewards.length > 0 };
+    if (!gameEnabled()) return { ...known, game_enabled: false };
+    const repeating = server.tasks.some(
+      ({ homeId, deleted, repeat }) => homeId === mine!.id && !deleted && repeat !== 'as_needed',
+    );
+    const view = ({ id, title }: FakeReward) => ({ id, title });
+    const waiting = week.rewards.find(({ openedWeek }) => !openedWeek);
+    return {
+      ...known,
+      game_enabled: true,
+      today: server.today,
+      day_ends_at: server.dayEndsAt ?? new Date(Date.now() + 6 * HOUR * 1000).toISOString(),
+      week_start: weekStart,
+      days_left: 8 - weekdayOf(server.today),
+      points,
+      goal: week.goal,
+      reached,
+      next_week_has_goal: week.nextWeekHasGoal ?? repeating,
+      reward: waiting ? view(waiting) : null,
+      reward_locked: reached || week.done,
+      opened_rewards: week.rewards.filter(({ openedWeek }) => openedWeek).map(view),
+      health: repeating ? (week.health ?? { value: 100, waiting: 0 }) : null,
+    };
   };
   const thanksPoints = (item: FakeCompletion) => (item.thankedBy && chorePoints(item) > 0 ? 2 : 0);
   const thanksObstacle = (item: FakeCompletion) => {
@@ -489,6 +580,35 @@ function callFunction(name: string, args: any, userId: string): object {
         server.games.get(mine.id)!.requestIds.push(args.p_request_id);
       }
       return { ok: true, game_enabled: server.games.get(mine.id)!.enabled };
+    }
+    case 'get_home_week':
+      return mine ? weekView() : fail('no_household');
+    case 'set_reward':
+    case 'remove_reward': {
+      if (!mine || mine.id !== args.p_household_id) return fail('not_member');
+      if (!gameEnabled()) return fail('game_disabled');
+      const week = server.week(mine.id);
+      if (!week.requestIds.includes(args.p_request_id)) {
+        if (refreshWeek(week).reached || week.done) return fail('reward_locked');
+        if (name === 'set_reward' && !args.p_title) return fail('invalid_input');
+        week.rewards = week.rewards.filter(({ openedWeek }) => openedWeek);
+        if (name === 'set_reward') server.addReward(mine.id, args.p_title);
+        week.requestIds.push(args.p_request_id);
+      }
+      return weekView();
+    }
+    case 'finish_reward': {
+      if (!mine) return fail('no_household');
+      if (!gameEnabled()) return fail('game_disabled');
+      const week = server.week(mine.id);
+      refreshWeek(week);
+      const reward = week.rewards.find(({ id }) => id === args.p_reward_id);
+      if (reward && !reward.openedWeek) return fail('reward_not_open');
+      if (reward) {
+        week.rewards = week.rewards.filter((other) => other !== reward);
+        week.done ||= reward.openedWeek === weekStart;
+      }
+      return weekView();
     }
     case 'get_month_chores': {
       if (!mine) return fail('no_household');
@@ -698,8 +818,11 @@ const userOf = (init: any): string => {
 };
 
 export const fakeFetch = async (input: any, init: any = {}): Promise<Response> => {
-  const reply = await handle(input, init);
   const { pathname } = new URL(String(input));
+  for (const [part, ms] of server.delays) {
+    if (pathname.includes(part)) await new Promise((resolve) => setTimeout(resolve, ms));
+  }
+  const reply = await handle(input, init);
   if ([...server.lostReplies].some((part) => pathname.includes(part))) {
     throw new TypeError('Network request failed');
   }

@@ -1,4 +1,5 @@
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/app-text';
@@ -13,6 +14,7 @@ import { Screen } from '@/components/screen';
 import { ScreenTitle } from '@/components/screen-title';
 import { TopBar } from '@/components/top-bar';
 import { useHomeTab, type HomeMessage } from '@/hooks/use-home';
+import { useWeek } from '@/hooks/use-week';
 import { useTranslation, type TranslationKey } from '@/i18n';
 import type { HouseholdType } from '@/lib/household';
 import { useSession } from '@/session/session-provider';
@@ -31,6 +33,9 @@ export default function HomeScreen() {
   const { signOut } = useSession();
   const home = useHomeTab();
   const { household, message, busy } = home;
+  // Ayrılma onayı ödülün silineceğini güncel bilgiyle söyler.
+  const { hasReward, refreshQuietly: refreshWeek } = useWeek();
+  useFocusEffect(useCallback(() => refreshWeek.current(), [refreshWeek]));
 
   // Ev silinince ya da çıkış yapılınca ekran kapanana kadar bir an boş kalır.
   if (!household) return null;
@@ -70,6 +75,7 @@ export default function HomeScreen() {
         <ManageHomeCard
           household={household}
           busy={busy}
+          hasReward={hasReward}
           leaveMessage={messageAt('leave')}
           deleteMessage={messageAt('delete')}
           onLeave={() => void home.leave(household)}

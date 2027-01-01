@@ -22,6 +22,7 @@ const card = (members: Household['members'], leaveMessage: HomeMessage | null) =
   <ManageHomeCard
     household={{ id: 'ev', name: 'Ev', type: 'couple', members, invite: null }}
     busy={null}
+    hasReward={false}
     leaveMessage={leaveMessage}
     deleteMessage={null}
     onLeave={() => {}}

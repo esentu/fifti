@@ -17,7 +17,9 @@ export type TaskNotice =
   | { place: TaskPlace; kind: 'added' | 'saved'; task: Task }
   | { place: TaskPlace; kind: 'deleted' }
   | { place: TaskPlace; kind: 'taskDeleted' }
-  | { place: TaskPlace; kind: 'memberLeft' };
+  | { place: TaskPlace; kind: 'memberLeft' }
+  /** "Evin haftası" ya da ödül formu açıkken oyunlaştırma kapatıldı */
+  | { place: 'today'; kind: 'gameOff' };
 
 type Stored = {
   homeId: string;
@@ -39,13 +41,13 @@ export function useTasks(): Tasks {
 /** Sekme açılınca liste yenilenir ve baştan dizilir, sekmeden çıkınca formun sonucu kalkar. */
 export function useTaskTab(place: TaskPlace): Tasks {
   const tasks = useTasks();
-  const { refreshQuietly, clearNotice, rearrange } = tasks;
+  const { refreshQuietly, clearNotice, openTab } = tasks;
   useFocusEffect(
     useCallback(() => {
-      rearrange();
+      openTab();
       refreshQuietly.current();
       return () => clearNotice.current(place);
-    }, [refreshQuietly, clearNotice, rearrange, place]),
+    }, [refreshQuietly, clearNotice, openTab, place]),
   );
   return tasks;
 }
@@ -63,10 +65,34 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
   const rearrange = useCallback(() => setArrangement((count) => count + 1), []);
   /** Uygulama öne geldi, kişi ekrana henüz dokunmadı: ilk güncel liste de baştan dizilir (H28.1). */
   const untouched = useRef(false);
-  const touch = useCallback(() => void (untouched.current = false), []);
+  /**
+   * Oyunlaştırma sekme açılırken ya da bu telefondan açıldı ama listesi henüz gelmedi. Kişi ekrana
+   * dokunmadıysa puanlar o listeyle gelir; eşin açtığı oyun satırları kaydırmaz (H32.8).
+   */
+  const awaitsGame = useRef(false);
+  const shownGame = useRef(false);
+  /** Sekme açıldığından beri ekrana dokunuldu. */
+  const touched = useRef(false);
+  const touch = useCallback(() => {
+    touched.current = true;
+    untouched.current = false;
+    awaitsGame.current = false;
+  }, []);
+  const openTab = useCallback(() => {
+    rearrange();
+    touched.current = false;
+    awaitsGame.current = true;
+  }, [rearrange]);
   const currentHome = useRef(homeId);
   // Yeni okuma ya da kaydedilen değişiklik, daha önce başlamış okumanın geç yanıtını geçersiz kılar.
   const latestRead = useRef(0);
+  /** Liste her okunurken çağrılır; evin haftası da onunla birlikte yenilenir. */
+  const readListeners = useRef(new Set<() => void>());
+  const onRead = useCallback((listener: () => void) => {
+    const listening = readListeners.current;
+    listening.add(listener);
+    return () => void listening.delete(listener);
+  }, []);
 
   const update = (forHome: string, change: (current: Stored) => Partial<Stored>) => {
     if (forHome !== currentHome.current) return;
@@ -82,6 +108,7 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
   const read = async (reason: 'pull' | 'quiet') => {
     if (!homeId) return;
     const run = ++latestRead.current;
+    readListeners.current.forEach((listener) => listener());
     if (reason === 'pull') {
       setPulling(true);
       update(homeId, () => ({ error: null, notice: null }));
@@ -93,8 +120,11 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
     if (result.ok && result.household_id === homeId) {
       const { ok: _ok, ...list } = result;
       update(homeId, () => ({ list, error: null }));
-      if (reason === 'pull' || untouched.current) rearrange();
+      const gameCame = awaitsGame.current && list.game_enabled && !shownGame.current;
+      if (reason === 'pull' || untouched.current || gameCame) rearrange();
       untouched.current = false;
+      awaitsGame.current = false;
+      shownGame.current = list.game_enabled;
       return;
     }
     // Kişi bu evden ayrılmış ya da başka bir eve geçmiş olabilir.
@@ -144,8 +174,10 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
   const { refreshQuietly: refreshHome } = home;
   useEffect(
     () =>
-      onLiveChange((change) => {
+      onLiveChange((change, gameSaved) => {
         if (change === 'expenses') return;
+        // Kişi ayarı kaydedip "Bugün"e yanıttan önce dönmüş olabilir.
+        if (gameSaved && !touched.current) awaitsGame.current = true;
         if (change === 'all') refreshHome.current();
         refreshQuietly.current();
       }),
@@ -166,10 +198,16 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
     refreshQuietly,
     clearNotice,
     arrangement,
-    rearrange,
+    openTab,
+    onRead,
     /** Kişi "Bugün"e dokundu ya da kaydırdı; satırlar artık parmağın altından kaymaz. */
     touch,
     apply,
+    /** Oyunlaştırmanın kapandığı başka bir yanıttan öğrenildi; puanlar listeyi beklemeden kalkar. */
+    turnGameOff: (forHome: string) => {
+      shownGame.current = false;
+      update(forHome, ({ list }) => ({ list: list && { ...list, game_enabled: false } }));
+    },
     /** Üyeler ya da görevler ekrandakinden farklı çıktı. */
     refreshAll: () => {
       home.refreshQuietly.current();

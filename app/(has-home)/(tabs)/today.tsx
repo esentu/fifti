@@ -9,10 +9,12 @@ import { LinkCard } from '@/components/link-card';
 import { TaskSheet } from '@/components/task-sheet';
 import { TaskTab } from '@/components/task-tab';
 import { TodayRow, type TodayRowRef } from '@/components/today-row';
+import { WeekStrip } from '@/components/week-strip';
 import { useHome } from '@/hooks/use-home';
 import { useTaskActions } from '@/hooks/use-task-actions';
 import { useTasks } from '@/hooks/use-tasks';
 import { useTodayLayout } from '@/hooks/use-today-layout';
+import { useWeek } from '@/hooks/use-week';
 import { useTranslation } from '@/i18n';
 import { useFormatDay } from '@/i18n/use-format-day';
 import { sortTasks, type TaskList } from '@/lib/tasks';
@@ -30,6 +32,7 @@ export default function TodayScreen() {
   const { household } = useHome();
   const { list, arrangement } = useTasks();
   const placed = useTodayLayout(list, arrangement);
+  const week = useWeek();
   const actions = useTaskActions(household?.id);
   const [openTask, setOpenTask] = useState<string | null>(null);
   const openedFrom = useRef<TodayRowRef | null>(null);
@@ -48,6 +51,12 @@ export default function TodayScreen() {
   const showsCard = remaining === 0 && (!allDone || !!placed?.settled);
   const summary =
     remaining > 0 ? t('today.remaining', { count: remaining }) : t('today.allDone.title');
+
+  const strip = placed?.game && (
+    <WeekStrip week={week.week} error={week.error} onPress={() => router.navigate('/week')} />
+  );
+  // İşlerin üstünde en çok bir kart olur; davet kartı varken şerit en alttadır.
+  const stripLast = members.length === 1 || list?.tasks.length === 0;
 
   const closeSheet = () => {
     setOpenTask(null);
@@ -73,9 +82,11 @@ export default function TodayScreen() {
               onPress={() => router.navigate('/home')}
             />
           )
-        }>
+        }
+        end={stripLast && strip}>
         {(current) => (
           <>
+            {!stripLast && strip}
             {showsCard &&
               (allDone ? (
                 <EmptyCard title={t('today.allDone.title')} body={t('today.allDone.body')} />

@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -28,6 +28,7 @@ export default function MonthSummaryScreen() {
   const { t, language } = useTranslation();
   const choreTexts = useChoreTexts();
   const router = useRouter();
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const home = useHomeTab();
   const expenses = useExpensesTab(home.household?.id);
   const work = useMonthChores(home, expenses);
@@ -87,7 +88,7 @@ export default function MonthSummaryScreen() {
           home={{ pulling: expenses.pulling || work.pulling, refresh: retryAll }}
         />
       }>
-      <TopBar left={<BackButton onPress={() => router.dismissTo('/expenses')} />} />
+      <TopBar left={<BackButton onPress={() => router.dismissTo(from === 'week' ? '/week' : '/expenses')} />} />
       <ScreenTitle>{t('summary.title')}</ScreenTitle>
       <MonthNavigation expenses={expenses} onShow={show} />
       {topMessage && (
