@@ -163,6 +163,14 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `task.undone` | Geri alındı. | Undone. | Duyuru ve formda bilgi |
 | `task.completeLabel` | Tamamla: %{task} | Mark as done: %{task} | Yalnızca ekran okuyucu |
 | `task.undoLabel` | Geri al: %{task} | Undo: %{task} | Yalnızca ekran okuyucu |
+| `task.points.label` | %{done}, %{points} | %{done}, %{points} | "Sen yaptın, 10 puan"; `%{points}` `points.count.*`. Formda, "Gerektiğinde" alt satırında ve ekran okuyucuda |
+| `task.points.limit` | Bugünlük puan sınırı doldu | Today's point limit is reached | H26.3; puansız tamamlamada puanın yerinde |
+| `thanks.action` | Teşekkür et | Say thanks | H28.1 |
+| `thanks.actionLabel` | Teşekkür et: %{task} | Say thanks: %{task} | Yalnızca ekran okuyucu |
+| `thanks.sending` | Teşekkür gönderiliyor | Sending your thanks | Yalnızca ekran okuyucu |
+| `thanks.sent` | Teşekkür ettin | You said thanks | H28.4 |
+| `thanks.received` | Teşekkür aldın | Thanks received | H28.4; "Sen yaptın" yerine |
+| `thanks.expired` | Bu işe artık teşekkür edilemiyor. | It's too late to say thanks for this one. | H28.3; süre dokunurken dolduysa |
 | `task.added` | Eklendi. İlk gün: %{date}. | Added. First day: %{date}. | H9.5 |
 | `task.addedAsNeeded` | Eklendi. Bugün ekranında, "Gerektiğinde" bölümünde. | Added. Find it on the Today screen, under "As needed". | H9.5 |
 | `task.saved` | Kaydedildi. Sıradaki gün: %{date}. | Saved. Next: %{date}. |  |
@@ -188,7 +196,7 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `field.monthDay.dayLabel` | Ayın %{day}. günü | Day %{day} | Yalnızca ekran okuyucu |
 | `field.monthDay.shortMonths` | Bu günün olmadığı aylarda ayın son gününe gelir. | In months without this day, it falls on the last day. | H9.4; 29, 30, 31 |
 | `field.assignee.label` | Kim yapacak? | Who will do it? |  |
-| `field.difficulty.label` | Ne kadar zor? | How hard is it? | Puandan söz edilmez (H9.6) |
+| `field.difficulty.label` | Ne kadar zor? | How hard is it? | Oyunlaştırma kapalıyken puandan söz edilmez (H9.6); açıkken kutularda `points.count.*` (H26.1) |
 | `taskForm.ruleChange` | Yeni gün düzeni bugünden başlar. | The new schedule starts today. | H10.3 |
 | `taskForm.last.title` | Son tamamlama | Last completed |  |
 | `taskForm.last.none` | Henüz tamamlanmadı. | Not completed yet. |  |
@@ -328,14 +336,86 @@ Toplam, kategori ve boş ay metinleri "Giderler" ve "Gider formu" bölümlerinde
 | `summary.choresCount.one` | %{count} iş | %{count} chore | H23.10; sayı 1 |
 | `summary.choresCount.other` | %{count} iş | %{count} chores | H23.10; sayı 2 ve üstü |
 | `summary.noChores` | Bu ayda tamamlanan iş yok | No chores completed in this month | H23.9; sayı 0, geçmiş ayda da |
-| `summary.race.title` | İş yarışı | Chore race | Yarış görünümünün adı |
+| `summary.race.title` | Puan yarışı | Points race | Yarış görünümünün adı (H27) |
 | `summary.race.leading` | %{name} önde | %{name} is in the lead | H23.7; içinde bulunulan ay |
 | `summary.race.finishedAhead` | %{name} ayı önde bitirdi | %{name} finished the month ahead | Bitmiş ay |
 | `summary.race.tied` | Şu an berabere | It's a tie right now | İçinde bulunulan ay |
 | `summary.race.finishedTied` | Ay berabere bitti | The month ended in a tie | Bitmiş ay |
 | `summary.race.together` | Birlikte yaptığınız işler ikinize de sayılır. | Chores you did together count for both of you. | H23.5; yalnızca şu anki iki üyenin birlikte yaptığı iş varsa |
+| `summary.race.thanks` | Her teşekkür 2 puandır. | Each thank-you is worth 2 points. | H28.2; o ay şu anki iki üyeden birinin puanında teşekkür varsa |
 | `summary.race.former` | Evin toplamında, evden ayrılan birinin yaptığı işler de var. | The home total also includes chores done by someone who left the home. | H23.6 |
 | `summary.notUpdated` | Özet güncellenemedi. Ekranda son alınan bilgiler var. | Couldn't update the summary. You're seeing the last information we received. | H24.4; E8 ve E9'da, bilgi ekrandayken |
+
+## Evin haftası
+
+Yalnızca oyunlaştırma açıkken görünür (H32.1).
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `week.title` | Evin haftası | Your home's week | Şerit ve ekran başlığı (H29.2) |
+| `week.progress` | %{points} / %{goal} puan | %{points} / %{goal} points | Hedef varken; puan hedefi geçince de aynı |
+| `week.progressLabel` | %{points} puan, hedef %{goal} | %{points} points, goal %{goal} | Yalnızca ekran okuyucu |
+| `points.count.one` | %{count} puan | %{count} point | H32.10; sayı 1 |
+| `points.count.other` | %{count} puan | %{count} points | Sayı 0, 2 ve üstü |
+| `week.daysLeft` | %{count} gün kaldı | %{count} days left | Bugün dahil; pazartesi 7, cumartesi 2 |
+| `week.lastDay` | Haftanın son günü | Last day of the week | Pazar |
+| `week.short.reached` | Hedef tamam | Goal reached | Yalnızca şeritte (H29.5) |
+| `week.short.reward` | Ödül açıldı | Reward ready | Yalnızca şeritte; "Yaptık" denene kadar (H30.5) |
+| `week.unavailable` | Şu an gösterilemiyor | Can't show this right now | Yalnızca şeritte; puan bilgisi hiç alınamadıysa |
+| `week.goal` | Haftanın hedefi | Weekly goal | Kartın adı |
+| `week.goal.reached` | Haftanın hedefi tamam | You reached the weekly goal | H29.5; tek kişiye de iki kişiye de uyar |
+| `week.goal.reachedBody` | Birlikte başardınız. | You did it together. | İki üye |
+| `week.goal.reachedBodySingle` | Eline sağlık. | Nice work. | Tek üye (H29.10) |
+| `week.goal.startsMonday` | Yeni hedef pazartesi başlıyor. | A new goal starts on Monday. | H29.7, H29.8; tekrarlı görev varken |
+| `week.goal.needsTasks` | Hedef, tekrarlayan görevlerden oluşur. | The goal is built from repeating tasks. | H29.7; tekrarlı görev yokken |
+| `week.goal.together` | Birlikte yaptığınız iş hedefe bir kez sayılır. | A chore you do together counts once toward the goal. | H26.2; iki üye ve hedef varken |
+| `week.notUpdated` | Haftanın bilgileri güncellenemedi. Ekranda son alınanlar var. | Couldn't update the week. You're seeing the last information we received. | H32.9; E8 ve E9'da |
+| `week.gameOff` | Evde oyunlaştırma kapatıldı. Fifti ayarlarından yeniden açılabilir. | Game mode was turned off for your home. You can turn it back on in Fifti settings. | "Evin haftası" ya da ödül formu açıkken kapatılırsa, "Bugün"de |
+| `health.title` | Ev sağlığı | Home health | H31; kartın adı |
+| `health.value` | %{value} / 100 | %{value} / 100 | H31.1 |
+| `health.valueLabel` | 100 üzerinden %{value} | %{value} out of 100 | Yalnızca ekran okuyucu |
+| `health.waiting.one` | %{count} iş bekliyor | %{count} chore is waiting | H31.5; sayı 1 |
+| `health.waiting.other` | %{count} iş bekliyor | %{count} chores are waiting | Sayı 2 ve üstü |
+| `health.none` | Bekleyen iş yok | Nothing is waiting | 100 iken |
+| `health.empty` | Tekrarlayan bir görev eklenince burada görünür. | It shows up here once there is a repeating task. | H31.4 |
+
+## Ödül
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `reward.title` | Haftanın ödülü | Reward of the week | Kartın ve formun adı |
+| `reward.prompt` | Hedefe ulaşınca birlikte ne yapmak istersiniz? | What would you like to do together when you reach the goal? | İki üye, ödül yokken |
+| `reward.promptSingle` | Hedefe ulaşınca ne yapmak istersin? | What would you like to do when you reach the goal? | Tek üye |
+| `reward.add` | Ödül seç | Choose a reward |  |
+| `reward.change` | Ödülü değiştir | Change reward |  |
+| `reward.waiting` | Hedefe ulaşınca açılır. | It opens when you reach the goal. | H30.4 |
+| `reward.opened` | Ödülünüz açıldı | Your reward is ready | H30.4; iki üye |
+| `reward.openedSingle` | Ödülün açıldı | Your reward is ready | Tek üye |
+| `reward.done` | Yaptık | We did it | H30.5 |
+| `reward.doneSingle` | Yaptım | I did it | Tek üye |
+| `reward.doneLabel` | %{action}: %{reward} | %{action}: %{reward} | Yalnızca ekran okuyucu; `%{action}` düğmenin yazısı |
+| `reward.doing` | Ödül kaldırılıyor | Clearing the reward | Yalnızca ekran okuyucu |
+| `reward.confirmTitle` | Bu ödül tamam mı? | All done with this reward? | H30.5 |
+| `reward.confirmBody` | %{reward}\nEkrandan kalkar. Bu işlem geri alınamaz. | %{reward}\nIt will be cleared from the screen. This can't be undone. |  |
+| `reward.nextWeek` | Yeni ödül pazartesi seçilebilir. | You can choose a new reward on Monday. | H30.1, H30.7 |
+| `reward.subtitle` | Ödül ikinizin; birlikte konuşup seçin. Hedefe ulaşana kadar ikiniz de değiştirebilirsiniz. | This reward is for both of you, so talk it over and choose together. Either of you can change it until you reach the goal. | H30.2; iki üye |
+| `reward.subtitleSingle` | Hedefe ulaşana kadar değiştirebilirsin. | You can change it until you reach the goal. | Tek üye |
+| `field.reward.label` | Ödül ne olsun? | What should the reward be? |  |
+| `field.reward.hint` | En fazla 50 karakter. | Up to 50 characters. |  |
+| `field.reward.required` | Bir ödül yaz ya da önerilerden seç. | Write a reward or pick a suggestion. | H30.1 |
+| `field.reward.tooLong` | Ödül en fazla 50 karakter olabilir. | A reward can be up to 50 characters. | H30.1 |
+| `reward.ideas` | Birkaç öneri | A few ideas |  |
+| `reward.idea.movie` | Film gecesi | Movie night | Para ya da alışveriş içermez (H30.3) |
+| `reward.idea.breakfast` | Uzun kahvaltı | Long breakfast | Aynı |
+| `reward.idea.walk` | Uzun yürüyüş | Long walk | Aynı; "birlikte" demez, tek üyeye de uyar |
+| `reward.idea.games` | Oyun akşamı | Game night | Aynı |
+| `reward.save` | Kaydet | Save |  |
+| `reward.saving` | Ödül kaydediliyor | Saving the reward | Yalnızca ekran okuyucu |
+| `reward.remove` | Ödülü kaldır | Remove reward | H30.2 |
+| `reward.removing` | Ödül kaldırılıyor | Removing the reward | Yalnızca ekran okuyucu |
+| `reward.saved` | Ödül kaydedildi. | Reward saved. |  |
+| `reward.removed` | Ödül kaldırıldı. | Reward removed. |  |
+| `reward.locked` | Hedefe ulaşıldı, bu haftanın ödülü artık değişmez. | The goal has been reached, so this week's reward can't be changed anymore. | H30.4; form açıkken ulaşıldıysa |
 
 ## Ev ekranı
 
@@ -384,6 +464,7 @@ Toplam, kategori ve boş ay metinleri "Giderler" ve "Gider formu" bölümlerinde
 | `homeLeave.closed` | Şu an evde tek kişisin. Çıkmak istersen evi silebilirsin. | You're the only one here right now. To leave, you can delete the home. | H13.2 |
 | `homeLeave.confirmTitle` | Evden ayrılmak istiyor musun? | Leave this home? |  |
 | `homeLeave.confirmBody` | %{name}, görevler ve giderler evde kalır. Sen bu evi artık göremezsin; dönmek istersen yeni bir davet kodu gerekir. Hesabın açık kalır. | %{name}, the tasks and the expenses stay. You won't be able to see this home anymore; to come back, you'll need a new invite code. You keep your account. | H14.1, H19.7 (#67) |
+| `homeLeave.confirmReward` | Evin ödülleri silinir. | The home's rewards will be deleted. | H32.5; evde bekleyen ya da açılmış ödül varsa `confirmBody` sonuna eklenir, oyunlaştırma kapalıyken de |
 | `homeLeave.leaving` | Evden ayrılıyorsun | Leaving the home | Yalnızca ekran okuyucu |
 | `homeLeave.done` | Evden ayrıldın. | You left the home. | Ev seçimi ekranında bilgi |
 | `homeDelete.hint` | Ev, bütün görevler ve giderler kalıcı olarak silinir. | The home, all its tasks and all its expenses are deleted for good. | H19.7 (#67) |
@@ -401,10 +482,10 @@ Toplam, kategori ve boş ay metinleri "Giderler" ve "Gider formu" bölümlerinde
 | `settings.home.subtitle` | Evin ortak ayarı. Değiştirirsen evdeki herkeste değişir. | Shared by your home. If you change it, it changes for everyone at home. | H25.2 |
 | `settings.game.label` | Oyunlaştırma | Game mode | H25.1 |
 | `settings.game.on` | Açık | On |  |
-| `settings.game.onHint` | Ayın özetinde kimin kaç iş tamamladığı yarış olarak görünür. | The month summary shows how many chores each person completed, as a race. |  |
+| `settings.game.onHint` | İşler puan kazandırır. Haftalık hedef, ödül, teşekkür, ev sağlığı ve puan yarışı görünür. | Chores earn points. You see the weekly goal, reward, thank-yous, home health and the points race. | H26-H31 |
 | `settings.game.off` | Kapalı | Off |  |
-| `settings.game.offHint` | Ayın özetinde yalnızca evin toplam iş sayısı görünür. | The month summary shows only your home's total number of chores. |  |
-| `settings.game.single` | Yarış, ikinci kişi katılınca görünür. | The race appears once the second person joins. | H25.8; yalnızca tek üyeliyken |
+| `settings.game.offHint` | Bunların hiçbiri görünmez. İşler kaydedilmeye devam eder; yeniden açınca puanları da gelir. | None of these are shown. Chores are still recorded, and their points appear if you turn it back on. | H32.1, H32.2 |
+| `settings.game.single` | Puan yarışı ve teşekkür, ikinci kişi katılınca görünür. | The points race and thank-yous appear once the second person joins. | H25.8; yalnızca tek üyeliyken |
 | `settings.game.saving` | Oyunlaştırma kaydediliyor | Saving game mode | Yalnızca ekran okuyucu |
 | `settings.phone` | Bu telefon | This phone | Görünüm ve dil bölümünün başlığı |
 | `settings.subtitle` | Yalnızca bu telefondaki Fifti'yi değiştirir. | These only change Fifti on this phone. | Yalnızca görünüm ve dilin üstünde; ad her yerde değişir (#51) |

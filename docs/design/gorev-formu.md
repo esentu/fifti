@@ -10,7 +10,7 @@ Görev ekleme ve düzenleme aynı ekrandır. Alt menüsü yoktur. Hikâyeler: H8
 5. Yalnızca haftada bir: seçenek kutuları `field.weekday.label`, 4 sütun, pazartesiden başlar; görünen metin `weekday.short.*`, okunan `weekday.long.*`
 6. Yalnızca ayda bir: seçenek kutuları `field.monthDay.label`, 1-31. 29, 30 ya da 31 seçiliyken altında `field.monthDay.shortMonths`
 7. Seçenek listesi `field.assignee.label`: `task.assignee.together`, `task.assignee.me`, varsa diğer kişinin adı. Tek üyeliyken `together` satırının içinde `task.assignee.togetherLater` (`caption`)
-8. Seçenek kutuları `field.difficulty.label`, 3 sütun: `task.difficulty.easy`, `medium`, `hard`
+8. Seçenek kutuları `field.difficulty.label`, 3 sütun: `task.difficulty.easy`, `medium`, `hard`. Oyunlaştırma açıkken her kutuda adın altında puanı (`points.count.*`, `caption`; seçilide `onPrimary`): 5, 10, 20 (H26.1, #110). Ekran okuyucu "Orta, 10 puan" okur. Zorluk değişince hedef ya da eski puanlar hakkında uyarı çıkmaz
 9. Yalnızca düzenlemede: kart `taskForm.last.title`, sonra `xl` boşlukla `taskDelete.action`
 10. Alt çubuk: mesaj kutusu yeri ve ana düğme `taskForm.add` ya da `taskForm.save`
 
@@ -47,6 +47,7 @@ Kart, ne olduğunu her zaman söyler:
 | 24 saat içinde | Kimin yaptığı, tarih ve saat; ikincil düğme `task.undo` |
 | 24 saatten eski | Kimin yaptığı, tarih ve saat; düğme kapalı, altında `taskForm.last.expired` |
 
+- **Oyunlaştırma açıkken:** Kimin yaptığı `task.points.label` ile yazar; puansızsa altında `task.points.limit`. 24 saat içinde, diğer kişinin tek başına yaptığı işte `task.undo` üstünde ikincil düğme `thanks.action`; edilince yerinde `thanks.sent` (`caption`, `textMuted`). Teşekkürü alan kişide `thanks.received` ayrı satırda yazar. Hatalar kartın içindedir; kurallar `bugun.md`, "Puan ve teşekkür".
 - Geri alma hemen yapılır, formdaki kaydedilmemiş değişiklikleri etkilemez. Kart bir önceki tamamlamaya ya da `none` metnine geçer, içinde bilgi kutusu `task.undone` görünür.
 - E8, E9 ve E13 kartın içinde hata kutusundadır. E13'ten sonra düğme kapanır.
 - Diğer kişi bu arada geri aldıysa hata gösterilmez (H12.4).

@@ -1,6 +1,6 @@
 # Fifti ayarları
 
-Hikâyeler: #37 (görünüm, dil), #51 (ad), #57 (evi olmayan kişi), H25 (oyunlaştırma, #97). "Ev" sekmesinin ya da ev seçiminin (`ev-secimi.md`) üst satırındaki `settings.title` düğmesinden açılır, geri dönünce açıldığı ekrana gelinir; alt menüsü yoktur.
+Hikâyeler: #37 (görünüm, dil), #51 (ad), #57 (evi olmayan kişi), H25 (oyunlaştırma, #97), H32.1 ve H32.2 (açıklamalar, #110). "Ev" sekmesinin ya da ev seçiminin (`ev-secimi.md`) üst satırındaki `settings.title` düğmesinden açılır, geri dönünce açıldığı ekrana gelinir; alt menüsü yoktur.
 
 Adı her yerde "Fifti ayarları"dır, yalnızca "Ayarlar" yazılmaz: telefon denemesinde telefonun ayarlarıyla karıştı.
 
@@ -29,7 +29,7 @@ Dil adları çevrilmez; yanlış dilde kalan kişi kendi dilini tanır. Görün�
 ## Oyunlaştırma
 Evin ortak ayarıdır; iki telefonda aynıdır. Kendi başlığı ve açıklamasıyla "Bu telefon" bölümünün üstünde, ondan ayrı durur (H25.2).
 
-- İki satırlı seçenek listesi: `settings.game.on` (açıklaması `settings.game.onHint`), `settings.game.off` (açıklaması `settings.game.offHint`). Anahtar yerine liste kullanılır, çünkü iki hâlin ne gösterdiği seçmeden önce okunur.
+- İki satırlı seçenek listesi: `settings.game.on` (açıklaması `settings.game.onHint`), `settings.game.off` (açıklaması `settings.game.offHint`). Anahtar yerine liste kullanılır, çünkü iki hâlin ne gösterdiği seçmeden önce okunur. Kapalı satırın açıklaması, işlerin kaydedilmeye devam ettiğini de söyler (H32.2).
 - Seçim sunucudaki değerdir. Hiçbir seçenek "varsayılan" ya da "önerilen" diye işaretlenmez; başlangıç değeri (AS-14) tarifi değiştirmez.
 - Dokununca hemen kaydedilir; onay sorulmaz, kaydet düğmesi yoktur. Seçili satıra dokunmak istek göndermez.
 - **Kaydediliyor:** Dokunulan satır seçili görünür, dairesinin yerinde dönen gösterge vardır (`settings.game.saving`). İki satır da kapanır; ad, görünüm ve dil çalışır.

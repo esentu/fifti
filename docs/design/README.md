@@ -1,6 +1,6 @@
 # Tasarım
 
-Kaynak: `docs/specs/`. İşler: #4 (Sprint 1), #28 (Sprint 2), #65 (Sprint 3), #97 (Sprint 4).
+Kaynak: `docs/specs/`. İşler: #4 (Sprint 1), #28 (Sprint 2), #65 (Sprint 3), #97 (Sprint 4), #110 (Sprint 5, puanlı oyun).
 
 Kod okumadan bakmak için `onizleme.html` dosyasını tarayıcıda aç: bütün ekranlar açık ve koyu temada, Türkçe ve İngilizce.
 
@@ -14,6 +14,7 @@ Kod okumadan bakmak için `onizleme.html` dosyasını tarayıcıda aç: bütün 
 | `ev-secimi.md`, `ev-kurma.md`, `kodla-katilma.md` | Evi olmayan kullanıcı |
 | `alt-menu.md` | Alt menü, sekmeler arası gezinme |
 | `bugun.md` | Ana ekran: bugünün işleri |
+| `evin-haftasi.md` | Oyun açıkken: haftanın hedefi, ödül, ev sağlığı; "Bugün"deki hafta şeridi ve ödül formu |
 | `gorevler.md` | Evin bütün görevleri |
 | `gorev-formu.md` | Görev ekleme, düzenleme, silme |
 | `giderler.md` | Ayın giderleri, toplam, bütçeden kalan |
