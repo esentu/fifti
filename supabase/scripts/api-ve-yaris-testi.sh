@@ -361,8 +361,26 @@ echo "# Yarış ve ortak görünüm: API'ye doğrudan istek (H23.2)"
 esit "açıkken iki üye yarışta" "200 race 1 ayse=1,cem=0" \
   "$(cagir "$C" get_month_chores '{}') $(alan '"\(.view) \(.total) \([.members[] | "\(.display_name)=\(.count)"] | join(","))"')"
 esit "katılmadan önceki ayda kişi sayısı yok" "200 $ORTAK_ALANLAR" "$(cagir "$C" get_month_chores '{"p_month":"2026-01-01"}') $(anahtarlar)"
+tesekkur=$(govde --arg id "$(jq -r .p_completion_id <<<"$geri")" '{p_completion_id: $id}')
+cagir "$C" get_tasks '{}' >/dev/null
+esit "C satırda puanı ve teşekkür seçeneğini alır" "true 5 available" \
+  "$(alan '"\(.game_enabled) \(.tasks[0].last_completion.game | "\(.points) \(.thanks)")"')"
+cagir "$B" thank_completion "$tesekkur" >/dev/null
+esit "B, A'nın işine teşekkür edemez" '{"ok":false,"error":"not_found"}' "$(jq -c '{ok, error}' "$yanit")"
+esit "oturumsuz teşekkür reddedilir" 401 "$(cagir "$ANON_KEY" thank_completion "$tesekkur")"
+esit "A kendi işine teşekkür edemez" "200 not_thankable" "$(cagir "$A" thank_completion "$tesekkur") $(alan .error)"
+for kez in ilk yinelenen; do
+  esit "$kez teşekkür" "200 7 sent" "$(cagir "$C" thank_completion "$tesekkur") $(alan '.task.last_completion.game | "\(.points) \(.thanks)"')"
+done
+cagir "$C" get_month_chores '{}' >/dev/null
+esit "yarışta puan, sıra ve iş sayısı" "true 1 ayse 7 1,2 cem 0 0" \
+  "$(alan '"\(.includes_thanks) \([.members[] | "\(.place) \(.display_name) \(.points) \(.count)"] | join(","))"')"
+esit "point_events API'de yok" 404 "$(istek GET /rest/v1/point_events "$C" '')"
 esit "C kapatır" "200 false" "$(cagir "$C" set_game_enabled "$(jq -c '.p_enabled = false | .p_request_id = "eeeeeeee-0000-0000-0000-000000000002"' <<<"$oyun")") $(alan .game_enabled)"
 esit "kapalıyken kişi sayısı yok" "200 $ORTAK_ALANLAR" "$(cagir "$A" get_month_chores '{}') $(anahtarlar)"
+cagir "$A" get_tasks '{}' >/dev/null
+esit "kapalıyken listede puan ve teşekkür yok" "false null" "$(alan '"\(.game_enabled) \(.tasks[0].last_completion.game)"')"
+esit "kapalıyken teşekkür yinelenemez" game_disabled "$(cagir "$C" thank_completion "$tesekkur" >/dev/null; alan .error)"
 
 echo "# Ev fonksiyonları: aynı anda işlemler"
 P1=$(kimlik ayse); P2=$(kimlik baris); P3=$(kimlik cem); P4=$(kimlik deniz)
@@ -774,6 +792,80 @@ cakisti "önce ayar, sonra eşin hesap silmesi" "$(oyna "$P1" true $R1)" "$(hesa
 esit "ikisi de tamamlanır, deadlock olmaz" "ok true 1" "$(sonuc ilk) $(oyunu) $(sql 'select count(*) from public.household_members')"
 oturum ilker >/dev/null; P2=$(kimlik ilker)
 
+echo "# Puan ve teşekkür: aynı anda işlemler"
+sagol() { kisi "$1" "thank_completion((select id from private.task_completions order by completed_at limit 1))"; }
+puanlar() { sql "select coalesce(string_agg(kim || '=' || puan, ' ' order by kim), 'yok') from (
+  select case user_id when '$P1' then 'P1' else 'P2' end as kim, sum(points) as puan from private.point_events group by 1) e"; }
+oyunlu() { # tekrar; oyun açık, tek görev
+  gorev "$1"
+  sql "$(oyna "$P1" true $R1)" >/dev/null
+}
+yapilmis() { oyunlu daily; sql "$(yap "$P1" false $R1)" >/dev/null; } # P1 kolay bir iş yapmış
+
+yapilmis
+cakisti "aynı teşekkür iki kez" "$(sagol "$P2")" "$(sagol "$P2")"
+esit "bir kez sayılır (H28.2)" "ok ok P1=7" "$(sonuc ilk) $(sonuc ikinci) $(puanlar)"
+
+yapilmis
+cakisti "önce teşekkür, sonra geri alma" "$(sagol "$P2")" "$(gerial "$P1")"
+esit "iş ve teşekkür birlikte kalkar (H28.4)" "ok ok yok" "$(sonuc ilk) $(sonuc ikinci) $(puanlar)"
+
+yapilmis
+cakisti "önce geri alma, sonra teşekkür" "$(gerial "$P1")" "$(sagol "$P2")"
+esit "geri alınmış işe teşekkür edilmez" "ok completion_undone yok" "$(sonuc ilk) $(sonuc ikinci) $(puanlar)"
+
+yapilmis
+cakisti "önce oyunu kapatma, sonra teşekkür" "$(oyna "$P1" false $R2)" "$(sagol "$P2")"
+esit "kapalıyken teşekkür edilmez" "ok game_disabled P1=5" "$(sonuc ilk) $(sonuc ikinci) $(puanlar)"
+
+yapilmis
+cakisti "önce işi yapanın ayrılması, sonra teşekkür" "$(ayril "$P1")" "$(sagol "$P2")"
+esit "ayrılana teşekkür edilmez" "ok member_left P1=5" "$(sonuc ilk) $(sonuc ikinci) $(puanlar)"
+
+yapilmis
+cakisti "önce görev silme, sonra teşekkür" "$(gorevsil "$P1")" "$(sagol "$P2")"
+esit "teşekkür eden E12 alır, puan kalır" "ok task_deleted P1=5" "$(sonuc ilk) $(sonuc ikinci) $(puanlar)"
+
+oyunlu as_needed
+sql "$(yap "$P1" false $R1)" >/dev/null
+cakisti "gerektiğinde görevin 2. ve 3. kaydı" "$(yap "$P1" false $R2)" "$(yap "$P2" false $R3)"
+esit "üç kayıt, iki puan (H26.3)" "ok ok 3 10" "$(sonuc ilk) $(sonuc ikinci) $(kayitlar) $(sql 'select sum(points) from private.point_events')"
+
+yapilmis
+cakisti "önce teşekkür, sonra edenin hesap silmesi" "$(sagol "$P2")" "$(hesapsil "$P2")"
+esit "teşekkür kalır, bağ kalkar" "ok P1=7 t" "$(sonuc ilk) $(puanlar) $(sql 'select thanked_by is null from private.task_completions')"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
+# Yalnızca teşekkür etmiş ve ayrılmış kişinin hesabı da önce evi kilitler (#77).
+yapilmis
+sql "$(sagol "$P2")" >/dev/null
+sql "$(ayril "$P2")" >/dev/null
+cakisti "ev kilitliyken, teşekkür edip ayrılmış kişinin hesap silmesi" "select 1 from public.households for update" "$(hesapsil "$P2")"
+esit "hesap silinir, teşekkür kalır" "0 P1=7" "$(sql "select count(*) from auth.users where id = '$P2'") $(puanlar)"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
+echo "# Puandan önceki kayıtların doldurulması"
+# Migration'dan önceki hâle dönüp dosyayı yeniden çalıştırır; sonunda her şey geri alınır.
+oyunlu as_needed
+for n in 1 2 3; do sql "$(yap "$P1" false "$(sql 'select gen_random_uuid()')")" >/dev/null; done
+sql "$(kisi "$P1" "update_task('$GOREV', 'Çöp', 'hard', 'as_needed', null, null, null)")" >/dev/null
+sql "$(kisi "$P1" "create_task('$EV', 'Eski', 'medium', 'daily', '$R2')")" >/dev/null
+sql "$(kisi "$P2" "complete_task((select id from private.tasks where title = 'Eski'), private.household_today('$EV'), true, '$R2')")" >/dev/null
+sql "$(kisi "$P1" "delete_task((select id from private.tasks where title = 'Eski'))")" >/dev/null
+dolan=$({
+  echo "begin; set client_min_messages = warning;
+    drop view private.point_events cascade;
+    drop function private.chore_points, private.thanks_points, private.thanks_obstacle, private.thank_completion, public.thank_completion cascade;
+    alter table private.task_completions drop column difficulty, drop column backfilled, drop column thanked_at, drop column thanked_by;
+    delete from realtime.messages;"
+  cat "$(dirname "$0")/../migrations/20270101130000_puan_ve_tesekkur.sql"
+  echo "select string_agg(difficulty || private.chore_points(c), ' ' order by completed_at) || ' ' || bool_and(backfilled)
+      || ' haber=' || (select count(*) from realtime.messages) from private.task_completions c;
+    rollback;"
+} | psql "$DB_URL" -v ON_ERROR_STOP=1 -qAtX 2>&1 | tail -n 1)
+esit "görevin son zorluğu yazılır, silinmiş görevde de; kimseye haber gitmez (H26.7)" \
+  "hard20 hard20 hard0 medium10 true haber=0" "$dolan"
+
 echo "# Ev silme ve ayrılmış kişinin hesap silmesi"
 # İkisi de aynı giderlere ve kayıtlara dokunur, ama ters sırada (#77).
 hatasiz() { cat "$gecici/ilk" "$gecici/ikinci" | grep ERROR || echo yok; }
@@ -836,10 +928,12 @@ for ((tur = 0; tur < 25; tur++)); do
   [ "$bozuk" = 0 ] || { esit "tur $tur: her evde 1 ya da 2 üye" 0 "$bozuk"; break; }
 done
 for ((tur = 0; tur < 25; tur++)); do
-  gorev daily
+  oyunlu daily
   surecler=()
-  for is in "$(yap "$P1" true $R1)" "$(yap "$P2" true $R2)" "$(ata "$P1")" "$(ata "$P2")" "$(evsil "$P1")" \
-    "$(gerial "$P1")" "$(ayril "$P1")" "$(ayril "$P2")" "$(katil "$P3")" "$(adla "$P1" "a$tur")" "$(adla "$P2" "b$tur")" "$(gorevsil "$P1")" "begin; $(hesapsil "$P2"); rollback" "$(yenile "$P2")"; do
+  birlikte=$([ $((tur % 2)) = 0 ] && echo true || echo false) # Teşekkür yalnızca tek başına yapılan işe edilir.
+  for is in "$(yap "$P1" $birlikte $R1)" "$(yap "$P2" true $R2)" "$(ata "$P1")" "$(ata "$P2")" "$(evsil "$P1")" \
+    "$(gerial "$P1")" "$(ayril "$P1")" "$(ayril "$P2")" "$(katil "$P3")" "$(adla "$P1" "a$tur")" "$(adla "$P2" "b$tur")" "$(gorevsil "$P1")" \
+    "$(sagol "$P1")" "$(sagol "$P2")" "$(oyna "$P2" false $R2)" "begin; $(hesapsil "$P2"); rollback" "$(yenile "$P2")"; do
     psql "$DB_URL" -qAtX -c "$is" >>"$gecici/yuk" 2>&1 &
     surecler+=($!)
   done

@@ -129,3 +129,5 @@
 | 2027-01-01 | CTO kararı: "Son gününde düşer" kuralı, önce gelen günün sonu olarak okunur | Bugünkü işin isteği de yanıtlanabilir kalır; yoksa günlük görev takas edilemezdi (#108) |
 | 2027-01-01 | CTO kararı: Yalnızca sıradaki sefer seçilir | Gün seçtirmek ekranı büyütür. Bilinen eksik: bugünkü iş yapılmadan yarınki sefer takas edilemez (#108) |
 | 2027-01-01 | CTO kararı: 24 saat geçince teşekkür düğmesi gizlenir; kapalı işlemin nedeniyle görünmesi kuralının (G.8) istisnasıdır | Kapalı düğme satırları kalabalıklaştırır, teşekkür edilmediğini hatırlatırdı (#108) |
+| 2027-01-01 | Teknik: Puan saklanmaz, tamamlama kayıtlarından her okumada hesaplanır; plandaki PointEvent bir tablo değil `point_events` görünümüdür. Teşekkür ayrı tablo değil, tamamlama kaydının üstündedir | Geri alma ve günde 2 sınırı başka kayıtların puanını da değiştirir; saklanan puan bunlarla ayrışabilirdi. Kayıt başına tek teşekkür kendiliğinden sağlanır (#111) |
+| 2027-01-01 | Teknik: `get_month_chores` üyeleri iş sayısına göre dizmeyi sürdürür, puan sırası `place` alanındadır | Telefondaki eski ekran ilk kişiye "önde" yazar; sıra puana geçseydi işi az olana "önde" derdi (#111) |
