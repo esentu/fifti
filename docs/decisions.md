@@ -107,3 +107,8 @@
 | 2026-12-27 | CTO kararı: Oyunlaştırma kapalıyken sunucu kişi kişi sayıyı döndürmez; tek üyeli evde ayar açık olsa da ortak sayı görünür | Kapatılan bilgi telefona hiç inmez; tek kişiyle yarış olmaz (#96) |
 | 2026-12-27 | CTO kararı: Yarışın dili suçlamaz: geride olana olumsuz söz yazılmaz, eşitlikte berabere olunduğu yazar | Emek ekranı suçlamamalı (#28, #96) |
 | 2026-12-27 | CTO kararı: Şu anki iki üyeden birinin eve katıldığı aydan önceki aylarda, oyunlaştırma açık olsa da evin ortak iş sayısı görünür | Yoksa o ay evde olmayan kişi 0 ile yarışmış görünürdü (H23.1, #96) |
+| 2027-01-01 | Kurucu kararı: Ayın özeti ekranının ve oyunlaştırma ayarının tasarımı onaylandı; Sprint 4 kodu başlar | Kod, tasarım onayını bekliyordu (#97) |
+| 2027-01-01 | Kurucu kararı (AS-14): Oyunlaştırma yeni ve mevcut evlerde kapalı başlar | Kişi kişi sayı ancak ev isteyince görünür, güncelleme kimseyi şaşırtmaz. Bilinen risk: ayarı fark etmeyen ev yarışı görmez (#96) |
+| 2027-01-01 | CTO kararı: Ekranın adı "Ayın özeti" / "Month summary"; "Giderler"den açılır, yeni sekme eklenmez. Kategorilerde yüzde yazılmaz | "Katkı" adı kişilerin payını çağrıştırır. Menüde Sprint 5'e yer kalır. Yuvarlanan yüzdeler 100 etmeyebilir (H21.1, H22.4, #96) |
+| 2027-01-01 | CTO kararı: Aylar arası karşılaştırma ve işlerin göreve göre dökümü Sprint 4'te yoktur | Bitmemiş ayı tam ayla karşılaştırmak yanıltır; sorumlusu belli görevde döküm dolaylı kişi karşılaştırmasıdır (#96) |
+| 2027-01-01 | CTO kararı: Eve sonradan katılan ya da dönen kişi, evin eski aylardaki ortak iş sayısını da görür | Giderlerdeki kurucu kararıyla (AS-12) aynı kural; iki telefonda sayı aynı kalır (H24.7, #96) |
