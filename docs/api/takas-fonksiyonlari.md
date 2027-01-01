@@ -6,7 +6,7 @@ Okumak için ayrı bir fonksiyon yoktur: takaslar `get_tasks` yanıtıyla gelir,
 
 | Fonksiyon | Girdi | Başarı | Olası `error` |
 | --- | --- | --- | --- |
-| `open_swap` | `p_household_id`, `p_my_task_id`, `p_my_day`, `p_their_task_id`, `p_their_day`, `p_request_id` | `get_tasks` yanıtı | `swap_limit`, `swap_unavailable`, `member_left`, `not_member`, `invalid_input` |
+| `open_swap` | `p_household_id`, `p_my_task_id`, `p_my_day`, `p_my_difficulty`, `p_their_task_id`, `p_their_day`, `p_their_difficulty`, `p_request_id` | `get_tasks` yanıtı | `swap_limit`, `swap_unavailable`, `member_left`, `not_member`, `invalid_input` |
 | `accept_swap`, `reject_swap` | `p_swap_id` | `get_tasks` yanıtı | `swap_unavailable`, `not_allowed`, `no_household` |
 | `withdraw_swap` | `p_swap_id` | `get_tasks` yanıtı | `swap_unavailable`, `not_allowed`, `no_household` |
 | `dismiss_swap_result` | `p_swap_id` | yalnızca `ok` | yok |
@@ -30,7 +30,14 @@ swaps: {
   remaining: number; // çağıranın bu hafta kalan hakkı, 0-2; eşinki dönmez
   incoming: Swap[]; // çağıranın yanıtlayacağı istekler
   outgoing: Swap[]; // çağıranın yanıt bekleyen istekleri
-  results: { id: string; accepted: boolean }[]; // gönderenin daha görmediği sonuçlar
+  closed: ClosedSwap[]; // kapananlar, çağıranın açısından
+};
+type ClosedSwap = {
+  id: string;
+  // Gönderene: accepted, failed (ret ya da düşme; ayrılmaz), withdrawn.
+  // Alana yalnızca kendi yanıtı: accepted, declined.
+  outcome: 'accepted' | 'failed' | 'withdrawn' | 'declined';
+  unseen: boolean; // yalnızca gönderende: sonucu hiçbir telefonunda görmedi
 };
 type Swap = {
   id: string;
@@ -50,7 +57,7 @@ type SwapTurn = { task_id: string; title: string; difficulty: Difficulty; day: L
     "give": { "task_id": "0b7c2f6e-3f0e-4f0c-9d5e-3f1f0c6a7f11", "title": "Süpürme", "difficulty": "medium", "day": "2027-01-07" },
     "take": { "task_id": "929cafb8-397a-4823-bff9-e4b5d5070388", "title": "Banyo", "difficulty": "hard", "day": "2027-01-08" }
   }],
-  "results": []
+  "closed": []
 }
 ```
 
@@ -66,17 +73,19 @@ type SwapTurn = { task_id: string; title: string; difficulty: Difficulty; day: L
 ```ts
 await supabase.rpc('open_swap', {
   p_household_id: household.id,
-  p_my_task_id: mine.id, p_my_day: mine.turn.day,
-  p_their_task_id: theirs.id, p_their_day: theirs.turn.day,
+  p_my_task_id: mine.id, p_my_day: mine.turn.day, p_my_difficulty: mine.difficulty,
+  p_their_task_id: theirs.id, p_their_day: theirs.turn.day, p_their_difficulty: theirs.difficulty,
   p_request_id: requestId, // özet açılınca bir kez üretilir, yeniden denemede aynı kalır
 });
 ```
-- Günler ekranda görünen günlerdir. Bu arada gün değiştiyse `swap_unavailable` döner, istek oluşmaz.
+- Günler ve zorluklar özette görünenlerdir. Biri bu arada değiştiyse `swap_unavailable` döner; istek oluşmaz, hak gitmez.
 - Hak, açılan her istekte azalır ve evin pazartesisinde yenilenir. Oluşmayan ve yinelenen istek sayılmaz.
 
 ## Yanıt ve sonuç
 - `p_swap_id`, `Swap.id` değeridir ve yineleme kimliği olarak yeter: aynı yanıt yinelenince hiçbir şey yazılmaz, başarı döner. Başka biçimde kapanmış istekte `swap_unavailable`.
-- **Sonuç:** İstek kabul edilince, reddedilince ya da düşünce gönderenin `results` listesine girer. `accepted: false` ret ile düşmeyi ayırmaz. Geri çekilen istek girmez. Gösterildikten sonra `dismiss_swap_result` çağrılır; yinelenebilir ve haber göndermez. Çağrı başarısızsa sonuç sonraki okumada yeniden gelir, bu yüzden uygulama gösterdiği `id` değerlerini açık kaldığı sürece hatırlar.
+- **Kapanan kart:** `incoming` ya da `outgoing` içinden çıkan isteğin `id` değeri `closed` içinde aranır. Yanıtı kaybolan ya da öbür telefondan verilen yanıtta da sonuç oradadır. Alanda bulunmuyorsa istek onun yanıtıyla kapanmamıştır (geri çekildi ya da düştü).
+- **Sonuç, bir kez:** `unseen: true` olan gösterilir ve `dismiss_swap_result` çağrılır. Görüldüğü sunucuda durur, kişinin bütün telefonları için geçerlidir; öbür telefonuna `tasks_changed` gider, eşine gitmez. Çağrı yinelenebilir. Başarısızsa sonuç sonraki okumada yeniden `unseen` gelir, bu yüzden uygulama gösterdiği `id` değerlerini açık kaldığı sürece hatırlar.
+- `closed` bir geçmiş değildir, listelenmez (H35.8): açıldığı haftadan sonraki haftanın sonuna, görülmediyse görülene kadar durur.
 - Biri ayrılınca evde kalan, yalnızca düşen isteğinin sonucunu alır.
 
 ## Hata → metin

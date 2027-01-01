@@ -197,15 +197,17 @@ async function calistir() {
   await bekle(SESSIZLIK_MS);
   const takasAc = () =>
     A.cagir('open_swap', {
-      p_household_id: ev.id, p_my_task_id: aninki.id, p_my_day: aninki.turn.day,
-      p_their_task_id: bninki.id, p_their_day: bninki.turn.day, p_request_id: randomUUID(),
+      p_household_id: ev.id, p_my_task_id: aninki.id, p_my_day: aninki.turn.day, p_my_difficulty: aninki.difficulty,
+      p_their_task_id: bninki.id, p_their_day: bninki.turn.day, p_their_difficulty: bninki.difficulty,
+      p_request_id: randomUUID(),
     });
   const ilkTakas = (await duyurulur('takas isteği', takasAc, [A, B], [C])).swaps.outgoing[0].id;
   esit('takas haberi kendi kimliğinden başka veri taşımaz', ['id'],
     [...new Set([A, B].flatMap((k) => k.gelen.flatMap((h) => Object.keys(h.veri))))]);
   esit('Baris haberden sonra isteği okur', ilkTakas, (await B.cagir('get_tasks')).swaps.incoming[0]?.id);
   await duyurulur('ret', () => B.cagir('reject_swap', { p_swap_id: ilkTakas }), [A, B], [C]);
-  await duyurulur('sonucu kaldırma', () => A.cagir('dismiss_swap_result', { p_swap_id: ilkTakas }), [], [A, B, C]);
+  await duyurulur('sonucu görme yalnızca gönderene', () =>
+    A.cagir('dismiss_swap_result', { p_swap_id: ilkTakas }), [A], [B, C]);
   const ikinciTakas = (await takasAc()).swaps.outgoing[0].id;
   await bekle(SESSIZLIK_MS);
   const kabul = () => B.cagir('accept_swap', { p_swap_id: ikinciTakas });

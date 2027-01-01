@@ -4,7 +4,7 @@
 -- Aynı anda gelen istekler supabase/scripts/api-ve-yaris-testi.sh içinde.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(142);
+select plan(148);
 
 insert into auth.users (id, email, raw_user_meta_data)
 select ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid,
@@ -82,9 +82,11 @@ create function pg_temp.sefer(ad text, kisi int default 1) returns text language
 $f$;
 -- Ekranda görünen günlerle istek açar. Görev görünmüyorsa (silinmiş, başka evin) bugünü gönderir.
 create function pg_temp.ac(kisi int, benim text, onun text, kayit text) returns text language sql as $f$
-  select pg_temp.sonuc(pg_temp.cagir(kisi, format('public.open_swap(%L, %L, %L, %L, %L, %L)', pg_temp.ev(),
+  select pg_temp.sonuc(pg_temp.cagir(kisi, format('public.open_swap(%L, %L, %L, %L, %L, %L, %L, %L)', pg_temp.ev(),
     pg_temp.gorev(benim), coalesce(pg_temp.satir(benim) #>> '{turn,day}', private.household_today(pg_temp.ev())::text),
+    (select difficulty from private.tasks where id = pg_temp.gorev(benim)),
     pg_temp.gorev(onun), coalesce(pg_temp.satir(onun) #>> '{turn,day}', private.household_today(pg_temp.ev())::text),
+    (select difficulty from private.tasks where id = pg_temp.gorev(onun)),
     pg_temp.istek(kayit))))
 $f$;
 create function pg_temp.takas(kayit text) returns uuid language sql as $f$
@@ -101,8 +103,8 @@ $f$;
 -- Sonda görülmemiş sonuçlar: olmayanların sayısı, kabul edilen varsa "kabul".
 create function pg_temp.takaslar(kisi int) returns text language sql as $f$
   select (s ->> 'remaining') || ' | gelen ' || l.incoming || ' | giden ' || l.outgoing || ' | olmayan '
-    || jsonb_array_length(jsonb_path_query_array(s, '$.results[*] ? (@.accepted == false)'))
-    || case when jsonb_path_exists(s, '$.results[*] ? (@.accepted == true)') then ' kabul' else '' end
+    || jsonb_array_length(jsonb_path_query_array(s, '$.closed[*] ? (@.unseen == true && @.outcome == "failed")'))
+    || case when jsonb_path_exists(s, '$.closed[*] ? (@.unseen == true && @.outcome == "accepted")') then ' kabul' else '' end
   from (select pg_temp.cagir(kisi, 'public.get_tasks()') -> 'swaps' as s) x
   cross join lateral (
     select coalesce(string_agg(w, ', ') filter (where yon = 'incoming'), '-') as incoming,
@@ -112,6 +114,12 @@ create function pg_temp.takaslar(kisi int) returns text language sql as $f$
       from (values ('incoming'), ('outgoing')) y(yon), jsonb_array_elements(s -> yon) e
     ) z
   ) l
+$f$;
+-- Kapanan isteğin, kişinin açısından sonucu; dönmüyorsa "yok".
+create function pg_temp.kapanan(kisi int, kayit text) returns text language sql as $f$
+  select coalesce((select (e ->> 'outcome') || case when (e ->> 'unseen')::boolean then ' yeni' else '' end
+    from jsonb_array_elements(pg_temp.cagir(kisi, 'public.get_tasks()') #> '{swaps,closed}') e
+    where e ->> 'id' = pg_temp.takas(kayit)::text), 'yok')
 $f$;
 create function pg_temp.haberler() returns text language plpgsql as $f$
 declare s text;
@@ -148,8 +156,10 @@ select is(pg_temp.yanitla(2, 'accept', 't1') || ' ' || pg_temp.haberler(), 'tama
 select is(pg_temp.sefer('Süpürme') || ' ; ' || pg_temp.sefer('Banyo', 2), '01-07 Kisi2 takas (Kisi1) swapped ; 01-08 Kisi1 takas (Kisi2) swapped', 'İki sefer birlikte değişir, kalıcı sorumlular aynı (H34.3)');
 select is(pg_temp.takaslar(1) || ' ; ' || pg_temp.takaslar(2), '1 | gelen - | giden - | olmayan 0 kabul ; 2 | gelen - | giden - | olmayan 0', 'İstek kalkar; kabulü yalnızca gönderen görür');
 savepoint sonuc;
+select is(pg_temp.kapanan(1, 't1') || ' ; ' || pg_temp.kapanan(2, 't1'), 'accepted yeni ; accepted', 'Alan, isteğin kendi kabulüyle kapandığını öbür telefonundan da bilir');
+delete from realtime.messages;
 select is(pg_temp.gordum(2, 't1') || ' ' || pg_temp.takaslar(1), 'tamam 1 | gelen - | giden - | olmayan 0 kabul', 'Alan, kabul sonucunu kaldıramaz');
-select is(pg_temp.gordum(1, 't1') || pg_temp.gordum(1, 't1') || pg_temp.yanitla(2, 'accept', 't1') || ' ' || pg_temp.takaslar(1), 'tamamtamamtamam 1 | gelen - | giden - | olmayan 0', 'Görülen kabul bir daha gelmez');
+select is(pg_temp.gordum(1, 't1') || pg_temp.gordum(1, 't1') || pg_temp.yanitla(2, 'accept', 't1') || ' ' || pg_temp.kapanan(1, 't1') || ' ' || pg_temp.haberler(), 'tamamtamamtamam accepted tasks_changed 1', 'Görülen kabul hiçbir telefonda yeni sayılmaz; haber yalnızca gönderene');
 rollback to sonuc;
 select is(pg_temp.yanitla(2, 'accept', 't1') || ' ' || pg_temp.haberler() || ' ' || pg_temp.satirlar(), 'tamam yok 1 istek 2 sefer', 'Yinelenen kabul ikinci işlem olmaz (H34.6)');
 select is(pg_temp.yanitla(2, 'reject', 't1') || ' ' || pg_temp.yanitla(1, 'withdraw', 't1'), 'swap_unavailable swap_unavailable', 'Kabul edilen takas geri alınmaz (H35.6)');
@@ -196,12 +206,15 @@ select is(pg_temp.sefer(ad), beklenen, 'Engel: ' || ad) from (values
   ('Ortak', '01-06 Birlikte (Birlikte) together'), ('Filtre', 'Kisi1 (Kisi1) as_needed'), ('Fatura', '01-20 Kisi1 (Kisi1)')) v(ad, beklenen);
 select is(pg_temp.ac(1, b, o, 'x'), 'swap_unavailable', 'Açılmaz: ' || b || ' > ' || o) from (values
   ('Ortak', 'Banyo'), ('Filtre', 'Banyo'), ('Banyo', 'Süpürme'), ('Süpürme', 'Bulaşık'), ('Süpürme', 'Süpürme'), ('Süpürme', 'Ortak'), ('Süpürme', 'Çiçek'), ('Çiçek', 'Banyo')) v(b, o);
-select is(pg_temp.sonuc(pg_temp.cagir(1, format('public.open_swap(%L, %L, %L, %L, %L, gen_random_uuid())', pg_temp.ev(), pg_temp.gorev('Süpürme'), g, pg_temp.gorev('Banyo'), '2027-01-08'))),
-  'swap_unavailable', 'Sıradaki sefer değil: ' || g) from unnest(array['2027-01-06', '2027-01-14']) g;
+select is(pg_temp.sonuc(pg_temp.cagir(1, format('public.open_swap(%L, %L, %L, %L, %L, %L, %L, gen_random_uuid())', pg_temp.ev(), pg_temp.gorev('Süpürme'), g1, z1, pg_temp.gorev('Banyo'), g2, z2))),
+  'swap_unavailable', concat_ws(' ', 'Ekrandaki eskimiş:', g1, z1, g2, z2)) from (values
+  ('2027-01-06', 'medium', '2027-01-08', 'hard'), ('2027-01-14', 'medium', '2027-01-08', 'hard'), ('2027-01-07', 'medium', '2027-01-15', 'hard'),
+  ('2027-01-07', 'easy', '2027-01-08', 'hard'), ('2027-01-07', 'medium', '2027-01-08', 'easy')) v(g1, z1, g2, z2);
 select is(pg_temp.sil('Banyo') || ' ' || pg_temp.ac(1, 'Süpürme', 'Banyo', 'x'), 'tamam swap_unavailable', 'Silinmiş görev');
 select is(pg_temp.sonuc(pg_temp.cagir(1, c)), 'invalid_input', 'Eksik girdi') from unnest(array[
-  format('public.open_swap(%L, null, null, null, null, gen_random_uuid())', pg_temp.ev()),
-  format('public.open_swap(%L, gen_random_uuid(), current_date, gen_random_uuid(), current_date, null)', pg_temp.ev())]) c;
+  format('public.open_swap(%L, null, null, null, null, null, null, gen_random_uuid())', pg_temp.ev()),
+  format('public.open_swap(%L, gen_random_uuid(), current_date, null, gen_random_uuid(), current_date, null, gen_random_uuid())', pg_temp.ev()),
+  format('public.open_swap(%L, gen_random_uuid(), current_date, 'easy', gen_random_uuid(), current_date, 'easy', null)', pg_temp.ev())]) c;
 select is(pg_temp.takaslar(1) || ' ' || pg_temp.satirlar(), '2 | gelen - | giden - | olmayan 0 0 istek 0 sefer', 'Oluşmayan istek sayılmaz (H33.4)');
 select pg_temp.an('2027-01-05 10:00+03');
 select is(pg_temp.sefer('Cam') || ' ' || pg_temp.ac(1, 'Süpürme', 'Cam', 'x'), '01-04 Kisi2 (Kisi2) overdue swap_unavailable', 'Gecikmiş iş takas edilmez');
@@ -210,6 +223,7 @@ rollback to temel;
 -- H33.4, H33.5: haftada iki istek --------------------------------------------------------------
 select is(pg_temp.ac(1, 'Süpürme', 'Banyo', 't1') || pg_temp.ac(1, 'Süpürme', 'Banyo', 't1') || ' ' || pg_temp.takaslar(1), 'tamamtamam 1 | gelen - | giden Süpürme>Banyo 01-07 | olmayan 0', 'Yinelenen açma tek istek');
 select is(pg_temp.yanitla(1, 'withdraw', 't1') || ' ' || pg_temp.takaslar(1) || ' ' || pg_temp.takaslar(2), 'tamam 1 | gelen - | giden - | olmayan 0 2 | gelen - | giden - | olmayan 0', 'Geri çekme: hak dönmez, sonuç yazmaz');
+select is(pg_temp.kapanan(1, 't1') || ' ; ' || pg_temp.kapanan(2, 't1'), 'withdrawn ; yok', 'Açan geri çektiğini, alan kendi yanıtı olmadığını bilir');
 select is(pg_temp.yanitla(1, 'withdraw', 't1') || ' ' || pg_temp.yanitla(2, 'accept', 't1') || ' ' || pg_temp.yanitla(2, 'reject', 't1'), 'tamam swap_unavailable swap_unavailable', 'Yinelenen geri çekme; geç yanıt E18');
 select is(pg_temp.ac(1, 'Süpürme', 'Banyo', 't1') || ' ' || pg_temp.takaslar(1), 'tamam 1 | gelen - | giden - | olmayan 0', 'Kapanmış isteğin yinelenmesi yenisini açmaz');
 select is(pg_temp.ac(1, 'Süpürme', 'Banyo', 't2') || pg_temp.yanitla(2, 'reject', 't2') || ' ' || pg_temp.ac(1, 'Süpürme', 'Banyo', 't3') || ' ' || pg_temp.takaslar(1), 'tamamtamam swap_limit 0 | gelen - | giden - | olmayan 1', 'Üçüncü istek E17');
@@ -239,9 +253,10 @@ select pg_temp.ac(1, 'Süpürme', 'Banyo', 't1');
 delete from realtime.messages;
 select is(pg_temp.yanitla(2, 'reject', 't1') || ' ' || pg_temp.haberler() || ' ' || pg_temp.sefer('Süpürme'), 'tamam tasks_changed 1, tasks_changed 2 01-07 Kisi1 (Kisi1)', 'Ret görevleri değiştirmez');
 select is(pg_temp.takaslar(1) || ' ; ' || pg_temp.takaslar(2), '1 | gelen - | giden - | olmayan 1 ; 2 | gelen - | giden - | olmayan 0', 'Sonuç yalnızca gönderene');
-select is(pg_temp.cagir(1, 'public.get_tasks()') #> '{swaps,results}', jsonb_build_array(jsonb_build_object('id', pg_temp.takas('t1'), 'accepted', false)), 'Sonuçta yalnızca isteğin kimliği var: neden ve kişi yok');
+select is(pg_temp.kapanan(1, 't1') || ' ; ' || pg_temp.kapanan(2, 't1') || ' ; ' || pg_temp.kapanan(3, 't1'), 'failed yeni ; declined ; yok', 'Gönderen reddi bilmez, alan kendi reddini bilir');
+select is(pg_temp.cagir(1, 'public.get_tasks()') #> '{swaps,closed}', jsonb_build_array(jsonb_build_object('id', pg_temp.takas('t1'), 'outcome', 'failed', 'unseen', true)), 'Sonuçta yalnızca isteğin kimliği var: neden ve kişi yok');
 select is(pg_temp.yanitla(2, 'reject', 't1') || pg_temp.gordum(2, 't1') || pg_temp.gordum(3, 't1') || ' ' || pg_temp.takaslar(1), 'tamamtamamtamam 1 | gelen - | giden - | olmayan 1', 'Başkası sonucu kaldıramaz');
-select is(pg_temp.gordum(1, 't1') || pg_temp.gordum(1, 't1') || ' ' || pg_temp.yanitla(2, 'reject', 't1') || ' ' || pg_temp.takaslar(1) || ' ' || pg_temp.haberler(), 'tamamtamam tamam 1 | gelen - | giden - | olmayan 0 yok', 'Görülünce bir daha gelmez, yinelenen ret geri getirmez');
+select is(pg_temp.gordum(1, 't1') || pg_temp.gordum(1, 't1') || ' ' || pg_temp.yanitla(2, 'reject', 't1') || ' ' || pg_temp.takaslar(1) || ' ' || pg_temp.haberler(), 'tamamtamam tamam 1 | gelen - | giden - | olmayan 0 tasks_changed 1', 'Görülünce bir daha gelmez, yinelenen ret geri getirmez');
 rollback to temel;
 select pg_temp.ac(1, 'Bulaşık', 'Banyo', 't1');
 select pg_temp.an('2027-01-04 23:59:59+03');
@@ -251,6 +266,7 @@ select is(pg_temp.yanitla(2, 'accept', 't1'), 'tamam', 'Son anda kabul');
 rollback to gece;
 select pg_temp.an('2027-01-05 00:00+03');
 select is(pg_temp.takaslar(1) || ' ; ' || pg_temp.takaslar(2), '1 | gelen - | giden - | olmayan 1 ; 2 | gelen - | giden - | olmayan 0', 'Önce gelen gün bitince düşer (H34.5)');
+select is(pg_temp.kapanan(1, 't1') || ' ; ' || pg_temp.kapanan(2, 't1'), 'failed yeni ; yok', 'Düşme gönderene ret gibi döner');
 select is(pg_temp.sefer('Banyo') || ' ; ' || pg_temp.sefer('Bulaşık') || ' ' || (select status from private.swap_requests), '01-08 Kisi2 (Kisi2) ; 01-05 Kisi1 (Kisi1) open', 'Görevler serbest; okuma yazmaz');
 select is(pg_temp.yanitla(2, y, 't1'), 'swap_unavailable', 'Düşene ' || y) from unnest(array['accept', 'reject']) y;
 select is(pg_temp.yanitla(1, 'withdraw', 't1') || ' ' || pg_temp.takaslar(1) || ' ' || pg_temp.satirlar(), 'swap_unavailable 1 | gelen - | giden - | olmayan 1 1 istek 0 sefer', 'Geri çekme de; içerik silinir, sonuç kalır');
@@ -266,7 +282,7 @@ insert into public.household_members (household_id, user_id, slot) values (pg_te
 select pg_temp.an('2027-01-10 12:00-08');
 select pg_temp.ekle('Kedi', 'easy', 'daily', null, 4, 3, 'b');
 create function pg_temp.bde(kayit text, gun text) returns text language sql as $f$
-  select pg_temp.sonuc(pg_temp.cagir(3, format('public.open_swap(%L, %L, %L, %L, %L, %L)', pg_temp.ev('b'), pg_temp.gorev('Çiçek'), gun, pg_temp.gorev('Kedi'), gun, pg_temp.istek(kayit))))
+  select pg_temp.sonuc(pg_temp.cagir(3, format('public.open_swap(%L, %L, %L, %L, %L, %L, %L, %L)', pg_temp.ev('b'), pg_temp.gorev('Çiçek'), gun, 'easy', pg_temp.gorev('Kedi'), gun, 'easy', pg_temp.istek(kayit))))
 $f$;
 select is(pg_temp.bde('b1', '2027-01-10'), 'tamam', 'B''de pazar');
 select pg_temp.an('2027-01-10 23:59:59-08');
@@ -351,7 +367,7 @@ select is(pg_temp.ac(3, 'Süpürme', 'Banyo', 'x') || ' ' || pg_temp.ac(4, 'Süp
 select is(pg_temp.takaslar(3), '2 | gelen - | giden - | olmayan 0', 'B hiçbir takas görmez');
 select is(pg_temp.takaslar(2), '1 | gelen Banyo>Süpürme 01-07 | giden Çöp>Bulaşık 01-04 | olmayan 0', 'İstekler yerinde');
 -- H33.7: tek üye
-select is(pg_temp.sonuc(pg_temp.cagir(3, format('public.open_swap(%L, %L, %L, %L, %L, gen_random_uuid())', pg_temp.ev('b'), pg_temp.gorev('Çiçek'), '2027-01-03', pg_temp.gorev('Çiçek'), '2027-01-03'))), 'member_left', 'Tek üyeli evde takas yok');
+select is(pg_temp.sonuc(pg_temp.cagir(3, format('public.open_swap(%L, %L, %L, %L, %L, %L, %L, gen_random_uuid())', pg_temp.ev('b'), pg_temp.gorev('Çiçek'), '2027-01-03', 'easy', pg_temp.gorev('Çiçek'), '2027-01-03', 'easy'))), 'member_left', 'Tek üyeli evde takas yok');
 rollback to temel;
 
 -- H35.7: ayrılma, hesap ve ev silme ------------------------------------------------------------------------------
@@ -367,6 +383,7 @@ select pg_temp.cagir(1, format('public.leave_household(%L)', pg_temp.uye(1)));
 select is(pg_temp.sefer('Banyo', 2) || ' ; ' || pg_temp.takaslar(2) || ' ' || pg_temp.satirlar(), '01-08 Kisi2 (Kisi2) ; 2 | gelen - | giden - | olmayan 0 2 istek 0 sefer', 'Açan ayrılınca da; yalnızca sayısı kalır');
 insert into public.household_members (household_id, user_id, slot) values (pg_temp.ev(), '00000000-0000-0000-0000-000000000004', 1);
 select is(pg_temp.takaslar(4), '2 | gelen - | giden - | olmayan 0', 'Yeni gelen iki hakla başlar, eskiyi görmez');
+select is(pg_temp.kapanan(4, 't1') || ' ' || pg_temp.kapanan(2, 't1'), 'yok yok', 'Kalkan takas kabul edilmiş diye dönmez');
 rollback to iki;
 delete from auth.users where id = '00000000-0000-0000-0000-000000000001';
 select is(pg_temp.sefer('Banyo', 2) || ' ' || pg_temp.satirlar(), '01-08 Kisi2 (Kisi2) 0 istek 0 sefer', 'Açanın hesabı silinince istekleri de silinir');
@@ -408,10 +425,10 @@ select throws_ok(c, '42501', null, 'Üyeye kapalı: ' || c) from unnest(array[
   'select private.task_list_json(null, null)']) c;
 set local role anon;
 select throws_ok('select public.' || c, '42501', null, 'anon: ' || c) from unnest(array[
-  'open_swap(null, null, null, null, null, null)', 'accept_swap(null)', 'reject_swap(null)', 'withdraw_swap(null)', 'dismiss_swap_result(null)']) c;
+  'open_swap(null, null, null, null, null, null, null, null)', 'accept_swap(null)', 'reject_swap(null)', 'withdraw_swap(null)', 'dismiss_swap_result(null)']) c;
 reset role;
 select throws_ok(format('select pg_temp.cagir(99, %L)', c), '42501', 'Hesap bulunamadı', 'Hesapsız: ' || c) from unnest(array[
-  'public.open_swap(null, null, null, null, null, null)', 'public.accept_swap(null)', 'public.dismiss_swap_result(null)']) c;
+  'public.open_swap(null, null, null, null, null, null, null, null)', 'public.accept_swap(null)', 'public.dismiss_swap_result(null)']) c;
 reset role;
 
 select * from finish();

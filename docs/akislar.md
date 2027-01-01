@@ -666,6 +666,7 @@ Her kişinin kendi kanalı vardır (`user:` ve hesap kimliği). Alıcıları her
 | `task_completions` ekleme, güncelleme (teşekkür de) | `notify_completions_changed` | `tasks_changed` | Evdekiler |
 | `rewards` yazma, kaldırma, "Yaptık" | Tetikleyici yok; `write_reward` ve `finish_reward` `notify_reward_changed` çağırır | `tasks_changed` | Evdekiler |
 | `swap_requests` açma, kabul, ret, geri çekme | Tetikleyici yok; `open_swap` ve `answer_swap` `notify_reward_changed` çağırır. Düşme, görevin ya da üyeliğin kendi haberiyle gelir | `tasks_changed` | Evdekiler |
+| Takas sonucunun görülmesi | Tetikleyici yok; `dismiss_swap_result` `notify_users` çağırır | `tasks_changed` | Yalnızca gönderen |
 | `expenses`, `budgets` ekleme, güncelleme, silme | `notify_expenses_changed` | `expenses_changed` | Evdekiler |
 | `household_members` ekleme, silme | `notify_household_changed` | `household_changed` | Evdekiler ve çıkan kişi |
 | `profiles` içinde ad | `notify_name_changed` | `household_changed` | Kişi ve ev arkadaşı |

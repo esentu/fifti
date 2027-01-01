@@ -195,8 +195,9 @@ begin
 end;
 $$;
 
--- Biri ayrılınca ya da hesabını silince (H35.7). Evde kalana yalnızca olmayan isteği
--- gösterilir; kabul edilmiş takas da kalktığı için onun sonucu artık doğru değildir.
+-- Biri ayrılınca ya da hesabını silince (H35.7). Kabul edilmiş takas da kalktığı için
+-- sonucu artık doğru değildir. Evde kalana yalnızca olmayan isteği gösterilir; eve yeni
+-- gelen, ayrılanın verdiği yanıtları kendisininmiş gibi görmez.
 create function private.end_swaps_of_left_home()
 returns trigger
 language plpgsql
@@ -204,16 +205,13 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform private.close_swap(r.id, 'lapsed')
-  from private.swap_requests r
-  where r.household_id = old.household_id and r.status = 'open';
-
   delete from private.swap_turns s where s.household_id = old.household_id;
   update private.swap_requests r
-  set unseen = false
-  where r.household_id = old.household_id
-    and r.unseen
-    and (r.requester_user_id = old.user_id or r.status = 'accepted');
+  set status = 'lapsed',
+      expires_on = null,
+      unseen = r.requester_user_id <> old.user_id
+        and (r.status = 'open' or (r.unseen and r.status <> 'accepted'))
+  where r.household_id = old.household_id and r.status <> 'withdrawn';
   return null;
 end;
 $$;
@@ -258,8 +256,9 @@ as $$
   where h.id = p_swap.household_id
 $$;
 
--- Yalnızca açık istekler, çağıranın kalan hakkı ve görmediği sonuçlar. Ret ile düşme
--- ayırt edilmez (H34.4); eşin hakkı ve kapanan istekler dönmez (H35.8).
+-- Açık istekler, çağıranın kalan hakkı ve onun açısından kapananlar. Gönderene ret ile
+-- düşme ayrı dönmez (H34.4); alana yalnızca kendi verdiği yanıtlar döner. Eşin hakkı
+-- dönmez.
 create function private.swaps_json(p_household_id uuid, p_caller uuid)
 returns jsonb
 language sql
@@ -272,9 +271,11 @@ as $$
       filter (where not x.mine and r.expires_on >= g.today), '[]'),
     'outgoing', coalesce(jsonb_agg(private.swap_json(r, g.member_id) order by r.expires_on, r.id)
       filter (where x.mine and r.expires_on >= g.today), '[]'),
-    'results', coalesce(
-      jsonb_agg(jsonb_build_object('id', r.id, 'accepted', r.status = 'accepted') order by r.id)
-      filter (where x.mine and (r.unseen or r.expires_on < g.today)), '[]')
+    'closed', coalesce(jsonb_agg(jsonb_build_object(
+        'id', r.id,
+        'outcome', o.outcome,
+        'unseen', x.mine and (r.unseen or r.status = 'open')) order by r.id)
+      filter (where o.outcome is not null), '[]')
   )
   from (
     select m.id as member_id, private.household_today(p_household_id) as today
@@ -283,6 +284,15 @@ as $$
   ) g
   left join private.swap_requests r on r.household_id = p_household_id
   cross join lateral (select coalesce(r.requester_user_id = p_caller, false) as mine) x
+  cross join lateral (
+    select case
+      when r.expires_on >= g.today then null
+      when r.status = 'accepted' then 'accepted'
+      when not x.mine then case when r.status = 'rejected' then 'declined' end
+      when r.status = 'withdrawn' then 'withdrawn'
+      else 'failed'
+    end as outcome
+  ) o
 $$;
 
 -- Tek fark: turn alanı. assignee görevin kalıcı sorumlusu olarak kalır.
@@ -401,11 +411,11 @@ $$;
 
 -- Fonksiyonlar ------------------------------------------------------------------
 
--- Günler ekranda görünen günlerdir: istek yalnızca o iki seferi kapsar. Görevlerden biri
--- uygun değilse nedeni ayrılmaz, swap_unavailable döner (E18); başka evin görevi de.
+-- Günler ve zorluklar ekranda görünenlerdir: kişi görmediği bir şeyi önermiş olmaz. Görevlerden
+-- biri değişmişse ya da uygun değilse nedeni ayrılmaz, swap_unavailable döner (E18); başka evin görevi de.
 create function private.open_swap(
-  p_household_id uuid, p_my_task_id uuid, p_my_day date,
-  p_their_task_id uuid, p_their_day date, p_request_id uuid
+  p_household_id uuid, p_my_task_id uuid, p_my_day date, p_my_difficulty text,
+  p_their_task_id uuid, p_their_day date, p_their_difficulty text, p_request_id uuid
 )
 returns jsonb
 language plpgsql
@@ -434,7 +444,8 @@ begin
       and r.request_id = p_request_id
   ) then
     return private.task_list_json(p_household_id, v_home.user_id);
-  elsif num_nulls(p_my_task_id, p_my_day, p_their_task_id, p_their_day, p_request_id) > 0 then
+  elsif num_nulls(p_my_task_id, p_my_day, p_my_difficulty,
+    p_their_task_id, p_their_day, p_their_difficulty, p_request_id) > 0 then
     return private.failure('invalid_input');
   end if;
 
@@ -460,8 +471,9 @@ begin
     where t.household_id = p_household_id
       and t.deleted_at is null
       and u.swap_obstacle is null
-      and (t.id, u.day, t.assignee_member_id)
-        in ((p_my_task_id, p_my_day, v_me), (p_their_task_id, p_their_day, v_partner))
+      and (t.id, u.day, t.difficulty, t.assignee_member_id) in (
+        (p_my_task_id, p_my_day, p_my_difficulty, v_me),
+        (p_their_task_id, p_their_day, p_their_difficulty, v_partner))
   ) < 2 then
     return private.failure('swap_unavailable');
   end if;
@@ -539,7 +551,7 @@ security definer
 set search_path = ''
 as $$ select private.answer_swap(p_swap_id, 'withdrawn') $$;
 
--- Gönderen sonucu gördü. Başkasının ya da olmayan istekte de ok döner, hiçbir şey yazılmaz.
+-- Gönderen sonucu gördü; öbür telefonu da haber alır, eşine haber gitmez. Başkasının ya da olmayan istekte de ok döner, hiçbir şey yazılmaz.
 create function private.dismiss_swap_result(p_swap_id uuid)
 returns jsonb
 language plpgsql
@@ -559,6 +571,9 @@ begin
       and r.household_id = v_home.household_id
       and r.requester_user_id = v_home.user_id
       and r.unseen;
+    if found then
+      perform private.notify_users('tasks_changed', array[v_home.user_id]);
+    end if;
   end if;
   return jsonb_build_object('ok', true);
 end;
@@ -597,8 +612,8 @@ $$;
 -- API ---------------------------------------------------------------------------
 
 create function public.open_swap(
-  p_household_id uuid, p_my_task_id uuid, p_my_day date,
-  p_their_task_id uuid, p_their_day date, p_request_id uuid
+  p_household_id uuid, p_my_task_id uuid, p_my_day date, p_my_difficulty text,
+  p_their_task_id uuid, p_their_day date, p_their_difficulty text, p_request_id uuid
 )
 returns jsonb
 language sql
@@ -606,7 +621,8 @@ volatile
 security invoker
 set search_path = ''
 as $$
-  select private.open_swap(p_household_id, p_my_task_id, p_my_day, p_their_task_id, p_their_day, p_request_id)
+  select private.open_swap(p_household_id, p_my_task_id, p_my_day, p_my_difficulty,
+    p_their_task_id, p_their_day, p_their_difficulty, p_request_id)
 $$;
 
 create function public.accept_swap(p_swap_id uuid)
@@ -655,13 +671,13 @@ revoke all on function
   private.swap_json(private.swap_requests, uuid),
   private.swaps_json(uuid, uuid),
   private.task_list_json(uuid, uuid),
-  private.open_swap(uuid, uuid, date, uuid, date, uuid),
+  private.open_swap(uuid, uuid, date, text, uuid, date, text, uuid),
   private.answer_swap(uuid, text),
   private.accept_swap(uuid),
   private.reject_swap(uuid),
   private.withdraw_swap(uuid),
   private.dismiss_swap_result(uuid),
-  public.open_swap(uuid, uuid, date, uuid, date, uuid),
+  public.open_swap(uuid, uuid, date, text, uuid, date, text, uuid),
   public.accept_swap(uuid),
   public.reject_swap(uuid),
   public.withdraw_swap(uuid),
@@ -669,12 +685,12 @@ revoke all on function
 from public, anon, authenticated, service_role;
 
 grant execute on function
-  private.open_swap(uuid, uuid, date, uuid, date, uuid),
+  private.open_swap(uuid, uuid, date, text, uuid, date, text, uuid),
   private.accept_swap(uuid),
   private.reject_swap(uuid),
   private.withdraw_swap(uuid),
   private.dismiss_swap_result(uuid),
-  public.open_swap(uuid, uuid, date, uuid, date, uuid),
+  public.open_swap(uuid, uuid, date, text, uuid, date, text, uuid),
   public.accept_swap(uuid),
   public.reject_swap(uuid),
   public.withdraw_swap(uuid),
