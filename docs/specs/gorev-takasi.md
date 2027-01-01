@@ -136,7 +136,7 @@ Bu işler kapsam onayından sonra GitHub'da açılır. Her birinde ilgili hikây
 | 5 | frontend | Haftalık hedef, ödül, ev sağlığı | H29-H31, H32.1, H32.8-H32.10 | 1, 3, 4 |
 | 6 | qa | Oyunun uçtan uca denemesi | İki telefon, oyun açık ve kapalı, hafta geçişi, ayrılma ve katılma; kurucu deneme listesi | 4, 5 |
 | 7 | design | Takas: istek açma, karşılama kartı, işaret | H33-H35'in bütün hâlleri TR ve EN çizildi; kurucu onayladı | AS-15, 6 |
-| 8 | backend | Takas isteği ve sefere özel sorumlu | H33.2-H33.5, H34.3-H34.7, H35; aynı anda istek ve sınır testleri | AS-15, 6 |
+| 8 | backend | Takas isteği ve sefere özel sorumlu | H33.2-H33.5, H34.3-H34.7, H35; aynı anda istek ve sınır testleri. `assignee` kalıcı sorumlu olarak kalır, seferin sorumlusu ayrı alanda döner. Takas sürerken görevin yalnızca başlığını düzenlemek takası kalıcı yapmaz | AS-15, 6 |
 | 9 | frontend | Takas akışı | H33-H35 | 7, 8 |
 | 10 | qa | Takasın uçtan uca denemesi; #107'nin kapanışı | #107'nin kriterleri, bildirim yerine uygulama içi kartla | 9 |
 
