@@ -114,3 +114,18 @@
 | 2027-01-01 | CTO kararı: Eve sonradan katılan ya da dönen kişi, evin eski aylardaki ortak iş sayısını da görür | Giderlerdeki kurucu kararıyla (AS-12) aynı kural; iki telefonda sayı aynı kalır (H24.7, #96) |
 | 2027-01-01 | CTO kararı: "Evden ayrılan birinin yaptığı işler de var" cümlesi, şu anki üyelerden hiçbirinin yapmadığı her işi kapsar; iki eski üyenin birlikte yaptığı iş de buna girer | Yoksa evin toplamıyla kişi sayıları arasındaki fark açıklamasız kalırdı (H23.6, #98, #99) |
 | 2027-01-01 | Kurucu kararı: Sprint 5 puanlı oyun ve görev takasıdır; önce oyun, sonra takas yapılır | Yapım sırasını izler; takas oyundan sonra başlar (#107, #108) |
+| 2027-01-01 | Kurucu kararı (AS-15): Takas yalnızca seçilen iki seferi değiştirir; kalıcı sorumlu aynı kalır | Kalıcı değişiklik görev düzenlemeden zaten yapılabiliyor; eksik olan "bu hafta yapamıyorum" yoluydu (#107, #108) |
+| 2027-01-01 | Kurucu kararı (AS-16): Takas oyun denenip bitince başlar; yetişmezse Sprint 6'nın ilk işi olur | Oyun eksiksiz çıkar; takas sonradan gelince bir şey bozulmaz (#107, #108) |
+| 2027-01-01 | CTO kararı: Hedefte her iş bir kez sayılır, teşekkür sayılmaz | Birlikte yapılan iş iki kez sayılsaydı her işi "birlikte" işaretlemek hedefi yarı emekle doldururdu (#108) |
+| 2027-01-01 | CTO kararı: Yarış puana geçer, iş sayısı yanında kalır | Plan "puanlı yarış"ı Sprint 5'e yazıyor; iki ayrı yarış kafa karıştırır. Teşekkür de kişinin puanındadır (#108) |
+| 2027-01-01 | CTO kararı: Hedef pazartesi belirlenir, hafta içinde yalnızca inebilir | Görev ekleyen kişi evi hedeften uzaklaştırmaz, silinen iş hedefi ulaşılmaz yapmaz. Bilinen risk: görev silerek hedef düşürülebilir; oyun iki kişinin güvenine dayanır (#108) |
+| 2027-01-01 | CTO kararı: Hafta pazartesi başlar, ayarı yok | Plandaki "hafta başlangıcı" seçimi şimdi bir ayar ekranı ister; ihtiyaç görülürse eklenir (#108) |
+| 2027-01-01 | CTO kararı: Kapalı dönemin işleri de puanlanır, eski kayıtlar doldurulur | Açıp kapatmak kayıt kaybettirmez (H25.4). Bilinen risk: eski işlerin zorluğu sonradan değiştirilmiş olabilir (#108) |
+| 2027-01-01 | CTO kararı: Geri alma iki üyeye de açık kalır | #27'deki "puan gelince yeniden bakılır" notuna yanıt: liste ortaktır, yanlış kayıt hemen düzelmelidir (#108) |
+| 2027-01-01 | CTO kararı: Ev sağlığı geçmişi değil, şu an bekleyen işi ölçer | Kaçan gün sonradan düzeltilemezdi ve ceza gibi kalırdı; böyle her düşüş yapılacak bir işle geri gelir (#108) |
+| 2027-01-01 | CTO kararı: Ayrılmada ödül metni silinir | Ödül o iki kişinindir, özel bir metin olabilir (#108) |
+| 2027-01-01 | CTO kararı: Açılan her istek haftalık 2 hakka sayılır | #107 "açılabilir" diyor; tek ve basit kural, art arda istek göndermeyi önler. Bilinen risk: yanlış açılan istek de bir hak götürür, bu yüzden özet göndermeden önce görünür (#108) |
+| 2027-01-01 | CTO kararı: Takas oyun kapalıyken de çalışır | Değişen şey sorumludur, puan değil; oyunu istemeyen ev de işini değiştirebilmeli (#108) |
+| 2027-01-01 | CTO kararı: "Son gününde düşer" kuralı, önce gelen günün sonu olarak okunur | Bugünkü işin isteği de yanıtlanabilir kalır; yoksa günlük görev takas edilemezdi (#108) |
+| 2027-01-01 | CTO kararı: Yalnızca sıradaki sefer seçilir | Gün seçtirmek ekranı büyütür. Bilinen eksik: bugünkü iş yapılmadan yarınki sefer takas edilemez (#108) |
+| 2027-01-01 | CTO kararı: 24 saat geçince teşekkür düğmesi gizlenir; kapalı işlemin nedeniyle görünmesi kuralının (G.8) istisnasıdır | Kapalı düğme satırları kalabalıklaştırır, teşekkür edilmediğini hatırlatırdı (#108) |
