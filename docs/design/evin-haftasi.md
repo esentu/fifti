@@ -33,6 +33,7 @@ Tamamı dokunulan tek kart: `surface`, kenarlık `outline`, `radius.lg`, iç bo�
 
 - **Yükseklik:** Bütün hâllerde aynıdır; ekran açıkken hedefe ulaşmak işleri kaydırmaz. Puan gelmeden de yeri ayrılır.
 - Oyunlaştırma ayarı, ekrandaki liste kurulurken henüz bilinmiyorsa şerit sonradan araya girmez; liste yeniden kurulunca gelir. İş listesi puan bilgisini beklemez ve onun hatasından etkilenmez.
+- **"Bugün" açıkken oyunlaştırma değişirse (H32.8):** Açılınca şerit, puanlar ve teşekkür düğmeleri liste yeniden kurulunca birlikte gelir; kayan satır yanlış işi tamamlatabilir. Kapatılınca hepsi hemen kalkar, buradaki kayma kabul edilir.
 - Son alınan bilgi ekrandayken yenileme başarısızsa şerit olduğu gibi kalır.
 - **Gün:** Bugün dahil sayılır: pazartesi 7, cumartesi 2, pazar `week.lastDay`. Günü ve haftayı sunucu verir.
 - Yeri: `bugun.md`, "Yerleşim".

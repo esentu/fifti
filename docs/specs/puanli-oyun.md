@@ -151,7 +151,7 @@ Evin bir üyesi olarak oyunu kapatabilmek ve iki telefonda aynı bilgiyi görmek
 - **H32.5** Biri ayrılınca ya da hesabını silince bekleyen ve açılmış ödül metinleri silinir; evde ödül varsa ayrılma onayı bunu söyler. Sonradan katılan kişi eski ödülleri görmez.
 - **H32.6** Eve katılan ya da dönen kişi süren haftanın ortak puanını ve hedefini görür; hedef değişmez. Ay yarışı H23.1'e uyar.
 - **H32.7** Ev silinince puan, teşekkür, hedef ve ödül de silinir. Üyesi olunmayan evin oyun bilgisi okunamaz ve değiştirilemez; arayüz atlanarak da test edilir.
-- **H32.8** Tamamlama, geri alma, teşekkür, hedef, ödül ve ayar değişikliği, iki telefonda da uygulama açık ve bağlantı varken 5 saniye içinde görünür. Haber kaçarsa H24.2 geçerlidir. Hafta ve gün değişince ekran kendiliğinden yeni haftaya geçer.
+- **H32.8** Tamamlama, geri alma, teşekkür, hedef, ödül ve ayar değişikliği, iki telefonda da uygulama açık ve bağlantı varken 5 saniye içinde görünür. Haber kaçarsa H24.2 geçerlidir. Tek istisna (CTO kararı): "Bugün" açıkken oyunlaştırma açılırsa şerit ve puanlar liste yeniden kurulunca gelir, çünkü kayan satır yanlış işi tamamlatabilir; kapatılınca hemen kalkar. Hafta ve gün değişince ekran kendiliğinden yeni haftaya geçer.
 - **H32.9** Yüklenirken ya da hata varken 0 puan, 0 sağlık ya da "hedef yok" görünmez (H24.4). İstek başarısızsa E8 ya da E9 ve yeniden deneme çıkar; çevrimdışı işlem saklanmaz. Yinelenen ödül ya da "Yaptık" isteği eşin sonraki değişikliğini ezmez.
 - **H32.10** Metinler Türkçe ve İngilizcede 0, 1 ve daha büyük sayılarda doğru okunur. Puan, hedef ve sağlık yalnızca renkle ya da çubukla anlatılmaz, sayı olarak da yazar ve ekran okuyucuda anlaşılır.
 
