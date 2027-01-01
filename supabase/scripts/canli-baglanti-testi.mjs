@@ -186,6 +186,34 @@ async function calistir() {
     B.cagir('remove_reward', { p_household_id: ev.id, p_request_id: randomUUID() }), [A, B], [C]);
   await duyurulur('ayarı kapatma', () => ayarla(B, false), [A, B], [C], AYAR);
 
+  console.log('# Görev takası (H34.8)');
+  const uyeler = (await A.cagir('get_my_household')).household.members;
+  const sorumlu = (k, baslik) =>
+    A.cagir('create_task', {
+      p_household_id: ev.id, p_title: baslik, p_difficulty: 'easy', p_repeat: 'daily', p_request_id: randomUUID(),
+      p_assignee_member_id: uyeler.find((u) => u.is_me === (k === A)).member_id,
+    });
+  const [{ task: aninki }, { task: bninki }] = [await sorumlu(A, 'Toz'), await sorumlu(B, 'Cam')];
+  await bekle(SESSIZLIK_MS);
+  const takasAc = () =>
+    A.cagir('open_swap', {
+      p_household_id: ev.id, p_my_task_id: aninki.id, p_my_day: aninki.turn.day,
+      p_their_task_id: bninki.id, p_their_day: bninki.turn.day, p_request_id: randomUUID(),
+    });
+  const ilkTakas = (await duyurulur('takas isteği', takasAc, [A, B], [C])).swaps.outgoing[0].id;
+  esit('takas haberi kendi kimliğinden başka veri taşımaz', ['id'],
+    [...new Set([A, B].flatMap((k) => k.gelen.flatMap((h) => Object.keys(h.veri))))]);
+  esit('Baris haberden sonra isteği okur', ilkTakas, (await B.cagir('get_tasks')).swaps.incoming[0]?.id);
+  await duyurulur('ret', () => B.cagir('reject_swap', { p_swap_id: ilkTakas }), [A, B], [C]);
+  await duyurulur('sonucu kaldırma', () => A.cagir('dismiss_swap_result', { p_swap_id: ilkTakas }), [], [A, B, C]);
+  const ikinciTakas = (await takasAc()).swaps.outgoing[0].id;
+  await bekle(SESSIZLIK_MS);
+  const kabul = () => B.cagir('accept_swap', { p_swap_id: ikinciTakas });
+  await duyurulur('kabul', kabul, [A, B], [C]);
+  esit('Ayse haberden sonra yeni sorumluyu okur', B.ad,
+    (await A.cagir('get_tasks')).tasks.find((t) => t.id === aninki.id).turn.assignee.display_name);
+  await duyurulur('yinelenen kabul', kabul, [], [A, B, C]);
+
   console.log('# Sahte haber');
   A.gelen.length = 0;
   const { data } = await acik.istemci.auth.getSession();

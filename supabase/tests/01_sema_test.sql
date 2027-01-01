@@ -2,7 +2,7 @@
 -- tablo RLS'siz kalırsa ya da fazladan yetki alırsa bu dosya kırılır.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(27);
+select plan(29);
 
 select columns_are('public', 'profiles',
   array['id', 'display_name', 'created_at'], 'profiles sütunları');
@@ -36,6 +36,11 @@ select columns_are('private', 'week_plan', array['household_id', 'task_id', 'day
 select columns_are('private', 'rewards', array['id', 'household_id', 'title', 'opened_week'],
   'Ödülde yalnızca metin var: tutar, bağlantı ya da yazan kişi yok (H30.3)');
 select columns_are('private', 'reward_requests', array['household_id', 'request_id'], 'reward_requests sütunları');
+
+select columns_are('private', 'swap_requests',
+  array['id', 'household_id', 'requester_user_id', 'request_id', 'week_start', 'status', 'expires_on', 'unseen'],
+  'Takas isteğinde görev, gerekçe ya da zaman damgası yok');
+select columns_are('private', 'swap_turns', array['household_id', 'task_id', 'day', 'assignee_member_id', 'request_id'], 'swap_turns sütunları');
 
 select is_empty(
   $$select table_schema, table_name, column_name
@@ -112,7 +117,9 @@ select results_eq(
       ('private.get_game_setting'), ('private.get_month_chores'), ('private.set_game_enabled'),
       ('public.get_game_setting'), ('public.get_month_chores'), ('public.set_game_enabled'),
       ('private.finish_reward'), ('private.get_home_week'), ('private.remove_reward'), ('private.set_reward'),
-      ('public.finish_reward'), ('public.get_home_week'), ('public.remove_reward'), ('public.set_reward')
+      ('public.finish_reward'), ('public.get_home_week'), ('public.remove_reward'), ('public.set_reward'),
+      ('private.accept_swap'), ('private.dismiss_swap_result'), ('private.open_swap'), ('private.reject_swap'), ('private.withdraw_swap'),
+      ('public.accept_swap'), ('public.dismiss_swap_result'), ('public.open_swap'), ('public.reject_swap'), ('public.withdraw_swap')
     ) v(f) order by 1$$,
   'Yalnızca authenticated, yalnızca izin verilen fonksiyonları çağırabilir'
 );
