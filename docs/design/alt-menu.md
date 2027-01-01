@@ -13,7 +13,7 @@ Hikâyeler: H8, H16.1. Evi olan kullanıcının dört ana ekranını birbirine b
 
 - Dört sekme eşit genişliktedir; yazı her zaman görünür, işaret tek başına kullanılmaz.
 - Menü dört ana ekranda sabittir, içerikle kaymaz. Açılış, giriş, ev seçimi ve formlarda yoktur.
-- Sayı rozeti ya da bildirim noktası yoktur.
+- Sayı rozeti yoktur. Tek nokta, yanıt bekleyen takas isteğidir (#126): başka sekme seçiliyken "Bugün" işaretinin sağ üstünde 10px `link` renginde daire, çevresinde 2px `surface`. Yazıyı ve işareti kaydırmaz. "Bugün" seçiliyken görünmez; orada kart ya da haber çubuğu vardır (`gorev-takasi.md`). İstek yanıtlanınca ya da kapanınca kalkar. Gönderenin bekleyen isteği ve sonuçlar nokta göstermez.
 
 ## Görünüm
 - Zemin `surface`, üstte 1px `divider`. En az `size.tabBar` yüksek; altına telefonun güvenli alanı eklenir.
@@ -40,5 +40,5 @@ Hikâyeler: H8, H16.1. Evi olan kullanıcının dört ana ekranını birbirine b
 Alt güvenli alanı menü ekler. `Screen` sekme içinde kendi alt güvenli alanını eklememelidir, yoksa altta çift boşluk kalır.
 
 ## Ekran okuyucu
-- Kapsayıcı `accessibilityRole="tablist"`, sekmeler `tab`, `accessibilityState={{ selected }}`. Etiket sekme metnidir; işaret gizlenir.
+- Kapsayıcı `accessibilityRole="tablist"`, sekmeler `tab`, `accessibilityState={{ selected }}`. Etiket sekme metnidir; işaret gizlenir. Nokta varken etiket `swap.tabLabel`; nokta belirince `swap.arrived` bir kez duyurulur.
 - Sekme değişince odak yeni ekranın başlığına gelir.

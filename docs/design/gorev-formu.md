@@ -11,7 +11,7 @@ Görev ekleme ve düzenleme aynı ekrandır. Alt menüsü yoktur. Hikâyeler: H8
 6. Yalnızca ayda bir: seçenek kutuları `field.monthDay.label`, 1-31. 29, 30 ya da 31 seçiliyken altında `field.monthDay.shortMonths`
 7. Seçenek listesi `field.assignee.label`: `task.assignee.together`, `task.assignee.me`, varsa diğer kişinin adı. Tek üyeliyken `together` satırının içinde `task.assignee.togetherLater` (`caption`)
 8. Seçenek kutuları `field.difficulty.label`, 3 sütun: `task.difficulty.easy`, `medium`, `hard`. Oyunlaştırma açıkken her kutuda adın altında puanı (`points.count.*`, `caption`; seçilide `onPrimary`): 5, 10, 20 (H26.1, #110). Ekran okuyucu "Orta, 10 puan" okur. Zorluk değişince hedef ya da eski puanlar hakkında uyarı çıkmaz
-9. Yalnızca düzenlemede: kart `taskForm.last.title`, sonra `xl` boşlukla `taskDelete.action`
+9. Yalnızca düzenlemede: kart `taskForm.last.title`, kart `swap.form.title` (`gorev-takasi.md`; oyunlaştırma kapalıyken de), sonra `xl` boşlukla `taskDelete.action`
 10. Alt çubuk: mesaj kutusu yeri ve ana düğme `taskForm.add` ya da `taskForm.save`
 
 **Alt çubuk:** Düğme formun dibinde kaybolmasın diye ekranın altında sabittir; `background` zemin, üstte 1px `divider`, güvenli alanın üstünde. Klavye açılınca klavyenin üstüne çıkar: başlığı yazan kişi düğmeyi görür (#31). Düğmeye basınca klavye kapanır.

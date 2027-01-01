@@ -10,7 +10,7 @@ Alt menünün ikinci sekmesi: evin bütün görevleri. Hikâyeler: H9.1, H9.5, H
 **Satır:** Tamamı dokunulur, görev formunu düzenleme hâlinde açar; sağda "›". En az 44px, satırlar arası 1px `divider`.
 - Başlık (`label`)
 - Tekrar (`caption`, `textMuted`): `task.repeat.daily`, `task.repeat.weeklyOn`, `task.repeat.monthlyOn` ya da `task.repeat.asNeeded`
-- Sorumlu işareti ve adı, "Bugün"deki gibi
+- Sorumlu işareti ve adı, "Bugün"deki gibi; takas edilmiş seferde "Sen (takas)"
 - Gün (`caption`): geciktiyse `task.overdue`, değilse `task.next`. "Gerektiğinde" görevde yoktur.
 
 **Sıra:** Gecikenler, sıradaki güne göre öbürleri, en sonda "Gerektiğinde"; eşitlikte başlığa göre. Buradan görev tamamlanmaz; tamamlama yeri "Bugün"dür.

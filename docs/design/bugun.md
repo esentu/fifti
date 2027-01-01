@@ -1,6 +1,6 @@
 # Bugün
 
-Alt menünün ilk sekmesi ve ana ekran. Hikâyeler: H8.1, H11, H12; oyun açıkken H26, H28, H29.2. Kullanan işler: #25, #31, #32. Oyunun tasarımı: #110.
+Alt menünün ilk sekmesi ve ana ekran. Hikâyeler: H8.1, H11, H12; oyun açıkken H26, H28, H29.2. Kullanan işler: #25, #31, #32. Oyunun tasarımı: #110, görev takası: #126.
 
 Ekran tek soruya cevap verir: bugün ne kaldı? Daireye bir dokunuş işi tamamlar; başka hiçbir şey seçmek gerekmez.
 
@@ -9,11 +9,13 @@ Ekran tek soruya cevap verir: bugün ne kaldı? Daireye bir dokunuş işi tamaml
 2. Altında sunucunun verdiği gün (`textMuted`): "26 Aralık Cumartesi" / "Saturday, December 26". Onun altında, iş varsa `today.remaining` (`captionStrong`); gecikenleri ve bugünün işlerini sayar, "Gerektiğinde" sayılmaz.
 3. Mesaj kutusu yeri
 4. Davet kartı, yalnızca tek üyeliyken: `LinkCard`, `today.invite.title`, `today.invite.body`. Dokununca "Ev" sekmesi açılır (H8.1).
+   İki üyede bekleyen takas isteği varsa aynı yerde karşılama kartı (`gorev-takasi.md`).
 5. Durum kartı ya da bölümler. Sıra: `today.section.overdue`, `today.section.due`, `today.section.asNeeded`, `today.section.done`. Boş bölümün başlığı da görünmez.
+6. Kişinin kendi gönderdiği, yanıt bekleyen takas (`gorev-takasi.md`)
 
 Her bölüm bir karttır (`Card`, başlığı bölüm adı); satırlar arasında 1px `divider`. Bölüm içinde sıra: gecikenlerde en eski gün önce, sonra başlığa göre.
 
-**Oyunlaştırma açıkken** tek ek kart **hafta şerididir** (`evin-haftasi.md`): 4 ile 5 arasında durur, ona dokununca "Evin haftası" açılır. İşlerin üstünde en çok bir kart olur: davet kartı varken ya da evde hiç görev yokken şerit listenin en altına iner. Ödül, ev sağlığı ve yarış bu ekranda yazmaz. Oyunlaştırma kapalıyken ekran bu dosyanın geri kalanındaki gibidir; puan, teşekkür ve şerit yoktur.
+**Oyunlaştırma açıkken** tek ek kart **hafta şerididir** (`evin-haftasi.md`): 4 ile 5 arasında durur, ona dokununca "Evin haftası" açılır. İşlerin üstünde en çok bir kart olur: davet kartı ya da takas isteği varken ya da evde hiç görev yokken şerit listenin en altına iner. Ödül, ev sağlığı ve yarış bu ekranda yazmaz. Oyunlaştırma kapalıyken ekran bu dosyanın geri kalanındaki gibidir; puan, teşekkür ve şerit yoktur.
 
 ## Görev satırı
 
@@ -26,7 +28,7 @@ Her bölüm bir karttır (`Card`, başlığı bölüm adı); satırlar arasında
 
 - Daire 28px (`size.check`), dokunma alanı 44x44. Boşken kenarlık `outline` 2px; doluyken zemin `primary`, işaret `onPrimary`.
 - Başlık kesilmez, alt satıra geçer; üstü çizilmez.
-- Sorumlu: 16px işaret (evi kuran mercan yarım, katılan mavi yarım, "Birlikte" tam logo; süs) ve yanında metin: `task.assignee.you`, kişinin adı ya da `task.assignee.together`.
+- Sorumlu: 16px işaret (evi kuran mercan yarım, katılan mavi yarım, "Birlikte" tam logo; süs) ve yanında metin: `task.assignee.you`, kişinin adı ya da `task.assignee.together`. Bu seferi takas edilmiş işte `task.assignee.swapped`.
 - Geciken satır kırmızı değildir ve uyarı işareti taşımaz; yalnızca düştüğü günü söyler.
 - Kimin yaptığı: `task.done.me`, `task.done.other`, `task.done.together`. Kişi evden ayrıldıysa `%{name}` yerine `task.formerMember` gelir (H14.5).
 
@@ -36,11 +38,12 @@ Her bölüm bir karttır (`Card`, başlığı bölüm adı); satırlar arasında
    - Başlık: görevin adı
    - İki düğme: ön seçim ana düğme ve üstte, diğeri ikincil düğme. Dokununca görev öyle tamamlanır ve panel kapanır.
    - Tek üyeli evde `task.choose.together` kapalı ve altta durur; altında `task.choose.togetherLater`.
+   - Kendi işinde ve "Birlikte" işte metin düğmesi `swap.action`; yapılamıyorsa kapalı ve altında nedeni (`gorev-takasi.md`)
    - Metin düğmesi `task.edit`: görev formu açılır (`gorev-formu.md`)
    - Metin düğmesi `common.cancel`
 3. **Yanlış kişi kaydedildiyse:** Geri alınır, sonra panelden seçilir.
 
-**Satırlar parmağın altından kaymaz:** Tamamlanan iş, hangi telefondan tamamlanırsa tamamlansın, ekran açıkken kendi yerinde dolu daireyle kalır; "Geri al" da orada durur. `today.section.done` bölümüne, liste yeniden kurulunca geçer: sekme değişip dönülünce, uygulama öne gelince, aşağı çekilince ya da gün değişince. Böylece art arda dokunan kişi yanlışlıkla sıradaki işi tamamlamaz. Diğer telefonda eklenen görev kendi bölümünün sonuna gelir.
+**Satırlar parmağın altından kaymaz:** Tamamlanan iş, hangi telefondan tamamlanırsa tamamlansın, ekran açıkken kendi yerinde dolu daireyle kalır; "Geri al" da orada durur. `today.section.done` bölümüne, liste yeniden kurulunca geçer: sekme değişip dönülünce, uygulama öne gelince, aşağı çekilince ya da gün değişince. Böylece art arda dokunan kişi yanlışlıkla sıradaki işi tamamlamaz. Diğer telefonda eklenen görev kendi bölümünün sonuna gelir. Ekran açıkken gelen takas isteği de listeyi itmez, altta haber çubuğu çıkar (`gorev-takasi.md`).
 
 - Sekme açılınca ve uygulama öne gelince eldeki liste hemen dizilir. Ardından sunucudan gelen değişiklikler yerinde gösterilir; yanıt beklenirken dokunan kişinin satırı kaymaz. Aşağı çekince gelen yeni liste dizilir.
 - Tamamlanan satır kısalmaz: geciken işin gün satırı kalkınca da yüksekliği korunur, "Geri al"ın yeri önceden ayrılır.
@@ -110,9 +113,10 @@ Hepsi boş durum kartıdır (`ortak-bilesenler.md`).
 | E12 | Üstteki mesaj kutusu | Liste yenilenir, satır kalkar |
 | E13 | Satırın içinde, düğmesiz | Görev tamamlanmış kalır |
 | E14 | Üstteki mesaj kutusu | Liste tek üyeli hâle geçer, görev yapılacak kalır |
+| E8, E9, E17, E18 (takas) | `gorev-takasi.md` | |
 
 ## Ekran okuyucu
-- Sıra: başlık, ekle, gün, kalan iş, mesaj, davet kartı, bölümler. Bölüm adları başlık rolündedir.
+- Sıra: başlık, ekle, gün, kalan iş, mesaj, haber çubuğu, davet ya da karşılama kartı, bölümler, bekleyen takas. Bölüm adları başlık rolündedir.
 - Daire: `checkbox`, `accessibilityState={{ checked, busy }}`, etiketi `task.completeLabel`, ipucu ön seçimin metni.
 - Satırın ortası: düğme; etiket başlık, sorumlu ve varsa düştüğü gün. "⋯" gizlenir, çünkü aynı paneli açar.
 - Tamamlanan satırın ortası düz metindir: başlık, kimin yaptığı ve oyun açıksa puan ("Çöpü çıkar, İkinci yaptı, 5 puan"); görünen puan ayrıca okunmaz. Teşekkür düğmesi `thanks.actionLabel`; gönderirken `thanks.sending`, bitince `thanks.sent` duyurulur ve odak satırda kalır. Teşekkür almak duyurulmaz.

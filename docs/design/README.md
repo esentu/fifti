@@ -1,6 +1,6 @@
 # Tasarım
 
-Kaynak: `docs/specs/`. İşler: #4 (Sprint 1), #28 (Sprint 2), #65 (Sprint 3), #97 (Sprint 4), #110 (Sprint 5, puanlı oyun).
+Kaynak: `docs/specs/`. İşler: #4 (Sprint 1), #28 (Sprint 2), #65 (Sprint 3), #97 (Sprint 4), #110 ve #126 (Sprint 5, puanlı oyun ve görev takası).
 
 Kod okumadan bakmak için `onizleme.html` dosyasını tarayıcıda aç: bütün ekranlar açık ve koyu temada, Türkçe ve İngilizce.
 
@@ -17,6 +17,7 @@ Kod okumadan bakmak için `onizleme.html` dosyasını tarayıcıda aç: bütün 
 | `evin-haftasi.md` | Oyun açıkken: haftanın hedefi, ödül, ev sağlığı; "Bugün"deki hafta şeridi ve ödül formu |
 | `gorevler.md` | Evin bütün görevleri |
 | `gorev-formu.md` | Görev ekleme, düzenleme, silme |
+| `gorev-takasi.md` | Takas önerme, gelen isteği yanıtlama, bekleyen istek, takas işareti |
 | `giderler.md` | Ayın giderleri, toplam, bütçeden kalan |
 | `gider-formu.md` | Gider ekleme, düzenleme, silme |
 | `butce.md` | Aylık bütçe |

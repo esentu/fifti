@@ -5,7 +5,7 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 - Dil: sade, sıcak, "sen". Hata metni kişiyi suçlamaz, ne yapılacağını söyler.
 - `%{ad}` yerine değer gelir. Türkçede değere ek getirilmez (`%{home}'i` gibi), çünkü ek ada göre değişir.
 - `\n` satır sonudur.
-- E1-E11 numaraları `docs/specs/hesap-ve-ev.md`, E12-E14 `gorevler-ve-bugun.md`, E15 `evden-ayrilma.md`, E16 `giderler.md` içindedir.
+- E1-E11 numaraları `docs/specs/hesap-ve-ev.md`, E12-E14 `gorevler-ve-bugun.md`, E15 `evden-ayrilma.md`, E16 `giderler.md`, E17-E18 `gorev-takasi.md` içindedir.
 
 ## Açılış ve ortak
 
@@ -215,6 +215,68 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `weekday.short.fri` | Cum | Fri |  |
 | `weekday.short.sat` | Cmt | Sat |  |
 | `weekday.short.sun` | Paz | Sun |  |
+
+## Görev takası
+
+Diğer kişiden "diğer kişi" ya da adıyla söz edilir; "eşin" yazılmaz, ev arkadaşı ve aile evleri de vardır.
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `swap.action` | Takas öner | Suggest a swap | H33; panelde ve formda |
+| `swap.title` | Takas öner | Suggest a swap | Ekran başlığı |
+| `swap.subtitle` | Bu işi, diğer kişinin bir işiyle bir seferliğine değiştirebilirsin. | You can trade this chore for one of the other person's, just this once. |  |
+| `swap.yours` | Senin işin | Your chore |  |
+| `swap.pick` | Hangi işle değişsin? | Which chore would you like instead? |  |
+| `swap.empty.title` | Şu an değişilecek iş yok | Nothing to swap with right now | H33.2 |
+| `swap.empty.body` | Diğer kişinin takasa uygun bir işi olunca burada görünür. | When the other person has a chore that can be swapped, it shows up here. |  |
+| `swap.summary` | Takasın özeti | Your swap |  |
+| `swap.you` | Sen yapacaksın | You'll do | Takas ikilisi |
+| `swap.other` | %{name} yapacak | %{name} will do | Takas ikilisi |
+| `swap.difficulty` | %{difficulty}, %{points} | %{difficulty}, %{points} | "Zor, 20 puan"; oyunlaştırma kapalıyken yalnızca zorluk |
+| `swap.once` | Yalnızca bu sefer için geçerli; görevlerin sorumlusu değişmez. Kalıcı değişiklik için görevi düzenle. | This is just for this time; the chores stay assigned as they are. To change that for good, edit the task. | H33.3 |
+| `swap.onceShort` | Yalnızca bu sefer için. | Just this once. | Karşılama kartı |
+| `swap.seen` | %{name} isteği Fifti'yi açınca görür. | %{name} will see it when they open Fifti. | H34.2 |
+| `swap.lastDay` | Yanıt için son gün: %{date}. | Last day to answer: %{date}. | H34.5; `date.today`, `date.tomorrow` ya da tarih |
+| `swap.lastDayHint` | Sonra kendiliğinden kapanır. | After that it closes by itself. | Özette ve gönderenin kartında `swap.lastDay` ardından |
+| `swap.left.one` | Bu hafta %{count} takas hakkın var | You have %{count} swap left this week | H33.5 |
+| `swap.left.other` | Bu hafta %{count} takas hakkın var | You have %{count} swaps left this week | H33.5 |
+| `swap.leftHint` | Gönderilen her istek bir hak kullanır, geri çeksen de. | Each request you send uses one, even if you take it back. | H33.4 |
+| `swap.send` | İsteği gönder | Send request |  |
+| `swap.sending` | İstek gönderiliyor | Sending your request | Yalnızca ekran okuyucu |
+| `swap.sent` | İstek gönderildi. Yanıt gelene kadar Bugün ekranının altında durur. | Request sent. It stays at the bottom of the Today screen until there's an answer. |  |
+| `swap.request` | Takas isteği | Swap request | Karşılama kartı |
+| `swap.accept` | Kabul et | Accept | H34.1 |
+| `swap.accepting` | Takas kabul ediliyor | Accepting the swap | Yalnızca ekran okuyucu |
+| `swap.decline` | Bu sefer olmasın | Not this time | H34.1 |
+| `swap.declining` | Yanıtın gönderiliyor | Sending your answer | Yalnızca ekran okuyucu |
+| `swap.buttonLabel` | %{action}: %{mine}, %{theirs} | %{action}: %{mine}, %{theirs} | Yalnızca ekran okuyucu; kabul, ret ve geri çekme |
+| `swap.accepted` | Takas tamam. İki iş bu seferlik yer değiştirdi. | It's a swap. The two chores have traded places, just this once. | İki kişide de |
+| `swap.declined` | Tamam, görevler olduğu gibi kaldı. | Okay, the chores stay as they were. | Yanıtlayan görür |
+| `swap.closed` | Bu istek kapandı. Görevler olduğu gibi kaldı. | This request is closed. The chores stay as they were. | Yanıtlamadan kapandıysa |
+| `swap.failed` | Takas bu sefer olmadı. | The swap didn't work out this time. | H34.4; gönderene bir kez |
+| `swap.arrived` | Takas isteği geldi | You have a swap request | Haber çubuğu |
+| `swap.show` | Göster | Show | Haber çubuğu |
+| `swap.ok` | Tamam | OK | Haber çubuğu |
+| `swap.tabLabel` | %{tab}, takas isteği var | %{tab}, swap request waiting | Yalnızca ekran okuyucu; sekmedeki nokta |
+| `swap.pending` | Yanıt bekleyen takas | Swap waiting for an answer | Gönderenin kartı |
+| `swap.withdraw` | İsteği geri çek | Take back request | H33.6 |
+| `swap.withdrawing` | İstek geri çekiliyor | Taking back your request | Yalnızca ekran okuyucu |
+| `swap.withdrawn` | İstek geri çekildi. | Request taken back. |  |
+| `task.assignee.swapped` | %{who} (takas) | %{who} (swap) | H34.3; "Sen (takas)" |
+| `swap.form.title` | Takas | Swap | Görev formundaki kart |
+| `swap.form.body` | Bu sefer yapamayacaksan diğer kişinin bir işiyle değiştirebilirsin. | If you can't do it this time, you can trade it for one of the other person's chores. |  |
+| `swap.form.mine` | Bu seferi takasla sende. | It's yours this time, through a swap. |  |
+| `swap.form.theirs` | %{name} bu seferi takasla aldı. | %{name} has it this time, through a swap. |  |
+| `swap.form.returns` | Sonraki seferde eski hâline döner. | It goes back to normal next time. | H35.1 |
+| `swap.form.pendingHint` | Tekrarı, günü, sorumlusu ya da zorluğu değişirse istek kapanır. | If you change how often, which day, who does it or how hard it is, the request closes. | H35.4 |
+| `swap.reason.single` | İkinci kişi katılınca kullanabilirsin. | You can use this once the second person joins. | H33.7 |
+| `swap.reason.together` | Bu iş zaten ikinizin. | This one already belongs to both of you. | H33.2 |
+| `swap.reason.asNeeded` | Belirli bir günü olmadığı için takas edilemez. | It has no set day, so it can't be swapped. | H33.2 |
+| `swap.reason.overdue` | Günü geçtiği için takas edilemez. Diğer kişi yine tamamlayabilir. | Its day has passed, so it can't be swapped. The other person can still do it. | H33.2 |
+| `swap.reason.pending` | Bu iş yanıt bekleyen bir takasta. | This chore is in a swap that's waiting for an answer. | H33.2 |
+| `swap.reason.swapped` | Bu seferi zaten takas edildi. | It's already been swapped this time. | H33.2 |
+| `swap.reason.unknown` | Takas bilgisi şu an alınamadı. | Can't check swaps right now. |  |
+| `swap.reason.unsaved` | Önce değişikliklerini kaydet. | Save your changes first. |  |
 
 ## Görev silme
 
@@ -518,3 +580,5 @@ Yalnızca oyunlaştırma açıkken görünür (H32.1).
 | `error.memberLeft` | Diğer kişi evden ayrılmış. Seçimini kontrol et. | The other person has left the home. Check your choice. | E14 |
 | `error.lastMember` | Evde artık yalnızca sen varsın. Çıkmak istersen evi silebilirsin. | You're the only one left in this home. To leave, you can delete it. | E15 |
 | `error.expenseDeleted` | Bu gider silinmiş. | This expense has been deleted. | E16 |
+| `error.swapLimit` | Bu hafta 2 takas açtın. Pazartesi yeniden açabilirsin. | You've opened 2 swaps this week. You can open more on Monday. | E17 |
+| `error.swapChanged` | Bu takas artık geçerli değil. Liste yenilendi. | This swap is no longer available. The list has been updated. | E18 |
