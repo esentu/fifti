@@ -117,7 +117,7 @@ Hepsi boş durum kartıdır (`ortak-bilesenler.md`).
 | E8, E9, E17, E18 (takas) | `gorev-takasi.md` | |
 
 ## Ekran okuyucu
-- Sıra: başlık, ekle, gün, kalan iş, mesaj, haber çubuğu, davet ya da karşılama kartı, bölümler, bekleyen takas. Bölüm adları başlık rolündedir.
+- Sıra: başlık, ekle, gün, kalan iş, mesaj, davet ya da karşılama kartı, bölümler, bekleyen takas, en sonda haber çubuğu. Bölüm adları başlık rolündedir.
 - Daire: `checkbox`, `accessibilityState={{ checked, busy }}`, etiketi `task.completeLabel`, ipucu ön seçimin metni.
 - Satırın ortası: düğme; etiket başlık, sorumlu ve varsa düştüğü gün. "⋯" gizlenir, çünkü aynı paneli açar.
 - Tamamlanan satırın ortası düz metindir: başlık, kimin yaptığı ve oyun açıksa puan ("Çöpü çıkar, İkinci yaptı, 5 puan"); görünen puan ayrıca okunmaz. Teşekkür düğmesi `thanks.actionLabel`; gönderirken `thanks.sending`, bitince `thanks.sent` duyurulur ve odak satırda kalır. Teşekkür almak duyurulmaz.

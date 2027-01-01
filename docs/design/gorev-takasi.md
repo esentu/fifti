@@ -177,7 +177,7 @@ Aynı anda bir çubuk vardır; gelen istek öndedir. Kendiliğinden kaybolmaz, l
 ## Ekran okuyucu
 - İkilinin her kutusu tek öğe: "Sen yapacaksın: Yerleri sil, bugün, zor, 20 puan".
 - Karşılama kartının başlığı başlık rolündedir. Düğmeler `swap.buttonLabel` ile okunur: "Kabul et: Yerleri sil, Çamaşırları yıka" (önce kendi yapacağı). Yanıttan ve geri çekmeden sonra sonuç bir kez duyurulur, odak kartın başlığına gelir. Aynı sonuç hem kartta hem çubuktaysa bir kez duyurulur.
-- Çubuk çıkınca metni bir kez duyurulur, odak yerinden oynamaz; sırada mesaj kutusundan hemen sonradır. `swap.show` odağı kartın başlığına taşır. "Diğer telefondaki değişiklik duyurulmaz" kuralının istisnasıdır.
+- Çubuk çıkınca metni bir kez duyurulur, odak yerinden oynamaz; ekranın dibinde sabit durduğu için sırada içeriğin sonundadır. `swap.show` odağı kartın başlığına taşır. "Diğer telefondaki değişiklik duyurulmaz" kuralının istisnasıdır.
 - Kapalı `swap.action`: etiketi düğme, ipucu neden.
 - Özet açılınca odak başlığında, kapanınca açan satırdadır. Liste satırı: ad, gün, zorluk.
 - Yükleme etiketleri: `swap.sending`, `swap.accepting`, `swap.declining`, `swap.withdrawing`.
