@@ -790,6 +790,12 @@ describe('puan ve teşekkür', () => {
     expect(size(screen.getByText(text))).toEqual(before);
   });
 
+  test('#121: "Gerektiğinde" görevde bu yer ayrılmaz', async () => {
+    await openGame([{ title: 'Çöp' }, { title: 'Ampul', repeat: 'as_needed' }]);
+    const text = fill(tr.task.done.other, { name: 'Can' });
+    expect(screen.getAllByText(text, { includeHiddenElements: true })).toHaveLength(1);
+  });
+
   test('#122: en büyük yazıda bölünen "Teşekkür et" sola yaslıdır', async () => {
     await textScale(3.1);
     await openGame([{ title: 'Çöp' }], [[CAN]]);

@@ -860,6 +860,30 @@ describe('#124: ayrılma onayından önce ödül bilinmiyorsa', () => {
     expect(button(tr.homeLeave.action)).toBeEnabled();
   });
 
+  test('H14.8: ayrılmanın yanıtı kaybolduysa yeniden basınca "Evden ayrıldın" yazar', async () => {
+    await openToday();
+    await pressTab(tr.tab.home);
+    await wait(300);
+    // Ayrılma sunucuda tamamlanır; yanıtı da ardından gelen okumalar da telefona ulaşmaz.
+    for (const name of ['leave_household', 'get_my_household', 'get_home_week']) {
+      server.lostReplies.add(name);
+    }
+    await press(tr.homeLeave.action);
+    await confirm();
+    await see(tr.error.offline);
+    expect(server.households[0].members).toEqual([CAN]);
+    // Haftanın okunamadığı sekme açılınca görülür; ödül artık bilinmez.
+    await pressTab(tr.tab.today);
+    await pressTab(tr.tab.home);
+    await wait(300);
+    server.lostReplies.clear();
+    await press(tr.homeLeave.action);
+    await seeTitle(tr.homeChoice.title);
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(bodies('leave_household')).toHaveLength(1);
+    await see(tr.homeLeave.done);
+  });
+
   test('bu sırada başka sekmeye geçildiyse onay açılmaz', async () => {
     await openHome('Film gecesi');
     server.failures.clear();

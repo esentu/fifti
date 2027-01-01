@@ -166,8 +166,9 @@ export function TodayRow({ task, members, actions, game = null, onOpen }: TodayR
                   </AppText>
                 )}
               </View>
-              {/* Uzun adlı eş işi yapınca yazısı iki satıra inebilir; yeri önceden ayrılır. */}
-              {partner && (
+              {/* Uzun adlı eş işi yapınca yazısı iki satıra inebilir; yeri önceden ayrılır. "Gerektiğinde"
+                  görevde yazı satırın altındadır, yer gerekmez. */}
+              {partner && task.repeat !== 'as_needed' && (
                 <View
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"

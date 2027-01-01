@@ -203,7 +203,8 @@ export function useHomeState() {
     await perform('check', async () => {
       const result = await getHomeWeek();
       if (result.ok ? result.week.household_id !== home.id : result.failure === 'homeChanged') {
-        return { homeId: home.id, action: 'rejected' };
+        // Yanıtı kaybolan ayrılma ya da silme tamamlanmış olabilir; sonucu yine yazar (H7.7, H14.8).
+        return uncertain ?? { homeId: home.id, action: 'rejected' };
       }
       if (result.ok) hasReward = result.week.has_reward;
       else {
