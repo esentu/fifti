@@ -24,7 +24,8 @@ Tamamı dokunulan tek kart: `surface`, kenarlık `outline`, `radius.lg`, iç bo�
 | Hedef sürüyor | - | Çubuk |
 | Hedefe ulaşıldı | `week.short.reached`; zemin `highlightSurface`, bütün yazılar `text` | Dolu çubuk |
 | "Yaptık" denmemiş açık ödül var (önceki haftadan da olabilir) | `week.short.reward`; `week.short.reached` yerine geçer. Zemin yalnızca bu haftanın hedefine ulaşıldıysa sarı | Çubuk |
-| Bu hafta hedef yok, tekrarlı görev var | Solda yalnızca puan (`points.count.*`); gün yazmaz | `week.goal.startsMonday` (`caption`, `textMuted`) |
+| Bu hafta hedef yok, gelecek haftanın planı 0'dan büyük | Solda yalnızca puan (`points.count.*`); gün yazmaz | `week.goal.startsMonday` (`caption`, `textMuted`) |
+| Bu hafta hedef yok, tekrarlı görev var ama gelecek haftaya da gün düşmüyor (ör. yalnızca aylık görev) | Aynı | `week.goal.none` (`caption`, `textMuted`) |
 | Bu hafta hedef yok, tekrarlı görev yok | Aynı | Boş |
 | Ulaşılmış hedefin planı silmelerle 0'a indi | Solda yalnızca puan, sağda `week.short.reached`; zemin sarı | Boş |
 | Puan henüz gelmedi | Yalnızca `week.title` ve dönen gösterge | - |
@@ -54,7 +55,7 @@ Yığın ekranıdır; alt menüsü yoktur, geri düğmesi ve geri hareketi çal�
 | --- | --- |
 | Sürüyor | `week.goal` (`caption`, `textMuted`), `week.progress` (`title`), çubuk, `week.daysLeft` ya da `week.lastDay` (`caption`, `textMuted`), iki üyede `week.goal.together` (`caption`, `textMuted`) |
 | Ulaşıldı | Zemin `highlightSurface`, bütün yazılar `text`. `week.goal` yerine 40px logo (süs), yanında `week.goal.reached` (`heading`) ve `week.goal.reachedBody` (`body`; tek üyede `week.goal.reachedBodySingle`). Gerisi aynı |
-| Hedef yok | `week.goal`, `points.count.*` (`title`), altında `week.goal.startsMonday` ya da tekrarlı görev yoksa `week.goal.needsTasks` (`body`, `textMuted`). Çubuk, gün, "/" ve yüzde yok |
+| Hedef yok | `week.goal`, `points.count.*` (`title`), altında tek cümle (`body`, `textMuted`): gelecek haftanın planı 0'dan büyükse `week.goal.startsMonday`; değilse tekrarlı görev varken `week.goal.none`, yokken `week.goal.needsTasks` (H29.7). Görev değişince cümle de değişir; gelecek haftanın planını sunucu hesaplar. Çubuk, gün, "/" ve yüzde yok |
 | Ulaşılmış hedefin planı 0'a indi | "Ulaşıldı" gibi; `week.progress` yerine `points.count.*`, çubuk yok |
 
 - Kutlama iki yarımın tamamlanmasıdır: dolu logo ve sarı zemin. Konfeti, ses, animasyon ve ayrı pencere yoktur.

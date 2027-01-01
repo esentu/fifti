@@ -366,7 +366,8 @@ Yalnızca oyunlaştırma açıkken görünür (H32.1).
 | `week.goal.reached` | Haftanın hedefi tamam | You reached the weekly goal | H29.5; tek kişiye de iki kişiye de uyar |
 | `week.goal.reachedBody` | Birlikte başardınız. | You did it together. | İki üye |
 | `week.goal.reachedBodySingle` | Eline sağlık. | Nice work. | Tek üye (H29.10) |
-| `week.goal.startsMonday` | Yeni hedef pazartesi başlıyor. | A new goal starts on Monday. | H29.7, H29.8; tekrarlı görev varken |
+| `week.goal.startsMonday` | Yeni hedef pazartesi başlıyor. | A new goal starts on Monday. | H29.7, H29.8; yalnızca gelecek haftanın planı 0'dan büyükse |
+| `week.goal.none` | Bu hafta hedef yok. | There's no goal this week. | H29.7; tekrarlı görev var ama gelecek haftaya da gün düşmüyorsa |
 | `week.goal.needsTasks` | Hedef, tekrarlayan görevlerden oluşur. | The goal is built from repeating tasks. | H29.7; tekrarlı görev yokken |
 | `week.goal.together` | Birlikte yaptığınız iş hedefe bir kez sayılır. | A chore you do together counts once toward the goal. | H26.2; iki üye ve hedef varken |
 | `week.notUpdated` | Haftanın bilgileri güncellenemedi. Ekranda son alınanlar var. | Couldn't update the week. You're seeing the last information we received. | H32.9; E8 ve E9'da |

@@ -65,7 +65,7 @@ Evin bir üyesi olarak ayın yarışını puanla görmek istiyorum ki kısa işl
 ### H28. Teşekkür
 Evin bir üyesi olarak eşimin yaptığı işe teşekkür etmek istiyorum ki fark ettiğimi bilsin.
 
-- **H28.1** Diğer kişinin tek başına yaptığı işe, tamamlandığı satırdan tek dokunuşla teşekkür edilir. Kendi işine ve birlikte yapılan işe teşekkür seçeneği görünmez.
+- **H28.1** Diğer kişinin tek başına yaptığı işe, tamamlandığı satırdan tek dokunuşla teşekkür edilir. Kendi işine ve birlikte yapılan işe teşekkür seçeneği görünmez. "Bugün" zaten açıkken gelen tamamlamada satırlar kaymasın diye seçenek, liste yeniden kurulunca çıkar; uygulama öne gelince, kişi ekrana dokunmadıysa ilk güncel veriyle birlikte görünür (CTO kararı).
 - **H28.2** Her tamamlamaya en çok bir teşekkür edilir ve yapana 2 puan ekler. Sunucu ikinci teşekkürü saymaz. Günlük puan sınırını aşmış işe de teşekkür edilir, ama iş puansız kaldıkça 2 puan eklenmez; iş sonradan puanlı olursa (H26.3) teşekkürün 2 puanı da sayılır.
 - **H28.3** Teşekkür, tamamlamadan sonraki 24 saat içinde edilir; geri almayla aynı yerlerden ulaşılır (H12.1). Süreyi sunucu denetler. Süre geçince düğme gizlenir; bu, G.8'in istisnasıdır (CTO kararı), çünkü kapalı düğme satırları kalabalıklaştırır ve teşekkür edilmediğini hatırlatırdı.
 - **H28.4** Teşekkür iki telefonda da satırda görünür. Geri alınamaz; iş geri alınırsa teşekkür ve 2 puanı da kalkar.
@@ -95,7 +95,7 @@ Evin bir üyesi olarak haftanın ortak hedefini görmek istiyorum ki aynı takı
 - **H29.4** Geçen haftadan gecikmiş iş ve "gerektiğinde" işler planda olmasa da evin puanına eklenir; kaçan bir işin yerini tutabilir.
 - **H29.5** Evin puanı hedefe eşit olunca ya da geçince hedefe ulaşılmıştır. Silme yüzünden hedefin inmesiyle de ulaşılabilir. Ulaşılan hedef görev değişikliğiyle kaybolmaz; yalnızca aynı hafta içindeki geri alma puanı hedefin altına düşürürse yeniden "sürüyor" olur.
 - **H29.6** Pazartesi 00:00'da haftanın sonucu kesinleşir. Sonradan yapılan geri alma kişinin ve ayın puanını düzeltir, biten haftanın sonucunu ve ödülünü değiştirmez. **Bilinen risk:** pazar yapılan iş pazartesi geri alınıp yeniden yapılırsa iki haftanın da ev puanına girebilir. Kişinin puanı yine bir kez sayılır.
-- **H29.7** Pazartesi planı 0 ise (görev yok, yalnızca "gerektiğinde" var ya da bu haftaya gün düşmüyor) o hafta hedef yoktur. "0 / 0", yüzde ya da "hedefe ulaştınız" yazmaz; puan kazanılır, tekrarlı görev varsa yeni hedefin pazartesi başlayacağı yazar. Silmelerle plan 0'a inerse aynı kural geçerlidir; önceden ulaşılmış hedef kalır.
+- **H29.7** Pazartesi planı 0 ise (görev yok, yalnızca "gerektiğinde" var ya da bu haftaya gün düşmüyor) o hafta hedef yoktur. "0 / 0", yüzde ya da "hedefe ulaştınız" yazmaz; puan kazanılır, yeni hedefin pazartesi başlayacağı yalnızca gelecek haftanın planı, şu anki görevlere göre 0'dan büyükse yazar. Değilse (ör. yalnızca günü düşmeyen aylık görev) bu hafta hedef olmadığı, tekrarlı görev yoksa hedefin tekrarlı görevlerden oluştuğu yazar. H29.8'deki cümle de bu koşula bağlıdır. Silmelerle plan 0'a inerse aynı kural geçerlidir; önceden ulaşılmış hedef kalır.
 - **H29.8** Hafta ortasında kurulan evde ve bu güncellemenin geldiği haftada ilk hedef sonraki pazartesi başlar; ekran bunu söyler.
 - **H29.9** Hedefe ulaşılmadan hafta biterse puan silinmez, hedef büyümez ve kaçırıldığı yazmaz. Yeni hafta 0'dan başlar.
 - **H29.10** Tek üyeli evde hedef aynı kuralla çalışır; metin ikinci bir kişi varmış gibi konuşmaz.

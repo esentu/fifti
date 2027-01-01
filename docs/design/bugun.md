@@ -51,7 +51,7 @@ Her bölüm bir karttır (`Card`, başlığı bölüm adı); satırlar arasında
 **Diğer kişi önce tamamladıysa (H11.5):** Hata yok; satır tamamlanmış hâle geçer ve `task.done.other` yazar.
 
 ## Puan ve teşekkür (oyunlaştırma açıkken)
-**Puan (H26.1):** Yalnızca tamamlanan satırda, "Geri al"ın hemen altında, sağa yaslı: `points.count.*` (`caption`, `textMuted`). Oradaki boşluğa sığdığı için satır uzamaz ve alttaki işler kaymaz. Yapılacak satırda puan yazmaz. Birlikte yapılan işte işin puanı bir kez yazar. Teşekkür edilen işte teşekkürün 2 puanı dahildir (10 yerine 12).
+**Puan (H26.1):** Yalnızca tamamlanan satırda, "Geri al" düğmesinin 44px'lik dokunma alanının **içinde**, yazının hemen altında, sağa yaslı: `points.count.*` (`caption`, `textMuted`). İki satır 22 + 20 = 42px'tir; düğme uzamaz. **İş tamamlanınca satırın yüksekliği değişmez**, alttaki işler kaymaz. Sağdaki yer, yapılacak satırda da "Geri al" ile iki haneli puanın ("22 puan") geniş olanı kadar ayrılır; yoksa başlık satır atlayabilir. Geri alınırken gösterge yalnızca "Geri al" yazısının yerine gelir. Yapılacak satırda puan yazmaz. Birlikte yapılan işte işin puanı bir kez yazar. Teşekkür edilen işte teşekkürün 2 puanı dahildir (10 yerine 12).
 
 **"Gerektiğinde":** Satırın altındaki her tamamlamada `task.points.label`: "Sen yaptın, 10 puan". Puansız tamamlamada kimin yaptığı, altında `task.points.limit`; "0 puan" yazmaz. Öndeki bir tamamlama geri alınınca yazılar sunucudaki yeni hâle göre değişir (H26.3).
 
@@ -68,10 +68,11 @@ Her bölüm bir karttır (`Card`, başlığı bölüm adı); satırlar arasında
 | İş bu arada geri alınmış | Satır yenilenir, hata gösterilmez |
 | Kendi işi, birlikte yapılan iş, tek üyeli ev, ayrılan kişinin işi | Düğme yok |
 
-- Ekran açıkken diğer telefondan tamamlanan satır, yerinde dururken düğmeyi göstermez: 44px'lik düğme alttaki işleri kaydırırdı. Düğme, liste yeniden kurulunca satırla birlikte `today.section.done` bölümünde gelir. "Gerektiğinde"deki yeni tamamlamada da böyledir.
+- Ekran zaten açıkken diğer telefondan gelen tamamlama satırı büyütmez, düğme o an görünmez: 44px'lik düğme alttaki işleri kaydırırdı. Düğme, liste yeniden kurulunca satırla birlikte `today.section.done` bölümünde gelir. "Gerektiğinde"deki yeni tamamlamada da böyledir.
+- **Uygulama öne gelince (CTO kararı):** Eldeki liste hemen dizilir. Kişi ekrana henüz dokunmadıysa (kaydırma da dokunmadır) ilk güncel veri gelince liste bir kez daha yeniden kurulur; eşin bu arada bitirdiği iş teşekkür düğmesiyle görünür. Dokunduysa yukarıdaki kural sürer, değişiklik yerinde gösterilir.
 - Dünkü işe, 24 saat dolmadıysa görev formundaki "Son tamamlama"dan teşekkür edilir.
 - Teşekkür edilmediği hiçbir yerde yazmaz; düğmenin yanında sayı, süre ya da nokta yoktur.
-- Yazı `LARGE_TEXT`ten büyükse "Geri al" ve puan satırın altına iner; "Gerektiğinde" alt satırlarında da düğme yazının altına geçer.
+- Yazı `LARGE_TEXT`ten büyükse "Geri al" satırın altına iner, puan da onun altında kendi satırında durur, ikisi de sola yaslıdır ve hiçbiri bölünmez; "Gerektiğinde" alt satırlarında da düğme yazının altına geçer.
 
 ## Geri alma
 - Onay sormaz. Yanıt gelene kadar düğme yükleniyor hâlindedir.
