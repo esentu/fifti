@@ -324,7 +324,7 @@
     "game": {
       "label": "Game mode",
       "on": "On",
-      "onHint": "Chores earn points. You see the weekly goal, reward, thank-yous, home health and the points race.",
+      "onHint": "Chores earn points. You see thank-yous and the points race.",
       "off": "Off",
       "offHint": "None of these are shown. Chores are still recorded, and their points appear if you turn it back on.",
       "single": "The points race and thank-yous appear once the second person joins.",

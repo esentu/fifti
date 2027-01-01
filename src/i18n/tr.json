@@ -324,7 +324,7 @@
     "game": {
       "label": "Oyunlaştırma",
       "on": "Açık",
-      "onHint": "İşler puan kazandırır. Haftalık hedef, ödül, teşekkür, ev sağlığı ve puan yarışı görünür.",
+      "onHint": "İşler puan kazandırır. Teşekkür ve puan yarışı görünür.",
       "off": "Kapalı",
       "offHint": "Bunların hiçbiri görünmez. İşler kaydedilmeye devam eder; yeniden açınca puanları da gelir.",
       "single": "Puan yarışı ve teşekkür, ikinci kişi katılınca görünür.",
