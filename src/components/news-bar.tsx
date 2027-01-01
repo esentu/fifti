@@ -11,7 +11,7 @@ import { Button } from './button';
 type NewsBarProps = {
   message: string;
   action: { label: string; onPress: () => void };
-  /** Çubuk ekranda ilk kez görününce çağrılır. */
+  /** Çubuk ekrandayken çağrılır; aynı yazıyla gelen yeni sonuçlar için yinelenir. */
   onShown?: () => void;
   onHeight: (height: number) => void;
 };
@@ -29,8 +29,10 @@ export function NewsBar({ message, action, onShown, onHeight }: NewsBarProps) {
     if (!visible || shown.current) return;
     shown.current = true;
     announceResult(message);
-    onShown?.();
-  }, [visible, message, onShown]);
+  }, [visible, message]);
+  useEffect(() => {
+    if (visible) onShown?.();
+  }, [visible, onShown]);
 
   return (
     <View

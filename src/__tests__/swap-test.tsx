@@ -643,6 +643,29 @@ describe('gönderen', () => {
     expect(screen.getAllByText(tr.swap.failed)).toHaveLength(2);
   });
 
+  test('çubuk açıkken gelen aynı sonuç da görülmüş sayılır, farklı sonuç sırasını bekler', async () => {
+    await openToday({
+      tasks: [...TASKS, { title: 'Ütü', assignee: ADA }, { title: 'Cam', assignee: CAN }],
+      before: () => void [adaAsks(), server.addSwap(ADA, task(3), task(4)), server.addSwap(ADA, task(3), task(4))],
+    });
+    const dismissed = () => bodies('dismiss_swap_result').map(({ p_swap_id: id }) => id);
+    await touch();
+    server.swaps[0].state = 'declined';
+    await news();
+    server.swaps[1].state = 'declined';
+    server.swaps[2].state = 'accepted';
+    await news();
+    expect(dismissed()).toEqual(['takas-1', 'takas-2']);
+    expect(said(tr.swap.failed)).toBe(1);
+    await press(tr.swap.ok);
+    await news();
+    expect(within(bar()!).getByText(tr.swap.accepted)).toBeTruthy();
+    expect(dismissed()).toEqual(['takas-1', 'takas-2', 'takas-3']);
+    await press(tr.swap.ok);
+    await news();
+    expect(bar()).toBeNull();
+  });
+
   test('"Bugün" kapalıyken gelen sonuç açılışta üstteki kutuda, bir kez', async () => {
     await openToday({ before: () => server.closeSwap(adaAsks(), 'declined') });
     expect(shown(tr.swap.failed)).toBe(true);
