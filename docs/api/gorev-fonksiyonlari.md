@@ -215,7 +215,7 @@ Sunucu, bir şey değişince o anki üyelerin her birine kendi kanalından haber
 
 | Olay | Ne değişti | Çağrılacak |
 | --- | --- | --- |
-| `tasks_changed` | Görev ekleme, düzenleme, silme, tamamlama, geri alma, teşekkür | `get_tasks` |
+| `tasks_changed` | Görev ekleme, düzenleme, silme, tamamlama, geri alma, teşekkür, ödül | `get_tasks`; oyun açıksa `get_home_week` (`hafta-fonksiyonlari.md`) |
 | `household_changed` | Üye katıldı ya da ayrıldı, bir üyenin adı ya da evin oyunlaştırma ayarı değişti, ev silindi | `get_my_household` ve `get_tasks` |
 
 ```ts
