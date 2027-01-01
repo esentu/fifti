@@ -93,7 +93,7 @@ function SwapForm({ homeId, opened, place }: SwapFormProps) {
   const { household } = useHome();
   const tasks = useTasks();
   const { list } = tasks;
-  const { open, close } = useFormExit(homeId, 'back');
+  const { open, close, closeTo } = useFormExit(homeId, 'back');
   const [summary, setSummary] = useState<Summary | null>(null);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -145,7 +145,7 @@ function SwapForm({ homeId, opened, place }: SwapFormProps) {
     if (result.failure === 'memberLeft') {
       tasks.apply(homeId, { notice: { place: 'today', kind: 'memberLeft' } });
       tasks.refreshAll();
-      close('/today');
+      closeTo('/today');
       return;
     }
     if (result.failure === 'swapChanged') {
@@ -176,7 +176,7 @@ function SwapForm({ homeId, opened, place }: SwapFormProps) {
   return (
     <>
       <Screen>
-        <TopBar left={<Button kind="text" label={t('common.cancel')} onPress={() => close()} />} />
+        <TopBar left={<Button kind="text" label={t('common.cancel')} onPress={close} />} />
         <View style={styles.heading}>
           <ScreenTitle>{t('swap.title')}</ScreenTitle>
           <AppText color="textMuted">{t('swap.subtitle')}</AppText>

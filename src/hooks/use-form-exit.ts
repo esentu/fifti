@@ -24,12 +24,13 @@ export function useFormExit(homeId: string, to: Href | 'back') {
     router.dismissTo('/today');
   }, [homeChanged, router]);
 
-  const close = (target = to) => {
+  const closeTo = (target: Href | 'back') => {
     if (!open.current) return;
     open.current = false;
     if (target === 'back') router.back();
     else router.dismissTo(target);
   };
 
-  return { open, close };
+  // Düğmeler basış olayını parametre olarak verir; hedef onunla karışmaz.
+  return { open, close: () => closeTo(to), closeTo };
 }

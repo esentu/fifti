@@ -309,7 +309,9 @@ describe('tamamlama', () => {
     expect(circle('Bulaşık').props.accessibilityHint).toBe(tr.task.choose.me);
     await fireEvent.press(row('Bulaşık'));
     expect(button(tr.task.choose.together)).toBeDisabled();
-    expect(screen.getByText(tr.task.choose.togetherLater)).toBeTruthy();
+    // Takasın nedeni de aynı cümledir (H33.7).
+    expect(button(tr.swap.action)).toBeDisabled();
+    expect(screen.getAllByText(tr.task.choose.togetherLater)).toHaveLength(2);
     await press(tr.common.cancel);
     await complete('Bulaşık');
     await see(tr.task.done.me);
@@ -583,9 +585,14 @@ describe('tamamlama', () => {
     home.members.pop();
     await complete('Bulaşık');
     await see(tr.error.memberLeft);
-    await see(tr.today.invite.title);
+    await waitFor(() =>
+      expect(circle('Bulaşık').props.accessibilityHint).toBe(tr.task.choose.me),
+    );
     expect(circle('Bulaşık')).not.toBeChecked();
-    expect(circle('Bulaşık').props.accessibilityHint).toBe(tr.task.choose.me);
+    // Davet kartı satırları kaydırmaz; liste yeniden dizilince gelir (#128).
+    gone(tr.today.invite.title);
+    await pull();
+    await see(tr.today.invite.title);
     await complete('Bulaşık');
     await see(tr.task.done.me);
   });
