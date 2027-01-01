@@ -44,14 +44,46 @@ if (ISLEM === 'katil') {
 // Ayrıldıktan sonra; önce ekrandan "Kodu yenile"ye basılmış olmalı.
 if (ISLEM === 'don') gir();
 if (ISLEM === 'gider') {
-  cagir('create_expense', {
+  output.es.gider = cagir('create_expense', {
     p_household_id: output.es.ev,
     p_amount: Number(KURUS),
-    p_category: 'groceries',
+    p_category: typeof KATEGORI === 'undefined' ? 'groceries' : KATEGORI,
     p_spent_on: cagir('get_expenses', {}).today,
     p_payer: output.es.uye,
     p_request_id: kimlik(),
     p_note: typeof NOT === 'undefined' ? null : NOT,
+  }).expense.id;
+}
+// Eşin son eklediği gider
+if (ISLEM === 'gider-kategori' || ISLEM === 'gider-onceki-ay') {
+  var bugun = cagir('get_expenses', {}).today;
+  // Ayın ilk gününden bir gün önce
+  var onceki = new Date(Date.parse(bugun.slice(0, 8) + '01') - 86400000).toISOString().slice(0, 10);
+  cagir('update_expense', {
+    p_expense_id: output.es.gider,
+    p_changes: ISLEM === 'gider-kategori' ? { category: KATEGORI } : { spent_on: onceki },
+    p_request_id: kimlik(),
+  });
+}
+if (ISLEM === 'gider-sil') cagir('delete_expense', { p_expense_id: output.es.gider });
+// Evdeki ilk "Gerektiğinde" görevi yapar; BIRLIKTE 'evet' ise iki kişi adına.
+if (ISLEM === 'is') {
+  var gorev = cagir('get_tasks', {}).tasks.filter(function (is) {
+    return is.repeat === 'as_needed';
+  })[0];
+  output.es.kayit = cagir('complete_task', {
+    p_task_id: gorev.id,
+    p_due_on: null,
+    p_together: typeof BIRLIKTE !== 'undefined' && BIRLIKTE === 'evet',
+    p_request_id: kimlik(),
+  }).task.last_completion.id;
+}
+if (ISLEM === 'is-geri-al') cagir('undo_completion', { p_completion_id: output.es.kayit });
+if (ISLEM === 'oyun') {
+  cagir('set_game_enabled', {
+    p_household_id: output.es.ev,
+    p_enabled: ACIK === 'evet',
+    p_request_id: kimlik(),
   });
 }
 if (ISLEM === 'butce') {
