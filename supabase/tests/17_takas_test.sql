@@ -231,7 +231,7 @@ select is(pg_temp.ac(1, 'Süpürme', 'Banyo', 't2') || ' ' || pg_temp.ac(2, 'Ç�
 savepoint dolu;
 -- Ayrılıp dönme: kişi 1
 select is(pg_temp.sonuc(pg_temp.cagir(1, format('public.leave_household(%L)', pg_temp.uye(1)))), 'tamam', 'Açan ayrılır');
-select is(pg_temp.takaslar(2), '1 | gelen - | giden - | olmayan 1', 'Kalanın isteği düşer, sonucu görür');
+select is(pg_temp.takaslar(2), '1 | gelen - | giden - | olmayan 0', 'Kalanın isteği düşer, yeni sonuç sayılmaz');
 insert into public.household_members (household_id, user_id, slot) values (pg_temp.ev(), '00000000-0000-0000-0000-000000000001', 1);
 select pg_temp.degistir('Süpürme', '{"sorumlu": 1}');
 select is(pg_temp.takaslar(1) || ' ' || pg_temp.ac(1, 'Süpürme', 'Banyo', 't4'), '0 | gelen - | giden - | olmayan 0 swap_limit', 'Dönünce sayı sıfırlanmaz, eski sonuç gösterilmez (H33.5)');
@@ -390,7 +390,7 @@ select is(pg_temp.sefer('Banyo', 2) || ' ' || pg_temp.satirlar(), '01-08 Kisi2 (
 select is(pg_temp.sonuc(pg_temp.cagir(2, format('public.delete_household(%L)', pg_temp.ev()))), 'tamam', 'Ev silinir');
 rollback to iki;
 delete from auth.users where id = '00000000-0000-0000-0000-000000000002';
-select is(pg_temp.sefer('Süpürme') || ' ; ' || pg_temp.takaslar(1), '01-07 Kisi1 (Kisi1) ; 0 | gelen - | giden - | olmayan 1', 'Alanın hesabı silinir');
+select is(pg_temp.sefer('Süpürme') || ' ; ' || pg_temp.takaslar(1), '01-07 Kisi1 (Kisi1) ; 0 | gelen - | giden - | olmayan 0', 'Alanın hesabı silinir');
 select is(pg_temp.sonuc(pg_temp.cagir(1, format('public.delete_household(%L)', pg_temp.ev()))) || ' ' || pg_temp.satirlar(), 'tamam 0 istek 0 sefer', 'Ev silinince takas kaydı kalmaz');
 rollback to iki;
 -- Gerektiği kadar tutma: bu ve geçen haftanın istekleri, görülmemiş sonuç
