@@ -2,12 +2,12 @@
 -- tablo RLS'siz kalırsa ya da fazladan yetki alırsa bu dosya kırılır.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(23);
 
 select columns_are('public', 'profiles',
   array['id', 'display_name', 'created_at'], 'profiles sütunları');
 select columns_are('public', 'households',
-  array['id', 'name', 'type', 'create_request_id', 'created_at', 'timezone'], 'households sütunları');
+  array['id', 'name', 'type', 'create_request_id', 'created_at', 'timezone', 'game_enabled'], 'households sütunları');
 select columns_are('public', 'household_members',
   array['id', 'household_id', 'user_id', 'slot', 'joined_at'], 'household_members sütunları');
 select columns_are('private', 'household_invites',
@@ -28,6 +28,8 @@ select columns_are('private', 'deleted_expenses',
 select columns_are('private', 'expense_edits', array['expense_id', 'request_id'], 'expense_edits sütunları');
 select columns_are('private', 'budgets', array['household_id', 'amount'], 'budgets sütunları');
 select columns_are('private', 'budget_requests', array['household_id', 'request_id'], 'budget_requests sütunları');
+select columns_are('private', 'game_setting_requests', array['household_id', 'request_id'],
+  'Ayarı kimin değiştirdiği tutulmaz (H25.3)');
 
 select is_empty(
   $$select table_schema, table_name, column_name
@@ -100,7 +102,9 @@ select results_eq(
       ('private.create_expense'), ('private.delete_expense'), ('private.get_expenses'),
       ('private.remove_budget'), ('private.set_budget'), ('private.update_expense'),
       ('public.create_expense'), ('public.delete_expense'), ('public.get_expenses'),
-      ('public.remove_budget'), ('public.set_budget'), ('public.update_expense')
+      ('public.remove_budget'), ('public.set_budget'), ('public.update_expense'),
+      ('private.get_game_setting'), ('private.get_month_chores'), ('private.set_game_enabled'),
+      ('public.get_game_setting'), ('public.get_month_chores'), ('public.set_game_enabled')
     ) v(f) order by 1$$,
   'Yalnızca authenticated, yalnızca izin verilen fonksiyonları çağırabilir'
 );

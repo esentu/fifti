@@ -265,6 +265,29 @@ for tablo in expenses deleted_expenses expense_edits budgets budget_requests; do
 done
 esit "oturumsuz gider listesi alınamaz" 401 "$(cagir "$ANON_KEY" get_expenses '{}')"
 
+echo "# Oyunlaştırma ve iş sayısı: API ve yalıtım"
+anahtarlar() { jq -r 'keys | join(",")' "$yanit"; }
+ORTAK_ALANLAR=current_month,day_ends_at,household_id,month,ok,today,total,view
+oyun=$(govde --arg ev "$EV_A" '{p_household_id: $ev, p_enabled: true, p_request_id: "eeeeeeee-0000-0000-0000-000000000001"}')
+esit "ayar kapalı başlar" "200 $EV_A false" "$(cagir "$A" get_game_setting '{}') $(alan '"\(.household_id) \(.game_enabled)"')"
+esit "ayar açılır" "200 true" "$(cagir "$A" set_game_enabled "$oyun") $(alan .game_enabled)"
+esit "değersiz ayar isteği reddedilir" 404 "$(cagir "$A" set_game_enabled "$(jq -c 'del(.p_enabled)' <<<"$oyun")")"
+esit "tek üyeli evde ayar açıkken de kişi sayısı yok" "200 $ORTAK_ALANLAR" "$(cagir "$A" get_month_chores '{}') $(anahtarlar)"
+esit "A evinin toplamını alır" "shared 1" "$(alan '"\(.view) \(.total)"')"
+cagir "$B" get_game_setting '{}' >/dev/null
+esit "B yalnızca kendi ayarını alır" "$EV_B false" "$(alan '"\(.household_id) \(.game_enabled)"')"
+cagir "$B" get_month_chores '{}' >/dev/null
+esit "B yalnızca kendi sayısını alır" "$EV_B 0" "$(alan '"\(.household_id) \(.total)"')"
+cagir "$B" set_game_enabled "$oyun" >/dev/null
+esit "B, A'nın ayar isteğini yineleyemez" '{"ok":false,"error":"not_member"}' "$(jq -c '{ok, error}' "$yanit")"
+esit "ayar tablodan okunamaz" 403 "$(istek GET '/rest/v1/households?select=game_enabled' "$A" '')"
+esit "ayar tablodan değiştirilemez" 403 "$(istek PATCH "/rest/v1/households?id=eq.$EV_A" "$A" '{"game_enabled":false}')"
+esit "game_setting_requests tablosu API'de yok" 404 "$(istek GET /rest/v1/game_setting_requests "$A" '')"
+for fonksiyon in get_game_setting get_month_chores; do
+  esit "oturumsuz $fonksiyon reddedilir" 401 "$(cagir "$ANON_KEY" $fonksiyon '{}')"
+done
+esit "oturumsuz ayar değiştirme reddedilir" 401 "$(cagir "$ANON_KEY" set_game_enabled "$oyun")"
+
 echo "# Ad değiştirme: API"
 esit "ad değişir" '200 {"ok":true,"display_name":"Barış"}' "$(cagir "$B" update_display_name '{"p_display_name":" Barış "}') $(jq -c '{ok, display_name}' "$yanit")"
 istek GET '/rest/v1/profiles?select=display_name' "$B" '' >/dev/null
@@ -333,6 +356,13 @@ sql 'truncate private.join_attempts'
 
 cagir "$C" join_household "{\"p_code\":\"$KOD_A\"}" >/dev/null
 esit "C doğru kodla A'nın evine katılır" "$EV_A ayse,cem" "$(alan '"\(.household.id) \([.household.members[].display_name] | join(","))"')"
+
+echo "# Yarış ve ortak görünüm: API'ye doğrudan istek (H23.2)"
+esit "açıkken iki üye yarışta" "200 race 1 ayse=1,cem=0" \
+  "$(cagir "$C" get_month_chores '{}') $(alan '"\(.view) \(.total) \([.members[] | "\(.display_name)=\(.count)"] | join(","))"')"
+esit "katılmadan önceki ayda kişi sayısı yok" "200 $ORTAK_ALANLAR" "$(cagir "$C" get_month_chores '{"p_month":"2026-01-01"}') $(anahtarlar)"
+esit "C kapatır" "200 false" "$(cagir "$C" set_game_enabled "$(jq -c '.p_enabled = false | .p_request_id = "eeeeeeee-0000-0000-0000-000000000002"' <<<"$oyun")") $(alan .game_enabled)"
+esit "kapalıyken kişi sayısı yok" "200 $ORTAK_ALANLAR" "$(cagir "$A" get_month_chores '{}') $(anahtarlar)"
 
 echo "# Ev fonksiyonları: aynı anda işlemler"
 P1=$(kimlik ayse); P2=$(kimlik baris); P3=$(kimlik cem); P4=$(kimlik deniz)
@@ -712,6 +742,38 @@ sql "$(ayril "$P2")" >/dev/null
 cakisti "önce ev silme, sonra gider ekleme" "$(evsil "$P1")" "$(gekle "$P1" $R2 shared)"
 esit "ekleyen not_member alır, gider kalmaz" "ok not_member 0 0" "$(sonuc ilk) $(sonuc ikinci) $(giderler)"
 
+echo "# Oyunlaştırma ayarı: aynı anda işlemler"
+oyna() { kisi "$1" "set_game_enabled('$EV', $2, '$3')"; } # kişi, açık mı, istek
+oyunu() { sql "select coalesce((select game_enabled::text from public.households), 'yok')"; }
+istekler() { sql "select count(*) from private.game_setting_requests"; }
+
+gorev daily
+cakisti "iki kişi ayarı ters yönde değiştirir" "$(oyna "$P1" true $R1)" "$(oyna "$P2" false $R2)"
+esit "son kaydedilen geçerli (H25.7)" "true false false" "$(yanit ilk .game_enabled) $(yanit ikinci .game_enabled) $(oyunu)"
+
+gorev daily
+cakisti "aynı ayar isteği iki kez" "$(oyna "$P1" true $R1)" "$(oyna "$P1" true $R1)"
+esit "ikisi de aynı değeri döndürür, tek istek kalır" "true true 1" "$(yanit ilk .game_enabled) $(yanit ikinci .game_enabled) $(istekler)"
+
+cakisti "önce eşin kapatması, sonra eski isteğin yinelemesi" "$(oyna "$P2" false $R2)" "$(oyna "$P1" true $R1)"
+esit "yineleme eşin seçimini ezmez" "ok false false" "$(sonuc ilk) $(yanit ikinci .game_enabled) $(oyunu)"
+
+gorev daily
+cakisti "önce ayrılma, sonra ayrılanın geç ayarı" "$(ayril "$P2")" "$(oyna "$P2" true $R1)"
+esit "ayrılan değiştiremez" "ok not_member false" "$(sonuc ilk) $(sonuc ikinci) $(oyunu)"
+
+gorev daily
+cakisti "önce ayar, sonra ayrılma" "$(oyna "$P2" true $R1)" "$(ayril "$P2")"
+esit "ayar evde kalır" "ok ok true" "$(sonuc ilk) $(sonuc ikinci) $(oyunu)"
+
+cakisti "önce ev silme, sonra ayar" "$(evsil "$P1")" "$(oyna "$P1" false $R2)"
+esit "ayar ve istekler kalmaz" "ok not_member yok 0" "$(sonuc ilk) $(sonuc ikinci) $(oyunu) $(istekler)"
+
+gorev daily
+cakisti "önce ayar, sonra eşin hesap silmesi" "$(oyna "$P1" true $R1)" "$(hesapsil "$P2")"
+esit "ikisi de tamamlanır, deadlock olmaz" "ok true 1" "$(sonuc ilk) $(oyunu) $(sql 'select count(*) from public.household_members')"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
 echo "# Ev silme ve ayrılmış kişinin hesap silmesi"
 # İkisi de aynı giderlere ve kayıtlara dokunur, ama ters sırada (#77).
 hatasiz() { cat "$gecici/ilk" "$gecici/ikinci" | grep ERROR || echo yok; }
@@ -795,7 +857,8 @@ for ((tur = 0; tur < 25; tur++)); do
   for is in "$(gekle "$P1" $R2 "$M2")" "$(gekle "$P2" $R2 "$M1")" "$(gduzenle "$P1" "{\"payer\": \"$M2\"}" $R1)" \
     "$(gduzenle "$P2" '{"amount": 150, "payer": "shared"}' $R2)" "$(gsil "$P1")" "$(gsil "$P2")" "$(butcele "$P1" 500 $R1)" \
     "$(butcele "$P2" 600 $R2)" "$(butcesil "$P1" $R3)" "$(ayril "$P2")" "$(adla "$P1" "c$tur")" "$(evsil "$P1")" \
-    "$(yap "$P1" true $R1)" "begin; $(hesapsil "$P2"); rollback" "$(kisi "$P2" "get_expenses()")"; do
+    "$(yap "$P1" true $R1)" "begin; $(hesapsil "$P2"); rollback" "$(kisi "$P2" "get_expenses()")" \
+    "$(oyna "$P1" true $R1)" "$(oyna "$P2" false $R2)" "$(kisi "$P1" "get_month_chores()")"; do
     psql "$DB_URL" -qAtX -c "$is" >>"$gecici/yuk" 2>&1 &
     surecler+=($!)
   done

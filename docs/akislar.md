@@ -378,10 +378,11 @@ erDiagram
     text name
     text type
     text timezone
+    bool game_enabled
   }
 ```
 
-`household_invites` kodu, bitiş zamanını (`expires_at`) ve kullanıldığı anı (`used_at`) tutar. `profiles.id`, Supabase Auth'taki `auth.users.id` değeridir; satır kayıtta kendiliğinden oluşur. Yanlış kod denemeleri ayrıca `join_attempts` tablosunda, hesap ve IP ile en çok yaklaşık 1 gün durur.
+`household_invites` kodu, bitiş zamanını (`expires_at`) ve kullanıldığı anı (`used_at`) tutar. `profiles.id`, Supabase Auth'taki `auth.users.id` değeridir; satır kayıtta kendiliğinden oluşur. `game_enabled` evin oyunlaştırma ayarıdır, yeni ve eski evlerde kapalı başlar; yazılmış istek kimlikleri `game_setting_requests` tablosundadır, kimin değiştirdiği tutulmaz. Yanlış kod denemeleri ayrıca `join_attempts` tablosunda, hesap ve IP ile en çok yaklaşık 1 gün durur.
 
 ### Görev ve tamamlama
 
@@ -411,6 +412,7 @@ erDiagram
 - `assignee_member_id` boşsa görev "Birlikte"dir; üyelik silinince kendiliğinden boşalır.
 - `done_by` ve `done_with` üyeliğe değil hesaba bağlıdır; kişi ayrılsa da kalır, hesap silinince boşalır.
 - Silinen görev (`deleted_at`) ve geri alınan kayıt (`undone_at`) satır olarak durur. Ev silinince hepsi gider.
+- Ayın biten iş sayısı saklanmaz; `get_month_chores` kayıtlardan hesaplar. Kişi kişi sayı yalnızca yarış görünümünde döner: ayar açık, iki üye var ve bakılan ay ikisinin de katıldığı aydan önce değil. Yoksa yalnızca evin toplamı döner.
 - Görevin durumu (`overdue`, `due`, `done` ...) saklanmaz; `private.tasks_json` her okumada hesaplar.
 
 ### Gider ve bütçe
@@ -468,7 +470,7 @@ sequenceDiagram
 - Kilit sırası her yerde aynıdır: kişi, ev, evin satırları. Hesap silme bir fonksiyon değildir; aynı sırayı `profiles` tetikleyicisi `lock_homes_of_deleted_profile` sağlar. Hesaba bağlanan yeni bir tablo eklenirse o tablonun evi de tetikleyiciye eklenir.
 - `public` fonksiyonlar yalnızca aynı adlı `private` fonksiyonu çağırır; kural `private`'takindedir.
 - Beklenen hatalar HTTP 200 ile `ok: false` ve `error` olarak döner. Hata adını ekrandaki metne [household.ts](../src/lib/household.ts), [tasks.ts](../src/lib/tasks.ts) ve [expenses.ts](../src/lib/expenses.ts) çevirir.
-- Sözleşme: [ev-fonksiyonlari.md](api/ev-fonksiyonlari.md), [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md), [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
+- Sözleşme: [ev-fonksiyonlari.md](api/ev-fonksiyonlari.md), [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md), [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md), [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md).
 
 ### Canlı haber
 
@@ -495,6 +497,7 @@ Her kişinin kendi kanalı vardır (`user:` ve hesap kimliği). Alıcıları her
 | `expenses`, `budgets` ekleme, güncelleme, silme | `notify_expenses_changed` | `expenses_changed` | Evdekiler |
 | `household_members` ekleme, silme | `notify_household_changed` | `household_changed` | Evdekiler ve çıkan kişi |
 | `profiles` içinde ad | `notify_name_changed` | `household_changed` | Kişi ve ev arkadaşı |
+| `households` içinde `game_enabled` | `notify_game_changed` | `household_changed` | Evdekiler |
 
 - `tasks_changed` gelince `get_tasks`, `expenses_changed` gelince `get_expenses`, `household_changed` gelince `get_my_household` ile ikisi birden çağrılır. 200 ms içinde gelenler birleşir. Evi olmayan kişide `get_my_household`, "Fifti ayarları" açıkken ayrıca `profiles` okunur.
 - "Giderler" bu oturumda hiç açılmadıysa `get_expenses` haberle çağrılmaz; ilk okuma sekme açılınca yapılır. Yalnızca bakılan ay okunur, öbür aylar açılınca yenilenir.
@@ -559,6 +562,15 @@ Sözleşme: [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
 | Bütçe ve kalan | [budget-form.tsx](../app/%28has-home%29/budget-form.tsx), [budget-saver.ts](../src/lib/budget-saver.ts) (yineleme), [expense-summary.tsx](../src/components/expense-summary.tsx), [use-expenses.ts](../src/hooks/use-expenses.ts) | `set_budget`, `remove_budget`, `write_budget`, `get_expenses` | H18, [butce.md](design/butce.md) | [budget-test.tsx](../src/__tests__/budget-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
 | Canlı haber, öne gelince yenileme | [live-updates.ts](../src/lib/live-updates.ts), [use-expenses.ts](../src/hooks/use-expenses.ts), [use-app-return.ts](../src/hooks/use-app-return.ts), [use-new-day.ts](../src/hooks/use-new-day.ts) | `notify_expenses_changed` | H16.8, H19.1, H19.2 | [live-test.tsx](../src/__tests__/live-test.tsx), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 
+### Ayın özeti ve oyunlaştırma
+
+Sözleşme: [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md). Sunucusu hazırdır; ekranları #99 ve #100 ile gelir.
+
+| Ne | Uygulama | Sunucu | Spec ve tasarım | Test |
+| --- | --- | --- | --- | --- |
+| Ayın biten işleri, yarış ya da ortak görünüm | Henüz yok | `get_month_chores` | H23, [katki-ve-butce.md](specs/katki-ve-butce.md), [ayin-ozeti.md](design/ayin-ozeti.md) | [13_is_sayisi_test.sql](../supabase/tests/13_is_sayisi_test.sql) |
+| Oyunlaştırma ayarı | Henüz yok | `get_game_setting`, `set_game_enabled`, `notify_game_changed` | H25, [ayarlar.md](design/ayarlar.md) | [14_oyunlastirma_test.sql](../supabase/tests/14_oyunlastirma_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
+
 ### Her yeri ilgilendirenler
 
 | Ne | Nerede | Belge | Test |
@@ -569,7 +581,7 @@ Sözleşme: [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
 | Görünüm ve dil seçimi | [settings.tsx](../app/settings.tsx), [preferences.ts](../src/lib/preferences.ts), [appearance.ts](../src/theme/appearance.ts), [index.ts](../src/i18n/index.ts) | [ayarlar.md](design/ayarlar.md) | [settings-test.tsx](../src/__tests__/settings-test.tsx), [settings-cold-start-test.tsx](../src/__tests__/settings-cold-start-test.tsx) |
 | Tarih yazımı | [format-date.ts](../src/i18n/format-date.ts), [use-format-day.ts](../src/i18n/use-format-day.ts), [local-date.ts](../src/lib/local-date.ts) | [metinler.md](design/metinler.md) | [format-date-test.ts](../src/i18n/__tests__/format-date-test.ts), [local-date-test.ts](../src/lib/__tests__/local-date-test.ts) |
 | Bağlantı hatası, bekleme süresi | [call-function.ts](../src/lib/call-function.ts), [fetch-with-timeout.ts](../src/lib/fetch-with-timeout.ts) | E8 ve E9, [hesap-ve-ev.md](specs/hesap-ve-ev.md) | [fetch-with-timeout-test.ts](../src/lib/__tests__/fetch-with-timeout-test.ts) |
-| Kim neyi görebilir (RLS, yetkiler) | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql), [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql), [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql) | G.3, G.7, G.10 | [01_sema_test.sql](../supabase/tests/01_sema_test.sql), [03_yalitim_test.sql](../supabase/tests/03_yalitim_test.sql), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql) |
+| Kim neyi görebilir (RLS, yetkiler) | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql), [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql), [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql), [20270101120000_oyunlastirma_ve_is_sayilari.sql](../supabase/migrations/20270101120000_oyunlastirma_ve_is_sayilari.sql) | G.3, G.7, G.10 | [01_sema_test.sql](../supabase/tests/01_sema_test.sql), [03_yalitim_test.sql](../supabase/tests/03_yalitim_test.sql), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql), [14_oyunlastirma_test.sql](../supabase/tests/14_oyunlastirma_test.sql) |
 | PR'da çalışan kontroller | [ci.yml](../.github/workflows/ci.yml), [veritabani.yml](../.github/workflows/veritabani.yml) | [CLAUDE.md](../CLAUDE.md) | - |
 | Simülatörde baştan sona deneme | [ev-akisi.yaml](../e2e/ev-akisi.yaml), [gorev-akisi.yaml](../e2e/gorev-akisi.yaml), [gider-akisi.yaml](../e2e/gider-akisi.yaml), [butce-akisi.yaml](../e2e/butce-akisi.yaml), [ayrilma-akisi.yaml](../e2e/ayrilma-akisi.yaml), [ev-arkadasi-akisi.yaml](../e2e/ev-arkadasi-akisi.yaml) | [e2e/README.md](../e2e/README.md) | - |
 
@@ -610,6 +622,7 @@ Uygulanmış bir migration yeniden çalışmaz; değişiklik yeni bir dosyayla g
 | [20261226170000_ad_degistirme.sql](../supabase/migrations/20261226170000_ad_degistirme.sql) | `handle_new_user`*, `update_display_name`, `notify_name_changed` |
 | [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql) | `month_start`, `earliest_expense_date`, `clean_note`, `resolve_payer`, `expense_json`, `get_expenses`, `create_expense`, `update_expense`, `delete_expense`, `write_budget`, `set_budget`, `remove_budget`, `notify_expenses_changed` |
 | [20261226190000_hesap_silme_kilit_sirasi.sql](../supabase/migrations/20261226190000_hesap_silme_kilit_sirasi.sql) | `lock_homes_of_deleted_profile` |
+| [20270101120000_oyunlastirma_ve_is_sayilari.sql](../supabase/migrations/20270101120000_oyunlastirma_ve_is_sayilari.sql) | `get_game_setting`, `set_game_enabled`, `get_month_chores`, `notify_game_changed` |
 
 \* Daha eski bir dosyada da geçer; oradaki `private` hâli geçersizdir.
 
