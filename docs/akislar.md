@@ -246,6 +246,23 @@ flowchart TD
 
 Dönem, görevin bir gününden sonraki gününe kadar geçen süredir. "Gerektiğinde" görevinin dönemi yoktur; yalnızca seçilen kayıt kalkar.
 
+### Puan ve teşekkür
+
+Yalnızca oyunlaştırma açıkken görünür.
+
+```mermaid
+flowchart TD
+  A["Eşin tek başına<br/>yaptığı iş"] --> B{"24 saat<br/>doldu mu?"}
+  B -->|Evet| C["Düğme yok"]
+  B -->|Hayır| D["Teşekkür et"]
+  D --> E["İki telefonda da<br/>görünür, işin<br/>puanına 2 eklenir"]
+```
+
+- Tamamlanan satırda işin puanı yazar: kolay 5, orta 10, zor 20. Görev formunda her zorluğun yanında puanı vardır. "Gerektiğinde" görev günde iki kez puanlıdır; sonrakinde sınırın dolduğu yazar.
+- Teşekkür "Bugün"deki satırdan ya da görev formundaki "Son tamamlama"dan edilir. Kendi işine ve birlikte yapılana edilmez, geri alınamaz; iş geri alınırsa o da kalkar.
+- "Bugün" açıkken eşten gelen işte düğme, satırlar kaymasın diye liste yeniden kurulunca çıkar. Uygulama öne gelince kişi ekrana dokunmadıysa liste ilk güncel veriyle bir kez daha kurulur.
+- Oyunlaştırma kapatılınca puan ve teşekkür hemen kalkar. "Bugün" açıkken açılırsa liste yeniden kurulunca gelir.
+
 ### Eşin telefonuna haber
 
 ```mermaid
@@ -352,11 +369,12 @@ flowchart TD
   A["Giderler:<br/>Ayın özeti"] --> B["Ayın toplamı ve<br/>kategoriler"]
   A --> C{"Oyunlaştırma açık,<br/>iki kişi de o ay<br/>evde miydi?"}
   C -->|Hayır| D["Evin ortak<br/>iş sayısı"]
-  C -->|Evet| E["Yarış: iki kişinin<br/>iş sayısı ve<br/>evin toplamı"]
+  C -->|Evet| E["Puan yarışı: iki kişinin<br/>puanı, iş sayısı ve<br/>evin toplamı"]
 ```
 
 - "Giderler"de bakılan ayla açılır; dönünce "Giderler" özette en son bakılan aydadır. Kategoriler büyük tutardan küçüğedir. Kimin ödediği hiçbir durumda yazmaz.
-- Oyunlaştırma "Fifti ayarları"ndadır, evindir ve kapalı başlar. İki kişi de değiştirir, dokununca kaydedilir ve öbür telefonda kendiliğinden görünür. Kapatılınca kişi sayıları hemen kalkar, kayıtlar silinmez.
+- Oyunlaştırma "Fifti ayarları"ndadır, evindir ve kapalı başlar. İki kişi de değiştirir, dokununca kaydedilir ve öbür telefonda kendiliğinden görünür. Kapatılınca puanlar ve kişi sayıları hemen kalkar, kayıtlar silinmez.
+- Yarışta çok puanı olan öndedir, iş sayısı sırayı etkilemez. Alınan teşekkürler de puana girer.
 - Birlikte yapılan iş iki kişiye de, evin toplamında bir kez sayılır. Evden ayrılanın adı ve sayısı yazmaz; yalnızca toplamda onun işlerinin de olduğu yazar.
 - Giderler ve işler ayrı okunur: biri okunamazsa öbürü görünür. İkisi de okunamazsa tek hata kutusu çıkar.
 
@@ -567,7 +585,7 @@ Satırı bul, soldan sağa ilerle. "Sunucu" sütunundaki fonksiyonun güncel hâ
 | Günün ne zaman değiştiği, saat dilimi | [home-create.tsx](../app/%28no-home%29/home-create.tsx), [use-tasks.ts](../src/hooks/use-tasks.ts) | `household_today`, `valid_timezone` | "Kavramlar", H11.9 | [today-test.tsx](../src/__tests__/today-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
 | Tamamlama, dairenin hazır seçimi | [today-row.tsx](../src/components/today-row.tsx), [task-sheet.tsx](../src/components/task-sheet.tsx), [use-task-actions.ts](../src/hooks/use-task-actions.ts) | `complete_task` | H11, [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
 | Geri alma | [use-task-actions.ts](../src/hooks/use-task-actions.ts), [completion-line.tsx](../src/components/completion-line.tsx), [last-completion-card.tsx](../src/components/last-completion-card.tsx) | `undo_completion`, `completion_json` | H12, [bugun.md](design/bugun.md), [gorev-formu.md](design/gorev-formu.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [tasks-test.tsx](../src/__tests__/tasks-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
-| İşin puanı, günde 2 sınırı, teşekkür | Ekranı henüz yok | `chore_points`, `thanks_points`, `thank_completion`, `thanks_obstacle`, `completion_json`, `complete_task` (zorluğu yazar) | H26, H28, [puanli-oyun.md](specs/puanli-oyun.md), [bugun.md](design/bugun.md) | [15_puan_test.sql](../supabase/tests/15_puan_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
+| İşin puanı, günde 2 sınırı, teşekkür | [today-row.tsx](../src/components/today-row.tsx), [thanks-part.tsx](../src/components/thanks-part.tsx), [completion-line.tsx](../src/components/completion-line.tsx), [last-completion-card.tsx](../src/components/last-completion-card.tsx), [use-task-actions.ts](../src/hooks/use-task-actions.ts), [use-today-layout.ts](../src/hooks/use-today-layout.ts), [use-points.ts](../src/i18n/use-points.ts) | `chore_points`, `thanks_points`, `thank_completion`, `thanks_obstacle`, `completion_json`, `complete_task` (zorluğu yazar) | H26, H28, [puanli-oyun.md](specs/puanli-oyun.md), [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [tasks-test.tsx](../src/__tests__/tasks-test.tsx), [15_puan_test.sql](../supabase/tests/15_puan_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 | "Sen yaptın", "Evden ayrılan kişi" | [use-done-by.ts](../src/i18n/use-done-by.ts) | `person_json` | H14.5, [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql) |
 | Canlı haber | [live-updates.ts](../src/lib/live-updates.ts), [use-live-connection.ts](../src/session/use-live-connection.ts), [use-tasks.ts](../src/hooks/use-tasks.ts) | `notify_users` ve 6. bölümdeki tablo | H12.5, [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md) | [live-test.tsx](../src/__tests__/live-test.tsx), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 
@@ -595,7 +613,7 @@ Sözleşme: [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md). Bakılan ay, "Gi
 | Ekran, aylar, hata ve yüklenme | [month-summary.tsx](../app/%28has-home%29/month-summary.tsx), [month-navigation.tsx](../src/components/month-navigation.tsx), [summary-card.tsx](../src/components/summary-card.tsx) | - | H21, H24, [ayin-ozeti.md](design/ayin-ozeti.md) | [month-summary-test.tsx](../src/__tests__/month-summary-test.tsx) |
 | Kategori toplamları | [expenses.ts](../src/lib/expenses.ts) (`categoryTotals`), [money-card.tsx](../src/components/money-card.tsx) | `get_expenses` | H22, [ayin-ozeti.md](design/ayin-ozeti.md) | [month-chores-test.ts](../src/lib/__tests__/month-chores-test.ts), [summary-layout-test.tsx](../src/components/__tests__/summary-layout-test.tsx) |
 | Ayın biten işleri, yarış ya da ortak görünüm | [month-chores.ts](../src/lib/month-chores.ts), [use-month-chores.ts](../src/hooks/use-month-chores.ts), [chores-card.tsx](../src/components/chores-card.tsx), [use-chore-texts.ts](../src/i18n/use-chore-texts.ts) | `get_month_chores` | H23, [katki-ve-butce.md](specs/katki-ve-butce.md), [ayin-ozeti.md](design/ayin-ozeti.md) | [month-summary-test.tsx](../src/__tests__/month-summary-test.tsx), [month-chores-test.ts](../src/lib/__tests__/month-chores-test.ts), [13_is_sayisi_test.sql](../supabase/tests/13_is_sayisi_test.sql) |
-| Puanlı yarış | Ekranı henüz yok; eski ekran iş sayısıyla sürer | `get_month_chores` (`points`, `place`, `includes_thanks`), `point_events` | H27, [puanli-oyun.md](specs/puanli-oyun.md), [ayin-ozeti.md](design/ayin-ozeti.md) | [15_puan_test.sql](../supabase/tests/15_puan_test.sql) |
+| Puanlı yarış | [month-chores.ts](../src/lib/month-chores.ts), [chores-card.tsx](../src/components/chores-card.tsx), [use-points.ts](../src/i18n/use-points.ts) | `get_month_chores` (`points`, `place`, `includes_thanks`), `point_events` | H27, [puanli-oyun.md](specs/puanli-oyun.md), [ayin-ozeti.md](design/ayin-ozeti.md) | [month-summary-test.tsx](../src/__tests__/month-summary-test.tsx), [month-chores-test.ts](../src/lib/__tests__/month-chores-test.ts), [15_puan_test.sql](../supabase/tests/15_puan_test.sql) |
 | Oyunlaştırma ayarı | [settings.tsx](../app/settings.tsx), [game-setting.tsx](../src/components/game-setting.tsx), [use-game-setting.ts](../src/hooks/use-game-setting.ts) | `get_game_setting`, `set_game_enabled`, `notify_game_changed` | H25, [ayarlar.md](design/ayarlar.md) | [game-setting-test.tsx](../src/__tests__/game-setting-test.tsx), [14_oyunlastirma_test.sql](../supabase/tests/14_oyunlastirma_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 
 ### Her yeri ilgilendirenler
@@ -626,9 +644,9 @@ Bunlardan biri değişirse hepsi birlikte değişir; ekrandaki yazıda sayı ge�
 | Adlarda kenar boşluğu ve görünmeyen karakter | [validation.ts](../src/lib/validation.ts) | `trim_text`; `profiles_display_name_trimmed`, `profiles_display_name_visible`, `households_name_trimmed`, `households_name_visible`, `tasks_title_trimmed`, `tasks_title_visible` |
 | Şifre en az 8 | [validation.ts](../src/lib/validation.ts) | [config.toml](../supabase/config.toml) (yerel); buluttaki değer Supabase panelinde |
 | Geri alma 24 saat | Yalnızca yazılar | `undo_completion`, `completion_json` |
-| Teşekkür 24 saat | Yok | `thanks_obstacle` |
-| Kolay 5, orta 10, zor 20 puan | Ekranı henüz yok (görev formu yazacak) | `chore_points` |
-| Teşekkür 2 puan | Ekranı henüz yok (`summary.race.thanks` yazacak) | `thanks_points` |
+| Teşekkür 24 saat | Yok; düğmeyi sunucunun yanıtı gösterir | `thanks_obstacle` |
+| Kolay 5, orta 10, zor 20 puan | `DIFFICULTY_POINTS`, [tasks.ts](../src/lib/tasks.ts); yalnızca formda yazar | `chore_points` |
+| Teşekkür 2 puan | Yalnızca yazı: `summary.race.thanks` | `thanks_points` |
 | Gider 0,01 - 1.000.000,00 TL | [money.ts](../src/lib/money.ts) | `expenses_amount_range` |
 | Bütçe 0,01 - 10.000.000,00 TL | [money.ts](../src/lib/money.ts) | `budgets_amount_range` |
 | Gider notu en çok 50 karakter | [validation.ts](../src/lib/validation.ts) | `expenses_note_length`, `clean_note` |

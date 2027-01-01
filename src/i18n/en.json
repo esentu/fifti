@@ -245,7 +245,11 @@
     "undone": "Undone.",
     "completeLabel": "Mark as done: %{task}",
     "undoLabel": "Undo: %{task}",
-    "addedAsNeeded": "Added. Find it on the Today screen, under \"As needed\"."
+    "addedAsNeeded": "Added. Find it on the Today screen, under \"As needed\".",
+    "points": {
+      "label": "%{done}, %{points}",
+      "limit": "Today's point limit is reached"
+    }
   },
   "taskForm": {
     "addTitle": "New task",
@@ -320,10 +324,10 @@
     "game": {
       "label": "Game mode",
       "on": "On",
-      "onHint": "The month summary shows how many chores each person completed, as a race.",
+      "onHint": "Chores earn points. You see the weekly goal, reward, thank-yous, home health and the points race.",
       "off": "Off",
-      "offHint": "The month summary shows only your home's total number of chores.",
-      "single": "The race appears once the second person joins.",
+      "offHint": "None of these are shown. Chores are still recorded, and their points appear if you turn it back on.",
+      "single": "The points race and thank-yous appear once the second person joins.",
       "saving": "Saving game mode"
     },
     "phone": "This phone",
@@ -391,13 +395,14 @@
     },
     "noChores": "No chores completed in this month",
     "race": {
-      "title": "Chore race",
+      "title": "Points race",
       "leading": "%{name} is in the lead",
       "finishedAhead": "%{name} finished the month ahead",
       "tied": "It's a tie right now",
       "finishedTied": "The month ended in a tie",
       "together": "Chores you did together count for both of you.",
-      "former": "The home total also includes chores done by someone who left the home."
+      "former": "The home total also includes chores done by someone who left the home.",
+      "thanks": "Each thank-you is worth 2 points."
     },
     "notUpdated": "Couldn't update the summary. You're seeing the last information we received."
   },
@@ -462,5 +467,19 @@
     "removing": "Removing the budget",
     "saved": "Budget saved.",
     "removed": "Budget removed."
+  },
+  "thanks": {
+    "action": "Say thanks",
+    "actionLabel": "Say thanks: %{task}",
+    "sending": "Sending your thanks",
+    "sent": "You said thanks",
+    "received": "Thanks received",
+    "expired": "It's too late to say thanks for this one."
+  },
+  "points": {
+    "count": {
+      "one": "%{count} point",
+      "other": "%{count} points"
+    }
   }
 }

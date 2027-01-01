@@ -1,8 +1,8 @@
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { useLocales } from 'expo-localization';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
-import { AccessibilityInfo, AppState, StyleSheet } from 'react-native';
+import { AccessibilityInfo, AppState, Dimensions, StyleSheet } from 'react-native';
 
 import en from '@/i18n/en.json';
 import tr from '@/i18n/tr.json';
@@ -683,6 +683,311 @@ describe('geri alma', () => {
     home.members.pop();
     live.announce([ADA], 'household_changed');
     await see(fill(tr.task.done.other, { name: tr.task.formerMember }));
+  });
+});
+
+describe('puan ve teşekkür', () => {
+  const thanksLabel = (title: string, texts = tr) =>
+    fill(texts.thanks.actionLabel, { task: title });
+  const thanksButton = (title: string) =>
+    screen.queryByRole('button', { name: thanksLabel(title) });
+  const gameOn = () => server.setGame(server.households[0].id, true);
+  /** Ada'nın telefonunda oyunlaştırma açık; işleri verilen kişiler yapmıştır. */
+  const openGame = (tasks: Tasks, doneBy: (string[] | null)[] = [], texts = tr) =>
+    openToday(tasks, {
+      texts,
+      before: () => {
+        gameOn();
+        doneBy.forEach((people, index) => {
+          if (people) server.addCompletion(server.tasks[index], people);
+        });
+      },
+    });
+  /** Testlerde yazı büyüktür; düzen normal yazıyla denenir. */
+  const textScale = (fontScale: number) =>
+    act(async () =>
+      Dimensions.set({ window: { width: 375, height: 667, scale: 2, fontScale } } as never),
+    );
+  afterEach(() => textScale(2));
+  const canThanks = async (index: number) => {
+    server.completions[index].thankedBy = CAN;
+    live.announce([ADA], 'tasks_changed');
+    await wait(300);
+  };
+
+  test.each([
+    ['tr', tr, ['5 puan', '10 puan', '20 puan'], 'Çöp, Can yaptı, 5 puan'],
+    ['en', en, ['5 points', '10 points', '20 points'], 'Çöp, Done by Can, 5 points'],
+  ])('H26.1: tamamlanan satırda puanı yazar (%s)', async (language, texts, points, spoken) => {
+    setLanguage(language);
+    await openGame(
+      [
+        { title: 'Çöp', difficulty: 'easy' },
+        { title: 'Bulaşık' },
+        { title: 'Zemin', difficulty: 'hard' },
+        { title: 'Ütü' },
+      ],
+      [[CAN], [ADA], [ADA, CAN]],
+      texts,
+    );
+    for (const text of points) expect(screen.getAllByText(text)).toHaveLength(1);
+    expect(screen.getByLabelText(spoken)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: thanksLabel('Çöp', texts) }));
+    await see(texts.thanks.sent);
+  });
+
+  test('H26.1: normal yazıda iş tamamlanınca satırın yüksekliği değişmez', async () => {
+    await textScale(1);
+    await openGame([{ title: 'Çöp' }]);
+    await fireEvent(row('Çöp'), 'layout', { nativeEvent: { layout: { height: 46 } } });
+    /** Satırın altına eklenen parçalar */
+    const below = () => circle('Çöp').parent!.parent!.children.slice(1) as { children: unknown[] }[];
+    expect(below().map(({ children }) => children.length)).toEqual([0]);
+    await complete('Çöp');
+    const by = await screen.findByText(tr.task.done.together);
+    expect(StyleSheet.flatten(by.parent!.props.style).minHeight).toBe(46);
+
+    // Puan düğmenin içindedir; iki yazı 44'lük dokunma alanına sığar, düğme uzamaz.
+    const undo = button(undoLabel('Çöp'));
+    expect(within(undo).getByText('10 puan')).toBeTruthy();
+    const lines = within(undo)
+      .getAllByText(/./)
+      .map(({ props }) => StyleSheet.flatten(props.style).lineHeight);
+    expect(lines).toEqual([22, 20]);
+    const style = StyleSheet.flatten(undo.props.style);
+    expect(style.minHeight).toBe(44);
+    for (const key of ['gap', 'padding', 'paddingVertical', 'height']) expect(style[key]).toBeUndefined();
+    expect(below().map(({ children }) => children.length)).toEqual([0]);
+  });
+
+  test('H26.1: sağda ayrılan yer iş tamamlanmadan ve sonra aynıdır', async () => {
+    await textScale(1);
+    await openGame([{ title: 'Çöp' }]);
+    const reserved = () =>
+      screen.getAllByText('22 puan', { includeHiddenElements: true }).map(({ props }) =>
+        StyleSheet.flatten(props.style),
+      );
+    expect(reserved()).toEqual([expect.objectContaining({ height: 0, opacity: 0 })]);
+    await complete('Çöp');
+    await see('10 puan');
+    expect(reserved()).toEqual([expect.objectContaining({ height: 0, opacity: 0 })]);
+  });
+
+  test('H26.1: büyük yazıda puan "Geri al"ın altında, ikisi de sola yaslıdır', async () => {
+    await textScale(1.5);
+    await openGame([{ title: 'Çöp' }], [[ADA]]);
+    const undo = button(undoLabel('Çöp'));
+    expect(within(undo).getByText('10 puan')).toBeTruthy();
+    expect(StyleSheet.flatten(undo.props.style).alignItems).toBe('flex-start');
+    expect(screen.queryAllByText('22 puan', { includeHiddenElements: true })).toEqual([]);
+  });
+
+  test('H26.1: geri alınırken puan yerinde kalır, sonra kalkar', async () => {
+    await openGame([{ title: 'Çöp' }], [[ADA]]);
+    const release = hold();
+    await press(undoLabel('Çöp'));
+    expect(button(tr.common.loading)).toBeBusy();
+    expect(screen.getByText('10 puan')).toBeTruthy();
+    await release();
+    await wait(50);
+    gone('10 puan');
+  });
+
+  test('H26.3: "Gerektiğinde" günde iki kez puanlıdır; ilki geri alınınca üçüncü puan alır', async () => {
+    await openToday([{ title: 'Ampul', repeat: 'as_needed' }], {
+      before: () => {
+        gameOn();
+        for (const people of [[ADA], [CAN], [ADA, CAN]]) {
+          server.addCompletion(server.tasks[0], people);
+        }
+      },
+    });
+    expect(screen.getByText('Sen yaptın, 10 puan')).toBeTruthy();
+    expect(screen.getByText('Can yaptı, 10 puan')).toBeTruthy();
+    expect(screen.getByText(tr.task.done.together)).toBeTruthy();
+    expect(screen.getByText(tr.task.points.limit)).toBeTruthy();
+    expect(screen.queryByText(/(^|\s)0 puan/)).toBeNull();
+    await fireEvent.press(screen.getAllByRole('button', { name: undoLabel('Ampul') })[0]);
+    await see('Birlikte yapıldı, 10 puan');
+    gone(tr.task.points.limit);
+  });
+
+  test('H28.1: düğme yalnızca diğer kişinin tek başına yaptığı işte', async () => {
+    await openGame(
+      [{ title: 'A' }, { title: 'B' }, { title: 'C' }, { title: 'D' }, { title: 'E' }],
+      [[CAN], [ADA], [ADA, CAN], null, [CAN]],
+    );
+    expect(['A', 'B', 'C', 'D', 'E'].map((title) => !!thanksButton(title))).toEqual([
+      true,
+      false,
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  test('H28.2, H28.4: gönderilir, 2 puan eklenir, duyurulur; ikinci dokunuş çalışmaz', async () => {
+    await openGame([{ title: 'Çöp' }], [[CAN]]);
+    const release = hold();
+    const target = thanksButton('Çöp')!;
+    await act(async () => {
+      target.props.onClick?.({ stopPropagation() {} });
+      target.props.onClick?.({ stopPropagation() {} });
+    });
+    await wait(10);
+    expect(button(tr.thanks.sending)).toBeBusy();
+    await release();
+    await see(tr.thanks.sent);
+    expect(screen.getByText('12 puan')).toBeTruthy();
+    expect(thanksButton('Çöp')).toBeNull();
+    expect(bodies('thank_completion')).toEqual([{ p_completion_id: 'tamamlama-1' }]);
+    expect(said()).toEqual([tr.thanks.sent]);
+  });
+
+  test('H28.4: teşekkür alan kişi satırda görür, duyurulmaz; geri alınca kalkar', async () => {
+    await openGame([{ title: 'Çöp' }], [[ADA]]);
+    await canThanks(0);
+    expect(screen.getByText(tr.thanks.received)).toBeTruthy();
+    expect(screen.getByText('12 puan')).toBeTruthy();
+    gone(tr.task.done.me);
+    expect(said()).toEqual([]);
+    await press(undoLabel('Çöp'));
+    await see(fill(tr.today.remaining, { count: 1 }));
+    gone(tr.thanks.received);
+  });
+
+  test('H28.1: ekran açıkken gelen tamamlamada düğme, liste yeniden kurulunca çıkar', async () => {
+    await openGame([{ title: 'Çöp' }, { title: 'Ampul', repeat: 'as_needed' }]);
+    await canCompletes(0);
+    await canCompletes(1);
+    expect(screen.getByText('10 puan')).toBeTruthy();
+    expect(screen.getByText('Can yaptı, 10 puan')).toBeTruthy();
+    expect(thanksButton('Çöp')).toBeNull();
+    expect(thanksButton('Ampul')).toBeNull();
+    await pressTab(tr.tab.tasks);
+    await pressTab(tr.tab.today);
+    await wait(300);
+    expect(thanksButton('Çöp')).toBeTruthy();
+    expect(thanksButton('Ampul')).toBeTruthy();
+  });
+
+  test.each([
+    ['dokunmadıysa ilk güncel veriyle yeniden dizilir', false],
+    ['dokunduysa satırlar yerinde kalır', true],
+  ])('H28.1: uygulama öne gelince kişi %s', async (_name, touches) => {
+    await openGame([{ title: 'A' }, { title: 'B' }]);
+    await appState('background');
+    server.addCompletion(server.tasks[0], [CAN]);
+    const release = hold();
+    await appState('active');
+    expect(outline()).toEqual([tr.today.section.due, '- A', '- B']);
+    if (touches) await fireEvent(circle('B'), 'touchStart', { nativeEvent: {} });
+    await release();
+    await wait(50);
+    expect(circle('A')).toBeChecked();
+    expect(!!thanksButton('A')).toBe(!touches);
+    expect(outline()).toEqual(
+      touches
+        ? [tr.today.section.due, '- A', '- B']
+        : [tr.today.section.due, '- B', tr.today.section.done, '- A'],
+    );
+
+    // Yalnızca ilk güncel veri: sonraki değişiklik yerinde gösterilir.
+    await canCompletes(1);
+    expect(circle('B')).toBeChecked();
+    expect(thanksButton('B')).toBeNull();
+  });
+
+  test.each([
+    ['E8', tr.error.offline, () => void (server.online = false)],
+    [
+      'E9',
+      tr.error.unexpected,
+      () => void server.failures.set('thank_completion', { status: 500, body: {} }),
+    ],
+  ])('%s: düğmenin yerinde hata, yeniden denenir', async (_no, message, breakIt) => {
+    await openGame([{ title: 'Çöp' }], [[CAN]]);
+    breakIt();
+    await press(thanksLabel('Çöp'));
+    await see(message);
+    expect(thanksButton('Çöp')).toBeNull();
+    expect(said()).toEqual([message]);
+    server.online = true;
+    server.failures.clear();
+    await press(tr.common.retry);
+    await see(tr.thanks.sent);
+    gone(message);
+  });
+
+  test('yanıtı kaybolan teşekkür ulaştıysa hata yenilemede kalkar', async () => {
+    await openGame([{ title: 'Çöp' }], [[CAN]]);
+    live.drop();
+    server.lostReplies.add('thank_completion');
+    await press(thanksLabel('Çöp'));
+    await see(tr.error.offline);
+    await pull();
+    gone(tr.error.offline);
+    expect(screen.getByText(tr.thanks.sent)).toBeTruthy();
+  });
+
+  test('H28.3: süre dokunurken dolduysa bir kez yazar, düğme yok', async () => {
+    await openGame([{ title: 'Çöp' }], [[CAN]]);
+    server.completions[0].expired = true;
+    await press(thanksLabel('Çöp'));
+    await see(tr.thanks.expired);
+    await wait(300);
+    expect(screen.getByText(tr.thanks.expired)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: tr.common.retry })).toBeNull();
+    // "Geri al" da kalkar, puan kalır.
+    expect(canUndo('Çöp')).toBe(false);
+    expect(screen.getByText('10 puan', { includeHiddenElements: true })).toBeTruthy();
+    await pull();
+    gone(tr.thanks.expired);
+    expect(thanksButton('Çöp')).toBeNull();
+  });
+
+  test('iş bu arada geri alınmışsa hata yok, satır yenilenir', async () => {
+    await openGame([{ title: 'Çöp' }], [[CAN]]);
+    server.completions[0].undone = true;
+    await press(thanksLabel('Çöp'));
+    await see(fill(tr.today.remaining, { count: 1 }));
+    expect(circle('Çöp')).not.toBeChecked();
+    for (const text of [tr.error.unexpected, tr.error.offline]) gone(text);
+  });
+
+  test('H32.1: oyun kapalıyken puan ve teşekkür yok, satır bugünkü gibi', async () => {
+    await openToday([{ title: 'Çöp' }, { title: 'Ampul', repeat: 'as_needed' }], {
+      before: () => server.tasks.forEach((task) => server.addCompletion(task, [CAN])),
+    });
+    expect(screen.queryAllByText(/puan/, { includeHiddenElements: true })).toEqual([]);
+    expect(thanksButton('Çöp')).toBeNull();
+    expect(screen.getAllByText('Can yaptı')).toHaveLength(2);
+  });
+
+  test('H32.8: kapatılınca hemen kalkar, açılınca liste yeniden kurulunca gelir', async () => {
+    const { home } = await openGame([{ title: 'Çöp' }], [[CAN]]);
+    const change = async (enabled: boolean) => {
+      server.setGame(home.id, enabled);
+      live.announce([ADA], 'household_changed');
+      await wait(1_000);
+    };
+    await change(false);
+    expect(screen.queryAllByText(/puan/, { includeHiddenElements: true })).toEqual([]);
+    expect(thanksButton('Çöp')).toBeNull();
+    await change(true);
+    gone('10 puan');
+    await pull();
+    expect(screen.getByText('10 puan')).toBeTruthy();
+    expect(thanksButton('Çöp')).toBeTruthy();
+  });
+
+  test('oyun teşekkür gönderilirken kapandıysa hata yazmaz', async () => {
+    const { home } = await openGame([{ title: 'Çöp' }], [[CAN]]);
+    server.setGame(home.id, false);
+    await press(thanksLabel('Çöp'));
+    await wait(300);
+    gone('10 puan');
+    for (const text of [tr.error.unexpected, tr.error.offline]) gone(text);
   });
 });
 

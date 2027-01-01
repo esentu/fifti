@@ -10,7 +10,17 @@ import type { LocalDate } from './local-date';
 
 // Sözleşme: docs/api/ozet-fonksiyonlari.md
 
-export type RaceMember = { member_id: string; display_name: string; is_me: boolean; count: number };
+export type RaceMember = {
+  member_id: string;
+  display_name: string;
+  is_me: boolean;
+  /** İş sayısı */
+  count: number;
+  /** Yaptığı işlerin ve aldığı teşekkürlerin puanı */
+  points: number;
+  /** Puana göre ekrandaki sıra; eşitlikte evi kuran öndedir (H27.1). */
+  place: 1 | 2;
+};
 
 /** Bir ayda evde tamamlanan işler. Aylar, ayın ilk günüyle yazılır. */
 export type MonthChores = {
@@ -28,12 +38,14 @@ export type MonthChores = {
   | { view: 'shared' }
   | {
       view: 'race';
-      /** Ekrandaki sırayla; uygulama yeniden sıralamaz. */
+      /** İş sayısına göre gelir; ekranda `place` ile sıralanır. */
       members: [RaceMember, RaceMember];
       /** Şu anki iki üyenin birlikte yaptığı iş var (H23.5). */
       done_together: boolean;
       /** Toplamda, şu anki üyelerden hiçbirinin yapmadığı iş var (H23.6). */
       includes_former: boolean;
+      /** Şu anki üyelerden birinin puanında teşekkür var (H28.2). */
+      includes_thanks: boolean;
     }
 );
 
@@ -97,9 +109,11 @@ export type ChoresView =
   | {
       kind: 'race';
       total: number;
+      /** Önde olan başta */
       members: [RaceMember, RaceMember];
       tied: boolean;
       together: boolean;
+      thanks: boolean;
       former: boolean;
     };
 
@@ -113,14 +127,16 @@ export function choresView(chores: MonthChores, members: Household['members']): 
     chores.members.every(({ member_id: id }) => members.some(({ member_id }) => member_id === id));
   if (!racing) return { kind: 'shared', total, former: false };
   const { members: racers, done_together: together, includes_former: former } = chores;
+  const [first, second] = racers;
   // İşlerin hepsini ayrılan kişi yapmış.
   if (racers.every(({ count }) => count === 0)) return { kind: 'shared', total, former };
   return {
     kind: 'race',
     total,
-    members: racers,
-    tied: racers[0].count === racers[1].count,
+    members: first.place <= second.place ? [first, second] : [second, first],
+    tied: first.points === second.points,
     together,
+    thanks: chores.includes_thanks,
     former,
   };
 }

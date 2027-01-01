@@ -21,12 +21,14 @@ import { useFormExit } from '@/hooks/use-form-exit';
 import { useHome } from '@/hooks/use-home';
 import { useTasks, type TaskPlace } from '@/hooks/use-tasks';
 import { useTranslation } from '@/i18n';
+import { usePoints } from '@/i18n/use-points';
 import { WEEKDAYS } from '@/i18n/weekdays';
 import type { RequestFailure } from '@/lib/call-function';
 import { monthDayOf, weekdayOf, type LocalDate } from '@/lib/local-date';
 import {
   createTask,
   deleteTask,
+  DIFFICULTY_POINTS,
   matchesDraft,
   updateTask,
   type Difficulty,
@@ -75,6 +77,7 @@ type TaskFormProps = {
 function TaskForm({ homeId, today, task, place }: TaskFormProps) {
   const { t } = useTranslation();
   const { household } = useHome();
+  const points = usePoints();
   const tasks = useTasks();
   const form = useForm<RequestFailure>();
 
@@ -314,11 +317,12 @@ function TaskForm({ homeId, today, task, place }: TaskFormProps) {
       />
       <OptionGrid<Difficulty>
         label={t('field.difficulty.label')}
-        options={[
-          { value: 'easy', label: t('task.difficulty.easy') },
-          { value: 'medium', label: t('task.difficulty.medium') },
-          { value: 'hard', label: t('task.difficulty.hard') },
-        ]}
+        options={(['easy', 'medium', 'hard'] as const).map((value) => {
+          const label = t(`task.difficulty.${value}`);
+          if (!tasks.list?.game_enabled) return { value, label };
+          const detail = points.count(DIFFICULTY_POINTS[value]);
+          return { value, label, detail, spokenLabel: `${label}, ${detail}` };
+        })}
         value={difficulty}
         onChange={setDifficulty}
         columns={3}

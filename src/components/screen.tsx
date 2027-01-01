@@ -60,9 +60,11 @@ type ScreenProps = {
    * alana yer bırakmaz; o zaman klavye kapanana kadar içeriğin sonunda durur.
    */
   footer?: ReactNode;
+  /** Ekrana dokunulunca; kaydırma da dokunmayla başlar. */
+  onTouch?: () => void;
 };
 
-export function Screen({ children, centered, refreshControl, footer }: ScreenProps) {
+export function Screen({ children, centered, refreshControl, footer, onTouch }: ScreenProps) {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   // Sekmelerde alt güvenli alanı menü ekler.
@@ -118,6 +120,7 @@ export function Screen({ children, centered, refreshControl, footer }: ScreenPro
   return (
     <KeyboardAvoidingView
       behavior="padding"
+      onTouchStart={onTouch}
       // Üst boşluk burada: kayan içerik saatin altına girmez.
       style={[styles.fill, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <ScrollView

@@ -6,6 +6,7 @@ import { useTranslation } from '@/i18n';
 import { useDoneBy } from '@/i18n/use-done-by';
 import {
   completeTask,
+  thankCompletion,
   undoCompletion,
   type Completion,
   type CompletionAttempt,
@@ -50,7 +51,14 @@ function isOver(attempt: Attempt, taskId: string, list: TaskList) {
   );
 }
 
-type RowFailure = 'offline' | 'unexpected' | 'undoExpired';
+type RowFailure = 'offline' | 'unexpected' | 'undoExpired' | 'thanksExpired';
+
+/** Hatanın metni */
+export const failureText = (failure: RowFailure) =>
+  failure === 'thanksExpired' ? ('thanks.expired' as const) : (`error.${failure}` as const);
+
+/** Teşekkürün durumu, aynı kaydın geri alma durumundan ayrıdır. */
+const thanksKey = ({ id }: Completion) => `thanks-${id}`;
 
 export type RowState =
   | { status: 'busy' }
@@ -60,8 +68,8 @@ export type RowState =
   | { status: 'failed'; failure: RowFailure; attempt?: Attempt };
 
 /**
- * "Bugün"ün tamamlama ve geri alma istekleri. Her satırın durumu ayrıdır: tamamlamada görevin,
- * geri almada tamamlamanın kimliğiyle saklanır.
+ * "Bugün"ün tamamlama, geri alma ve teşekkür istekleri. Her satırın durumu ayrıdır: tamamlamada
+ * görevin, öbürlerinde tamamlamanın kimliğiyle saklanır.
  */
 export function useTaskActions(homeId: string | undefined) {
   const { t } = useTranslation();
@@ -77,6 +85,18 @@ export function useTaskActions(homeId: string | undefined) {
         Object.entries(current).filter(
           ([id, state]) =>
             state?.status !== 'failed' || !state.attempt || !isOver(state.attempt, id, list),
+        ),
+      ),
+    );
+  }
+  const [arrangement, setArrangement] = useState(tasks.arrangement);
+  if (tasks.arrangement !== arrangement) {
+    setArrangement(tasks.arrangement);
+    // Teşekkür süresinin dolduğu bir kez yazar; liste yeniden dizilince kalkar.
+    setStates((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(
+          ([, state]) => state?.status !== 'failed' || state.failure !== 'thanksExpired',
         ),
       ),
     );
@@ -102,11 +122,15 @@ export function useTaskActions(homeId: string | undefined) {
         tasks.refreshAll();
         return null;
       case 'periodChanged':
+      case 'outdated':
         tasks.refreshQuietly.current();
         return null;
       case 'undoExpired':
         tasks.refreshQuietly.current();
         return 'undoExpired';
+      case 'thanksExpired':
+        tasks.refreshQuietly.current();
+        return 'thanksExpired';
       case 'homeChanged':
         tasks.refreshAll();
         return 'unexpected';
@@ -117,11 +141,12 @@ export function useTaskActions(homeId: string | undefined) {
 
   const showFailure = (id: string, failure: RowFailure | null, attempt?: Attempt) => {
     setState(id, failure ? { status: 'failed', failure, attempt } : undefined);
-    if (failure) announce(t(`error.${failure}`));
+    if (failure) announce(t(failureText(failure)));
   };
 
   const complete = async (task: Task, together: boolean) => {
     if (!homeId || !tasks.list || running.current.has(task.id)) return;
+    tasks.touch();
     running.current.add(task.id);
     // Yanıtı kaybolan istek kaydedilmiş olabilir; aynı seçimle yeniden dokununca da kimliği korunur.
     const last = states[task.id];
@@ -167,6 +192,7 @@ export function useTaskActions(homeId: string | undefined) {
 
   const undo = async (task: Task, { id }: Completion) => {
     if (!homeId || running.current.has(id)) return;
+    tasks.touch();
     running.current.add(id);
     setState(id, { status: 'busy' });
     const result = await undoCompletion(id);
@@ -180,10 +206,29 @@ export function useTaskActions(homeId: string | undefined) {
     running.current.delete(id);
   };
 
+  const thank = async (task: Task, completion: Completion) => {
+    const key = thanksKey(completion);
+    if (!homeId || running.current.has(key)) return;
+    tasks.touch();
+    running.current.add(key);
+    setState(key, { status: 'busy' });
+    const result = await thankCompletion(completion.id);
+    if (result.ok) {
+      tasks.apply(homeId, { task: result.task });
+      announceResult(t('thanks.sent'));
+      setState(key);
+    } else {
+      showFailure(key, settle(homeId, task.id, result.failure));
+    }
+    running.current.delete(key);
+  };
+
   return {
     complete: (task: Task, together: boolean) => void complete(task, together),
     undo: (task: Task, completion: Completion) => void undo(task, completion),
     undoState: (completion: Completion) => states[completion.id],
+    thank: (task: Task, completion: Completion) => void thank(task, completion),
+    thanksState: (completion: Completion) => states[thanksKey(completion)],
     completeState: (task: Task) => states[task.id],
   };
 }

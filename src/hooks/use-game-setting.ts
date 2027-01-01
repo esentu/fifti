@@ -57,6 +57,8 @@ export function useGameSetting(homeId: string) {
     if (result.ok) {
       setEnabled(result.game_enabled);
       onSaved(result.game_enabled);
+      // Canlı bağlantı kopuk olsa da puanlar hemen gelir ya da kalkar.
+      announceChange('all');
     } else {
       setFailed({ ...choice, error: toMessage(result.failure) });
       // Kişi bu evden ayrılmış olabilir; ev bilgisi de yeniden okunur.

@@ -1,0 +1,146 @@
+# Puan ve teşekkür (docs/specs/puanli-oyun.md, H26, H28, H32): tamamlanan satırda puan, eşin işine
+# teşekkür, günlük puan sınırı, görev formu, oyunun kapanması. Eş parcalar/es.js ile yerel API'yi
+# kullanır; değişikliği açık ekranda 5 saniye içinde kendiliğinden görünmelidir.
+appId: host.exp.Exponent
+name: Puan ve teşekkür akışı
+---
+- runFlow: parcalar/hesap-ve-ev.yaml
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: katil }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gorev, AD: 'Bulaşıkları yıka', ZORLUK: 'medium', TEKRAR: 'daily' }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gorev, AD: 'Çöpü çıkar', ZORLUK: 'easy', TEKRAR: 'daily' }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gorev, AD: 'Yerleri sil', ZORLUK: 'hard', TEKRAR: 'daily' }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gorev, AD: 'Çiçekleri sula', ZORLUK: 'medium', TEKRAR: 'as_needed' }
+- extendedWaitUntil:
+    visible: 'Tamamla: Çiçekleri sula'
+    timeout: 10000
+
+# Oyun kapalıyken puan ve teşekkür yoktur (H32.1)
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: is, GOREV: 'Çöpü çıkar' }
+- extendedWaitUntil:
+    visible: 'Geri al: Çöpü çıkar'
+    timeout: 5000
+- assertNotVisible: '.*(puan|Teşekkür).*'
+- takeScreenshot: 01-oyun-kapali
+
+# Açılınca puan ve düğme, liste yeniden kurulunca gelir (H32.8)
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: oyun, ACIK: 'evet' }
+- tapOn: 'Görevler'
+- extendedWaitUntil:
+    visible: 'Görevler'
+    timeout: 5000
+- tapOn: 'Bugün'
+- extendedWaitUntil:
+    visible: 'Çöpü çıkar, Ortak yaptı, 5 puan'
+    timeout: 5000
+- assertVisible: 'Teşekkür et: Çöpü çıkar'
+- takeScreenshot: 02-tamamlanmadan
+
+# Kendi tamamladığı satırda puan (H26.1); birlikte yapılan işe teşekkür yoktur (H28.1)
+- tapOn: 'Tamamla: Bulaşıkları yıka'
+- extendedWaitUntil:
+    visible: 'Bulaşıkları yıka, Birlikte yapıldı, 10 puan'
+    timeout: 10000
+- assertNotVisible: 'Teşekkür et: Bulaşıkları yıka'
+- takeScreenshot: 03-tamamlandi
+
+# Ekran açıkken gelen iş puanıyla görünür, düğmesi liste yeniden kurulunca çıkar (H28.1)
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: is, GOREV: 'Yerleri sil' }
+- extendedWaitUntil:
+    visible: 'Yerleri sil, Ortak yaptı, 20 puan'
+    timeout: 5000
+- assertNotVisible: 'Teşekkür et: Yerleri sil'
+- takeScreenshot: 04-esin-isi
+- tapOn: 'Görevler'
+- tapOn: 'Bugün'
+- scrollUntilVisible:
+    element: 'Teşekkür et: Yerleri sil'
+    centerElement: true
+
+# Teşekkür 2 puan ekler (H28.2)
+- tapOn: 'Teşekkür et: Yerleri sil'
+- extendedWaitUntil:
+    visible: 'Yerleri sil, Ortak yaptı, 22 puan'
+    timeout: 10000
+- assertVisible: 'Teşekkür ettin'
+- assertNotVisible: 'Teşekkür et: Yerleri sil'
+- takeScreenshot: 05-tesekkur-edildi
+
+# "Gerektiğinde": günde iki kez puanlı, üçüncüsü puansız (H26.3). Eşin teşekkürü satırda görünür
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: is, GOREV: 'Çiçekleri sula' }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: is, GOREV: 'Çiçekleri sula', BIRLIKTE: 'evet' }
+- extendedWaitUntil:
+    visible: 'Birlikte yapıldı, 10 puan'
+    timeout: 5000
+- scrollUntilVisible:
+    element: 'Tamamla: Çiçekleri sula'
+    direction: UP
+    centerElement: true
+- tapOn: 'Çiçekleri sula, .*'
+- tapOn: 'Ben yaptım'
+- extendedWaitUntil:
+    visible: 'Sen yaptın.*Bugünlük puan sınırı doldu'
+    timeout: 10000
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: tesekkur, GOREV: 'Çiçekleri sula' }
+- extendedWaitUntil:
+    visible: 'Teşekkür aldın.*Bugünlük puan sınırı doldu'
+    timeout: 5000
+- takeScreenshot: 06-gunluk-sinir
+
+# Görev formu: zorlukların puanı ve son tamamlama
+- tapOn: 'Görevler'
+- tapOn: 'Çöpü çıkar, .*'
+- extendedWaitUntil:
+    visible: 'Orta, 10 puan'
+    timeout: 10000
+- assertVisible: 'Kolay, 5 puan'
+- assertVisible: 'Zor, 20 puan'
+- scrollUntilVisible:
+    element: 'Görevi sil'
+- assertVisible: 'Ortak yaptı, 5 puan'
+- takeScreenshot: 07-form
+- tapOn: 'Teşekkür et: Çöpü çıkar'
+- extendedWaitUntil:
+    visible: 'Ortak yaptı, 7 puan'
+    timeout: 10000
+- assertVisible: 'Teşekkür ettin'
+- takeScreenshot: 08-form-tesekkur
+- scrollUntilVisible:
+    element: 'Vazgeç'
+    direction: UP
+- tapOn: 'Vazgeç'
+
+# Eş kapatınca hepsi hemen kalkar (H32.8)
+- tapOn: 'Bugün'
+- scrollUntilVisible:
+    element: 'Çöpü çıkar, Ortak yaptı, 7 puan'
+    centerElement: true
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: oyun, ACIK: 'hayir' }
+- extendedWaitUntil:
+    notVisible: '.*(puan|Teşekkür).*'
+    timeout: 5000
+- assertVisible: 'Geri al: Yerleri sil'
+- takeScreenshot: 09-kapandi

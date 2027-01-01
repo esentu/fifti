@@ -28,21 +28,23 @@ const members = [
   { member_id: 'a', display_name: LONG, is_me: true },
   { member_id: 'b', display_name: 'Can', is_me: false },
 ];
-const race = (counts: [number, number]): ChoresView => ({
+/** Sonradan katılanın ve kuranın puanı; her birinin 3 işi var. */
+const race = (points: [number, number]): ChoresView => ({
   kind: 'race',
-  total: counts[0] + counts[1],
-  tied: counts[0] === counts[1],
+  total: 6,
+  tied: points[0] === points[1],
   together: false,
+  thanks: false,
   former: false,
   // Sonradan katılan önde
   members: [
-    { ...members[1], count: counts[0] },
-    { ...members[0], count: counts[1] },
+    { ...members[1], count: 3, points: points[0], place: 1 },
+    { ...members[0], count: 3, points: points[1], place: 2 },
   ],
 });
-/** Kulvarın ad ve sayı satırı ile pisti */
-const lane = (name: string, count: string) => {
-  const [line, track] = screen.getByLabelText(`${name}, ${count}`).children as any[];
+/** Kulvarın ad ve puan satırı ile pisti; aralarında iş sayısı yazar. */
+const lane = (name: string, points: string) => {
+  const [line, , track] = screen.getByLabelText(`${name}, ${points}, 3 iş`).children as any[];
   const [, course] = track.children;
   const [covered, mark] = course.children;
   return {
@@ -52,8 +54,8 @@ const lane = (name: string, count: string) => {
   };
 };
 
-test('iki kulvar hep aynı düzendedir; biri sığmazsa ikisinde de sayı alta iner', async () => {
-  const both = () => [lane('Can', '1.250 iş').beside, lane(`${LONG}, sen`, '1.000 iş').beside];
+test('iki kulvar hep aynı düzendedir; biri sığmazsa ikisinde de puan alta iner', async () => {
+  const both = () => [lane('Can', '1.250 puan').beside, lane(`${LONG}, sen`, '1.000 puan').beside];
   await phone(1, 428);
   await render(<ChoresCard view={race([1250, 1000])} members={members} finished={false} />);
   expect(both()).toEqual([true, true]);
@@ -63,13 +65,16 @@ test('iki kulvar hep aynı düzendedir; biri sığmazsa ikisinde de sayı alta i
   expect(both()).toEqual([false, false]);
 });
 
-test('renk sıradan değil evi kurandan gelir; işaret sayıya oranla ilerler', async () => {
+test('renk sıradan değil evi kurandan gelir; işaret puana oranla ilerler', async () => {
   await phone(1);
   await render(<ChoresCard view={race([4, 1])} members={members} finished={false} />);
-  expect(lane('Can', '4 iş')).toMatchObject({ color: brand.blue, left: '100%' });
-  expect(lane(`${LONG}, sen`, '1 iş')).toMatchObject({ color: brand.coral, left: '25%' });
+  expect(lane('Can', '4 puan')).toMatchObject({ color: brand.blue, left: '100%' });
+  expect(lane(`${LONG}, sen`, '1 puan')).toMatchObject({ color: brand.coral, left: '25%' });
   await screen.rerender(<ChoresCard view={race([4, 0])} members={members} finished={false} />);
-  expect(lane(`${LONG}, sen`, '0 iş').left).toBe('0%');
+  expect(lane(`${LONG}, sen`, '0 puan').left).toBe('0%');
+  // Yalnızca günlük sınırı aşan işler varsa ikisi de baştadır.
+  await screen.rerender(<ChoresCard view={race([0, 0])} members={members} finished={false} />);
+  expect([lane('Can', '0 puan').left, lane(`${LONG}, sen`, '0 puan').left]).toEqual(['0%', '0%']);
 });
 
 test('kategori satırında sığmayan tutar alta iner; her satır kendine göre', async () => {

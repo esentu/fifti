@@ -53,6 +53,10 @@ type FakeCompletion = {
   undone: boolean;
   /** 24 saat doldu */
   expired: boolean;
+  /** Tamamlandığı andaki zorluk; puanı bu belirler (H26.4). */
+  difficulty: Difficulty;
+  /** Teşekkür edenin hesap kimliği */
+  thankedBy: string | null;
 };
 type FakeExpense = {
   id: string;
@@ -202,6 +206,8 @@ export const server = {
       together: people.length > 1,
       undone: false,
       expired: false,
+      difficulty: task.difficulty,
+      thankedBy: null,
       ...values,
     };
     this.completions.push(completion);
@@ -277,6 +283,25 @@ function callFunction(name: string, args: any, userId: string): object {
       : null,
   });
 
+  const gameEnabled = () => server.games.get(mine?.id ?? '')?.enabled ?? false;
+  /** İşin teşekkürsüz puanı; "gerektiğinde" görevin günde yalnızca ilk iki kaydı puanlıdır. */
+  const chorePoints = (item: FakeCompletion) => {
+    const sameDay = server.completions.filter(
+      ({ taskId, on, undone }) => !undone && taskId === item.taskId && on === item.on,
+    );
+    if (item.dueOn === null && sameDay.indexOf(item) > 1) return 0;
+    return { easy: 5, medium: 10, hard: 20 }[item.difficulty];
+  };
+  const thanksPoints = (item: FakeCompletion) => (item.thankedBy && chorePoints(item) > 0 ? 2 : 0);
+  const thanksObstacle = (item: FakeCompletion) => {
+    if (item.together || item.people[0] === userId) return 'not_thankable';
+    if (!mine!.members.includes(item.people[0])) return 'member_left';
+    return item.expired ? 'too_late' : null;
+  };
+  const thanksView = (item: FakeCompletion) => {
+    if (item.thankedBy) return item.thankedBy === userId ? 'sent' : 'received';
+    return thanksObstacle(item) ? null : 'available';
+  };
   const completionView = (item: FakeCompletion) => ({
     id: item.id,
     completed_at: item.completedAt,
@@ -288,6 +313,9 @@ function callFunction(name: string, args: any, userId: string): object {
         : { member_id: null, display_name: null, is_me: false },
     ),
     can_undo: !item.expired,
+    ...(gameEnabled() && {
+      game: { points: chorePoints(item) + thanksPoints(item), thanks: thanksView(item) },
+    }),
   });
   const completionsOf = (task: FakeTask) =>
     server.completions.filter(({ taskId, undone }) => taskId === task.id && !undone);
@@ -493,14 +521,24 @@ function callFunction(name: string, args: any, userId: string): object {
         view: 'race',
         done_together: done.some((item) => byMembers(item) === 2),
         includes_former: done.some((item) => byMembers(item) === 0),
+        includes_thanks: done.some((item) => byMembers(item) > 0 && thanksPoints(item) > 0),
         members: mine.members
           .map((id) => ({
             member_id: server.memberId(id),
             display_name: nameOf(id),
             is_me: id === userId,
             count: done.filter(({ people }) => people.includes(id)).length,
+            points: done
+              .filter(({ people }) => people.includes(id))
+              .reduce((sum, item) => sum + chorePoints(item) + thanksPoints(item), 0),
           }))
           // Eşitlikte önce katılan üsttedir.
+          .map((member, index, all) => {
+            const other = all[1 - index].points;
+            const ahead = index === 0 ? member.points >= other : member.points > other;
+            return { ...member, place: ahead ? 1 : 2 };
+          })
+          // Dizi iş sayısına göre gelir; ekran `place` ile sıralar.
           .sort((a, b) => b.count - a.count),
       };
     }
@@ -510,6 +548,7 @@ function callFunction(name: string, args: any, userId: string): object {
         ok: true,
         household_id: mine.id,
         timezone: server.timezone,
+        game_enabled: gameEnabled(),
         today: server.today,
         day_ends_at: server.dayEndsAt ?? new Date(Date.now() + 6 * HOUR * 1000).toISOString(),
         tasks: server.tasks
@@ -558,6 +597,20 @@ function callFunction(name: string, args: any, userId: string): object {
       if (task.deleted) return fail('task_deleted');
       if (item.expired && !item.undone) return fail('too_late');
       item.undone = true;
+      return { ok: true, task: taskView(task) };
+    }
+    case 'thank_completion': {
+      const item = server.completions.find(({ id }) => id === args.p_completion_id);
+      const task = server.tasks.find(({ id, homeId }) => id === item?.taskId && homeId === mine?.id);
+      if (!item || !task) return fail('not_found');
+      if (!gameEnabled()) return fail('game_disabled');
+      if (task.deleted) return fail('task_deleted');
+      if (item.undone) return fail('completion_undone');
+      if (item.thankedBy !== userId) {
+        const obstacle = thanksObstacle(item);
+        if (obstacle) return fail(obstacle);
+        item.thankedBy = userId;
+      }
       return { ok: true, task: taskView(task) };
     }
     case 'update_display_name': {
@@ -703,7 +756,7 @@ const handle = async (input: any, init: any): Promise<Response> => {
     const reply = callFunction(name, body, userId);
     // Haber değişikliği yapana da gider.
     if ('ok' in reply && reply.ok) {
-      if (name.endsWith('_task') || name === 'undo_completion') {
+      if (name.endsWith('_task') || /^(undo|thank)_completion$/.test(name)) {
         live.announce(membersOf(), 'tasks_changed');
       }
       if (/_(expense|budget)$/.test(name)) live.announce(membersOf(), 'expenses_changed');

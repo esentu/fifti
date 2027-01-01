@@ -28,6 +28,15 @@ export type Completion = {
   together: boolean;
   people: Person[];
   can_undo: boolean;
+  /** Yalnızca oyunlaştırma açıkken gelir. Ekranda `gameOf` ile okunur. */
+  game?: CompletionGame;
+};
+
+export type CompletionGame = {
+  /** Teşekkürün puanı dahildir. 0: "gerektiğinde" görevin günlük sınırı doldu (H26.3). */
+  points: number;
+  /** `available`: kişi teşekkür edebilir, `sent`: etti, `received`: kişinin işine edildi */
+  thanks: 'available' | 'sent' | 'received' | null;
 };
 
 export type Task = {
@@ -54,6 +63,8 @@ export type TaskList = {
   household_id: string;
   /** Evin saat dilimi, IANA adı */
   timezone: string;
+  /** Evin oyunlaştırma ayarı */
+  game_enabled: boolean;
   today: LocalDate;
   /** ISO 8601, UTC */
   day_ends_at: string;
@@ -73,7 +84,8 @@ export type TaskDraft = {
 
 /**
  * `homeChanged`: kişi artık o evde olmayabilir; ev bilgisi yeniden okunur, metin E9'dur.
- * `periodChanged`: işin günü geçti; hata yazılmaz, liste yenilenir.
+ * `periodChanged`: işin günü geçti; `outdated`: iş geri alınmış ya da oyunlaştırma kapanmış. İkisinde
+ * de hata yazılmaz, liste yenilenir.
  */
 export type TaskFailure =
   | 'taskDeleted'
@@ -81,6 +93,8 @@ export type TaskFailure =
   | 'homeChanged'
   | 'periodChanged'
   | 'undoExpired'
+  | 'thanksExpired'
+  | 'outdated'
   | RequestFailure;
 
 const failures: Record<string, TaskFailure> = {
@@ -88,6 +102,8 @@ const failures: Record<string, TaskFailure> = {
   member_left: 'memberLeft',
   period_changed: 'periodChanged',
   too_late: 'undoExpired',
+  completion_undone: 'outdated',
+  game_disabled: 'outdated',
   not_found: 'homeChanged',
   not_member: 'homeChanged',
   no_household: 'homeChanged',
@@ -147,6 +163,22 @@ export const completeTask = (taskId: string, { dueOn, together, requestId }: Com
 /** Zaten geri alınmışsa da başarılıdır (H12.4). */
 export const undoCompletion = (completionId: string) =>
   call<{ ok: true; task: Task }>('undo_completion', { p_completion_id: completionId });
+
+/** Yinelenen istek ikinci teşekkür oluşturmaz, başarı döner (H28.2). */
+export async function thankCompletion(completionId: string) {
+  const result = await call<{ ok: true; task: Task }>('thank_completion', {
+    p_completion_id: completionId,
+  });
+  if (result.ok || result.failure !== 'undoExpired') return result;
+  return { ...result, failure: 'thanksExpired' as const };
+}
+
+/** Zorluğun puanı; yalnızca formda yazar. Yapılan işin puanını sunucu hesaplar. */
+export const DIFFICULTY_POINTS: Record<Difficulty, number> = { easy: 5, medium: 10, hard: 20 };
+
+/** Tamamlamanın puanı ve teşekkürü. Ayar kapandıysa eldeki eski yanıttan da gösterilmez (H32.1). */
+export const gameOf = ({ game }: Completion, enabled: boolean): CompletionGame | null =>
+  (enabled && game) || null;
 
 /** Sunucudaki görev formdaki bilgilerle aynı mı? */
 export function matchesDraft(task: Task, draft: TaskDraft): boolean {

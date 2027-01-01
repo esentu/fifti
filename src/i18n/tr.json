@@ -245,7 +245,11 @@
     "undone": "Geri alındı.",
     "completeLabel": "Tamamla: %{task}",
     "undoLabel": "Geri al: %{task}",
-    "addedAsNeeded": "Eklendi. Bugün ekranında, \"Gerektiğinde\" bölümünde."
+    "addedAsNeeded": "Eklendi. Bugün ekranında, \"Gerektiğinde\" bölümünde.",
+    "points": {
+      "label": "%{done}, %{points}",
+      "limit": "Bugünlük puan sınırı doldu"
+    }
   },
   "taskForm": {
     "addTitle": "Yeni görev",
@@ -320,10 +324,10 @@
     "game": {
       "label": "Oyunlaştırma",
       "on": "Açık",
-      "onHint": "Ayın özetinde kimin kaç iş tamamladığı yarış olarak görünür.",
+      "onHint": "İşler puan kazandırır. Haftalık hedef, ödül, teşekkür, ev sağlığı ve puan yarışı görünür.",
       "off": "Kapalı",
-      "offHint": "Ayın özetinde yalnızca evin toplam iş sayısı görünür.",
-      "single": "Yarış, ikinci kişi katılınca görünür.",
+      "offHint": "Bunların hiçbiri görünmez. İşler kaydedilmeye devam eder; yeniden açınca puanları da gelir.",
+      "single": "Puan yarışı ve teşekkür, ikinci kişi katılınca görünür.",
       "saving": "Oyunlaştırma kaydediliyor"
     },
     "phone": "Bu telefon",
@@ -391,13 +395,14 @@
     },
     "noChores": "Bu ayda tamamlanan iş yok",
     "race": {
-      "title": "İş yarışı",
+      "title": "Puan yarışı",
       "leading": "%{name} önde",
       "finishedAhead": "%{name} ayı önde bitirdi",
       "tied": "Şu an berabere",
       "finishedTied": "Ay berabere bitti",
       "together": "Birlikte yaptığınız işler ikinize de sayılır.",
-      "former": "Evin toplamında, evden ayrılan birinin yaptığı işler de var."
+      "former": "Evin toplamında, evden ayrılan birinin yaptığı işler de var.",
+      "thanks": "Her teşekkür 2 puandır."
     },
     "notUpdated": "Özet güncellenemedi. Ekranda son alınan bilgiler var."
   },
@@ -462,5 +467,19 @@
     "removing": "Bütçe kaldırılıyor",
     "saved": "Bütçe kaydedildi.",
     "removed": "Bütçe kaldırıldı."
+  },
+  "thanks": {
+    "action": "Teşekkür et",
+    "actionLabel": "Teşekkür et: %{task}",
+    "sending": "Teşekkür gönderiliyor",
+    "sent": "Teşekkür ettin",
+    "received": "Teşekkür aldın",
+    "expired": "Bu işe artık teşekkür edilemiyor."
+  },
+  "points": {
+    "count": {
+      "one": "%{count} puan",
+      "other": "%{count} puan"
+    }
   }
 }

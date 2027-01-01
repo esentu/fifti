@@ -1,5 +1,5 @@
-# Ayın özeti ve oyunlaştırma (docs/specs/katki-ve-butce.md, H21-H25): kategori toplamları, ortak iş
-# sayısı, yarış, geçmiş ay, ayrılma. Eş parcalar/es.js ile yerel API'yi kullanır; değişikliği açık
+# Ayın özeti ve oyunlaştırma (docs/specs/katki-ve-butce.md, H21-H25; puanli-oyun.md, H27): kategori
+# toplamları, ortak iş sayısı, puan yarışı, geçmiş ay, ayrılma. Eş parcalar/es.js ile yerel API'yi kullanır; değişikliği açık
 # ekranda 5 saniye içinde kendiliğinden görünmelidir. Tutarla "TL" arasındaki bölünmez boşluk "." ile aranır.
 appId: host.exp.Exponent
 name: Ayın özeti akışı
@@ -116,7 +116,7 @@ name: Ayın özeti akışı
 - extendedWaitUntil:
     visible: 'Evde tamamlanan işler, 3 iş'
     timeout: 5000
-- assertNotVisible: 'İş yarışı.*'
+- assertNotVisible: 'Puan yarışı.*'
 - assertNotVisible: '.*(Deneme|Ortak).*'
 - takeScreenshot: 04-ortak-sayi
 
@@ -127,7 +127,7 @@ name: Ayın özeti akışı
 - scrollUntilVisible:
     element: 'Kapalı'
 - assertVisible: 'Ev ayarı'
-- assertNotVisible: 'Yarış, ikinci kişi katılınca görünür\.'
+- assertNotVisible: 'Puan yarışı ve teşekkür, ikinci kişi katılınca görünür\.'
 # "Görünüm"ün de "Açık" seçeneği var; oyunlaştırmanınki üsttedir.
 - tapOn:
     text: 'Açık'
@@ -160,45 +160,50 @@ name: Ayın özeti akışı
       above: 'Kapalı'
     timeout: 5000
 
-# Yarış: eşitlik, sonra eş önde, geri alınca yeniden eşitlik (H23.4, H23.7)
+# Yarış: eşitlik, sonra eş önde, geri alınca yeniden eşitlik (H23.4, H27.1, H27.2). Birlikte yapılan iş
+# aynı gün üçüncü kez yapıldığı için puansızdır (H26.3), ama sayılır
 - tapOn: 'Geri'
 - tapOn: 'Giderler'
 - tapOn: 'Ayın özeti'
 - extendedWaitUntil:
-    visible: 'İş yarışı, Şu an berabere'
+    visible: 'Puan yarışı, Şu an berabere'
     timeout: 10000
-- assertVisible: 'Deneme, sen, 2 iş'
+- assertVisible: 'Deneme, sen, 10 puan, 2 iş'
 - assertVisible:
-    text: 'Ortak, 2 iş'
-    below: 'Deneme, sen, 2 iş'
+    text: 'Ortak, 10 puan, 2 iş'
+    below: 'Deneme, sen, 10 puan, 2 iş'
 - assertVisible: 'Evde tamamlanan işler, 3 iş'
-- assertVisible: 'Birlikte yaptığınız işler ikinize de sayılır\.'
+- scrollUntilVisible:
+    element: 'Birlikte yaptığınız işler ikinize de sayılır\.'
 - takeScreenshot: 06-berabere
 - runScript:
     file: parcalar/es.js
-    env: { ISLEM: is }
+    env: { ISLEM: gorev, AD: 'Fırını temizle', ZORLUK: 'hard', TEKRAR: 'as_needed' }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: is, GOREV: 'Fırını temizle' }
 - extendedWaitUntil:
-    visible: 'İş yarışı, Ortak önde'
+    visible: 'Puan yarışı, Ortak önde'
     timeout: 5000
 - assertVisible:
-    text: 'Deneme, sen, 2 iş'
-    below: 'Ortak, 3 iş'
+    text: 'Deneme, sen, 10 puan, 2 iş'
+    below: 'Ortak, 30 puan, 3 iş'
 - assertVisible: 'Evde tamamlanan işler, 4 iş'
 - takeScreenshot: 07-es-onde
 - runScript:
     file: parcalar/es.js
     env: { ISLEM: is-geri-al }
 - extendedWaitUntil:
-    visible: 'İş yarışı, Şu an berabere'
+    visible: 'Puan yarışı, Şu an berabere'
     timeout: 5000
 - assertVisible: 'Evde tamamlanan işler, 3 iş'
 
-# Eş kapatınca kişi sayıları kalkar, açınca eksiksiz döner (H25.4, H25.5)
+# Eş kapatınca kişi puanları ve sayıları kalkar, açınca eksiksiz döner (H25.4, H25.5)
 - runScript:
     file: parcalar/es.js
     env: { ISLEM: oyun, ACIK: 'hayir' }
 - extendedWaitUntil:
-    notVisible: 'İş yarışı.*'
+    notVisible: 'Puan yarışı.*'
     timeout: 5000
 - assertVisible: 'Evde tamamlanan işler, 3 iş'
 - assertNotVisible: '.*(Deneme|Ortak).*'
@@ -206,7 +211,7 @@ name: Ayın özeti akışı
     file: parcalar/es.js
     env: { ISLEM: oyun, ACIK: 'evet' }
 - extendedWaitUntil:
-    visible: 'Ortak, 2 iş'
+    visible: 'Ortak, 10 puan, 2 iş'
     timeout: 5000
 
 # Eş ayrılır: toplamlar kalır, ortak görünüm açılır (H24.6)
@@ -214,7 +219,7 @@ name: Ayın özeti akışı
     file: parcalar/es.js
     env: { ISLEM: ayril }
 - extendedWaitUntil:
-    notVisible: 'İş yarışı.*'
+    notVisible: 'Puan yarışı.*'
     timeout: 5000
 - assertVisible: 'Evde tamamlanan işler, 3 iş'
 - assertVisible: 'Evin toplamı, 2\.100,00.TL'
