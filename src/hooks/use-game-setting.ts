@@ -2,7 +2,7 @@ import { uuid } from 'expo';
 import { useEffect, useRef, useState } from 'react';
 
 import type { RequestFailure } from '@/lib/call-function';
-import { announceChange, onLiveChange } from '@/lib/live-updates';
+import { announceChange, announceGameSaved, onLiveChange } from '@/lib/live-updates';
 import { getGameSetting, setGameEnabled, type SummaryFailure } from '@/lib/month-chores';
 
 import { useAppReturn } from './use-app-return';
@@ -28,7 +28,7 @@ export function useGameSetting(homeId: string) {
   const latestRead = useRef(0);
 
   const read = async () => {
-    // Kayıt bitince zaten yeniden okunur.
+    // Kayıt sürerken okunmaz; bitince zaten yeniden okunur.
     if (busy.current) return;
     const run = ++latestRead.current;
     setReadError(null);
@@ -57,15 +57,16 @@ export function useGameSetting(homeId: string) {
     if (result.ok) {
       setEnabled(result.game_enabled);
       onSaved(result.game_enabled);
-      // Canlı bağlantı kopuk olsa da puanlar hemen gelir ya da kalkar.
-      announceChange('all');
-    } else {
-      setFailed({ ...choice, error: toMessage(result.failure) });
-      // Kişi bu evden ayrılmış olabilir; ev bilgisi de yeniden okunur.
-      if (result.failure === 'homeChanged') announceChange('all');
+      // Canlı bağlantı kopuk olsa da puanlar hemen gelir ya da kalkar. Ayar da bu haberle bir kez
+      // okunur; istek sırasında gelen haber kaçmaz.
+      announceGameSaved();
+      return;
     }
-    // İstek sırasında gelen haber ya da yanıtı kaybolan istek kaçmasın.
-    void read();
+    setFailed({ ...choice, error: toMessage(result.failure) });
+    // Kişi bu evden ayrılmış olabilir; ev bilgisi de yeniden okunur.
+    if (result.failure === 'homeChanged') announceChange('all');
+    // Yanıtı kaybolan istek kaydedilmiş olabilir.
+    else void read();
   };
 
   // Dinleyiciler bir kez kurulur ama hep son çizimdeki işlevi çağırır.

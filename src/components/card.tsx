@@ -1,15 +1,22 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import type { ComponentRef, ReactNode, Ref } from 'react';
+import { StyleSheet, View, type Text } from 'react-native';
 
 import { radius, size, spacing, useColors } from '@/theme';
 
 import { AppText } from './app-text';
 
-export function Card({ title, children }: { title: string; children: ReactNode }) {
+type CardProps = {
+  title: string;
+  /** Ekran okuyucu odağı başlığa verilecekse */
+  titleRef?: Ref<ComponentRef<typeof Text>>;
+  children: ReactNode;
+};
+
+export function Card({ title, titleRef, children }: CardProps) {
   const colors = useColors();
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
-      <AppText variant="heading" accessibilityRole="header">
+      <AppText ref={titleRef} variant="heading" accessibilityRole="header">
         {title}
       </AppText>
       {children}

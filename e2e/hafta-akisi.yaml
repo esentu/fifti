@@ -1,0 +1,134 @@
+# Evin haftası (docs/specs/puanli-oyun.md, H29-H32): şerit, ekran, ödül formu, "Ayın özeti"ne geçiş,
+# oyunun kapanması, ayrılma onayındaki uyarı. Yeni evin ilk haftasında hedef yoktur (H29.8); hedefe
+# ulaşma ve "Yaptık" birim testlerinde denenir. Eş parcalar/es.js ile yerel API'yi kullanır;
+# değişikliği açık ekranda 5 saniye içinde kendiliğinden görünmelidir.
+appId: host.exp.Exponent
+name: Evin haftası akışı
+---
+- runFlow: parcalar/hesap-ve-ev.yaml
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: katil }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gorev, AD: 'Bulaşıkları yıka', ZORLUK: 'medium', TEKRAR: 'daily' }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gorev, AD: 'Çöpü çıkar', ZORLUK: 'easy', TEKRAR: 'daily' }
+- extendedWaitUntil:
+    visible: 'Tamamla: Çöpü çıkar'
+    timeout: 10000
+
+# Oyun kapalıyken şerit yoktur; açılınca liste yeniden kurulurken gelir (H32.1, H32.8)
+- assertNotVisible: 'Evin haftası.*'
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: oyun, ACIK: 'evet' }
+- tapOn: 'Görevler'
+- extendedWaitUntil:
+    visible: 'Görevler'
+    timeout: 5000
+- tapOn: 'Bugün'
+- extendedWaitUntil:
+    visible: 'Evin haftası, 0 puan, Yeni hedef pazartesi başlıyor'
+    timeout: 5000
+- takeScreenshot: 01-serit
+
+# Eşin yaptığı iş şeride kendiliğinden eklenir
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: is, GOREV: 'Çöpü çıkar' }
+- extendedWaitUntil:
+    visible: 'Evin haftası, 5 puan, Yeni hedef pazartesi başlıyor'
+    timeout: 5000
+
+# Ekran: puan, ev sağlığı, ödül yok
+- tapOn: 'Evin haftası, .*'
+- extendedWaitUntil:
+    visible: 'Haftanın hedefi, 5 puan, Yeni hedef pazartesi başlıyor'
+    timeout: 5000
+- assertVisible: 'Hedefe ulaşınca birlikte ne yapmak istersiniz\?'
+- takeScreenshot: 02-hafta
+- scrollUntilVisible:
+    element: 'Ev sağlığı, 100 üzerinden 100, Bekleyen iş yok'
+- scrollUntilVisible:
+    element: 'Ödül seç'
+    direction: UP
+
+# Öneriyle ödül; alan boşken kaydedilmez
+- tapOn: 'Ödül seç'
+- extendedWaitUntil:
+    visible: 'Ödül ne olsun\?'
+    timeout: 5000
+- tapOn: 'Kaydet'
+- assertVisible: 'Bir ödül yaz ya da önerilerden seç\.'
+- pressKey: Enter
+- tapOn: 'Film gecesi'
+- assertNotVisible: 'Bir ödül yaz ya da önerilerden seç\.'
+- takeScreenshot: 03-form
+- tapOn: 'Kaydet'
+- extendedWaitUntil:
+    visible: 'Ödül kaydedildi\.'
+    timeout: 10000
+- assertVisible: 'Film gecesi, Hedefe ulaşınca açılır'
+- takeScreenshot: 04-odul
+
+# Eş değiştirir, ekran kendiliğinden yenilenir; kişi kendi metnini yazar, sonra kaldırır
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: odul, AD: 'Oyun akşamı' }
+- extendedWaitUntil:
+    visible: 'Oyun akşamı, Hedefe ulaşınca açılır'
+    timeout: 5000
+- tapOn: 'Ödülü değiştir'
+- tapOn: 'Ödül ne olsun\?'
+- eraseText
+- inputText: 'Pikniğe gitmek'
+- pressKey: Enter
+- tapOn: 'Kaydet'
+- extendedWaitUntil:
+    visible: 'Pikniğe gitmek, Hedefe ulaşınca açılır'
+    timeout: 10000
+- tapOn: 'Ödülü değiştir'
+- tapOn: 'Ödülü kaldır'
+- extendedWaitUntil:
+    visible: 'Ödül kaldırıldı\.'
+    timeout: 10000
+- assertVisible: 'Ödül seç'
+
+# "Ayın özeti" buradan da açılır ve buraya döner
+- scrollUntilVisible:
+    element: 'Ayın özeti'
+- tapOn: 'Ayın özeti'
+- extendedWaitUntil:
+    visible: 'Önceki ay'
+    timeout: 10000
+- tapOn: '.*Geri'
+- extendedWaitUntil:
+    visible: 'Ödül seç'
+    timeout: 5000
+
+# Eş oyunu kapatınca ekran kapanır, "Bugün" nedenini söyler (H32.1)
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: odul, AD: 'Uzun kahvaltı' }
+- extendedWaitUntil:
+    visible: 'Uzun kahvaltı, Hedefe ulaşınca açılır'
+    timeout: 5000
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: oyun, ACIK: 'hayir' }
+- extendedWaitUntil:
+    visible: 'Evde oyunlaştırma kapatıldı\..*'
+    timeout: 5000
+- assertNotVisible: 'Evin haftası.*'
+- takeScreenshot: 05-kapandi
+
+# Oyun kapalıyken de ayrılan kişi ödüllerin silineceğini görür (H32.5)
+- tapOn: 'Ev'
+- scrollUntilVisible:
+    element: 'Evden ayrıl'
+- tapOn: 'Evden ayrıl'
+- assertVisible: '.*Evin ödülleri silinir\.'
+- takeScreenshot: 06-ayrilma-onayi
+- tapOn: 'Vazgeç'

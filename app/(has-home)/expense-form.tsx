@@ -20,7 +20,8 @@ import { useFormExit } from '@/hooks/use-form-exit';
 import { useHome } from '@/hooks/use-home';
 import { useTranslation } from '@/i18n';
 import type { RequestFailure } from '@/lib/call-function';
-import { createExpenseSaver, maybeSaved } from '@/lib/expense-saver';
+import { createExpenseSaver } from '@/lib/expense-saver';
+import { maybeSaved } from '@/lib/value-saver';
 import {
   CATEGORIES,
   categoryLabels,

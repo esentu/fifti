@@ -19,6 +19,7 @@ const FIELD_ORDER: FieldName[] = [
   'payer',
   'expenseDate',
   'note',
+  'reward',
 ];
 
 const firstError = (errors: FieldErrors) => FIELD_ORDER.find((name) => errors[name]);

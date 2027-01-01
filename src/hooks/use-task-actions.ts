@@ -58,7 +58,8 @@ export const failureText = (failure: RowFailure) =>
   failure === 'thanksExpired' ? ('thanks.expired' as const) : (`error.${failure}` as const);
 
 /** Teşekkürün durumu, aynı kaydın geri alma durumundan ayrıdır. */
-const thanksKey = ({ id }: Completion) => `thanks-${id}`;
+const THANKS = 'thanks-';
+const thanksKey = ({ id }: Completion) => `${THANKS}${id}`;
 
 export type RowState =
   | { status: 'busy' }
@@ -84,7 +85,9 @@ export function useTaskActions(homeId: string | undefined) {
       Object.fromEntries(
         Object.entries(current).filter(
           ([id, state]) =>
-            state?.status !== 'failed' || !state.attempt || !isOver(state.attempt, id, list),
+            state?.status !== 'failed' ||
+            // Oyun kapandıysa teşekkürün hatası, yeniden açılınca geri gelmez.
+            (id.startsWith(THANKS) ? list.game_enabled : !state.attempt || !isOver(state.attempt, id, list)),
         ),
       ),
     );

@@ -13,6 +13,7 @@ export type FieldName =
   | 'category'
   | 'payer'
   | 'expenseDate'
-  | 'note';
+  | 'note'
+  | 'reward';
 
 export type FieldErrors = Partial<Record<FieldName, TranslationKey>>;

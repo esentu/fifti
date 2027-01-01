@@ -27,6 +27,8 @@ type OptionGridProps<Value extends string | number> = {
   error?: string;
   announceError?: boolean;
   disabled?: boolean;
+  /** Öneriler: seçim değil, metni alana yazan düğmeler */
+  buttons?: boolean;
   ref?: Ref<{ focus(): void }>;
 };
 
@@ -43,6 +45,7 @@ export function OptionGrid<Value extends string | number>({
   error,
   announceError,
   disabled,
+  buttons,
   ref,
 }: OptionGridProps<Value>) {
   const colors = useColors();
@@ -79,8 +82,8 @@ export function OptionGrid<Value extends string | number>({
     <View
       ref={group}
       collapsable={false}
-      accessibilityRole="radiogroup"
-      accessibilityLabel={label}
+      accessibilityRole={buttons ? undefined : 'radiogroup'}
+      accessibilityLabel={buttons ? undefined : label}
       style={styles.group}>
       {!hidesLabel && <AppText variant="label">{label}</AppText>}
       {rows.map((row) => (
@@ -91,9 +94,12 @@ export function OptionGrid<Value extends string | number>({
               <Pressable
                 key={option.value}
                 ref={option === options[0] ? first : undefined}
-                accessibilityRole="radio"
+                accessibilityRole={buttons ? 'button' : 'radio'}
                 accessibilityLabel={option.spokenLabel ?? option.label}
-                accessibilityState={{ checked, disabled: !!disabled }}
+                accessibilityState={{
+                  ...(buttons ? { selected: checked } : { checked }),
+                  disabled: !!disabled,
+                }}
                 disabled={disabled}
                 onPress={() => onChange(option.value)}
                 style={[

@@ -8,11 +8,24 @@ import { radius, size, spacing, useColors } from '@/theme';
 import { AppText } from './app-text';
 import { MessageBox } from './message-box';
 
-/** "Ayın özeti"nin kartı */
-export function SummaryCard({ children }: { children: ReactNode }) {
+type SummaryCardProps = {
+  children: ReactNode;
+  /** Hedefe ulaşıldı: sarı zemin; içinde yalnızca `text` rengi kullanılır. */
+  highlighted?: boolean;
+};
+
+/** "Ayın özeti"nin ve "Evin haftası"nın kartı */
+export function SummaryCard({ children, highlighted }: SummaryCardProps) {
   const colors = useColors();
   return (
-    <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: highlighted ? colors.highlightSurface : colors.surface,
+          borderColor: colors.divider,
+        },
+      ]}>
       {children}
     </View>
   );
@@ -23,7 +36,7 @@ type PendingCardProps = {
   /** null: yükleniyor */
   error: RequestFailure | null;
   onRetry: () => void;
-  /** İki kart birlikte yüklenirken gösterge bir kez okunur. */
+  /** Birden çok kart birlikte yüklenirken gösterge bir kez okunur. */
   quiet?: boolean;
 };
 

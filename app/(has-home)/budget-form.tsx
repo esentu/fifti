@@ -67,12 +67,14 @@ function BudgetForm({ homeId, budget }: BudgetFormProps) {
   const send = async (wanted: Kurus | null) => {
     setRemoving(wanted === null);
     const result = await save(wanted);
+    if (result === 'unchanged') {
+      close();
+      return null;
+    }
     if (result.ok) {
-      if (!result.unchanged) {
-        // İstenene değil sunucudaki bütçeye göre: yinelenen istekte eşin yazdığı kalır (H18.7).
-        const kind = result.budget === null ? 'budgetRemoved' : 'budgetSaved';
-        expenses.applyBudget(homeId, result.budget, open.current ? { kind } : undefined);
-      }
+      // İstenene değil sunucudaki bütçeye göre: yinelenen istekte eşin yazdığı kalır (H18.7).
+      const kind = result.budget === null ? 'budgetRemoved' : 'budgetSaved';
+      expenses.applyBudget(homeId, result.budget, open.current ? { kind } : undefined);
       close();
       return null;
     }

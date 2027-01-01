@@ -12,10 +12,7 @@ import {
   type ExpenseFailure,
   type ExpenseField,
 } from './expenses';
-
-/** Yanıtı gelmeyen istek sunucuda kaydedilmiş olabilir. Reddedilen istek hiçbir şey yazmamıştır. */
-export const maybeSaved = (failure: ExpenseFailure) =>
-  failure === 'offline' || failure === 'unexpected';
+import { maybeSaved } from './value-saver';
 
 /** `expense: null`: değişen bir şey yoktu, istek gönderilmedi. */
 type Saved = { ok: true; expense: Expense | null } | { ok: false; failure: ExpenseFailure };

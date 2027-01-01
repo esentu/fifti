@@ -129,6 +129,12 @@
       "label": "Bir ay için ne kadar?",
       "required": "Bütçeyi yaz.",
       "tooSmall": "Bütçe en az %{min} olmalı. İstemiyorsan bütçeyi kaldırabilirsin."
+    },
+    "reward": {
+      "label": "Ödül ne olsun?",
+      "hint": "En fazla 50 karakter.",
+      "required": "Bir ödül yaz ya da önerilerden seç.",
+      "tooLong": "Ödül en fazla 50 karakter olabilir."
     }
   },
   "signIn": {
@@ -324,7 +330,7 @@
     "game": {
       "label": "Oyunlaştırma",
       "on": "Açık",
-      "onHint": "İşler puan kazandırır. Teşekkür ve puan yarışı görünür.",
+      "onHint": "İşler puan kazandırır. Haftalık hedef, ödül, teşekkür, ev sağlığı ve puan yarışı görünür.",
       "off": "Kapalı",
       "offHint": "Bunların hiçbiri görünmez. İşler kaydedilmeye devam eder; yeniden açınca puanları da gelir.",
       "single": "Puan yarışı ve teşekkür, ikinci kişi katılınca görünür.",
@@ -369,7 +375,8 @@
     "confirmTitle": "Evden ayrılmak istiyor musun?",
     "confirmBody": "%{name}, görevler ve giderler evde kalır. Sen bu evi artık göremezsin; dönmek istersen yeni bir davet kodu gerekir. Hesabın açık kalır.",
     "leaving": "Evden ayrılıyorsun",
-    "done": "Evden ayrıldın."
+    "done": "Evden ayrıldın.",
+    "confirmReward": "Evin ödülleri silinir."
   },
   "expenses": {
     "previousMonth": "Önceki ay",
@@ -481,5 +488,73 @@
       "one": "%{count} puan",
       "other": "%{count} puan"
     }
+  },
+  "week": {
+    "title": "Evin haftası",
+    "progress": "%{points} / %{goal} puan",
+    "progressLabel": "%{points} puan, hedef %{goal}",
+    "daysLeft": "%{count} gün kaldı",
+    "lastDay": "Haftanın son günü",
+    "short": {
+      "reached": "Hedef tamam",
+      "reward": "Ödül açıldı"
+    },
+    "unavailable": "Şu an gösterilemiyor",
+    "goal": {
+      "title": "Haftanın hedefi",
+      "reached": "Haftanın hedefi tamam",
+      "reachedBody": "Birlikte başardınız.",
+      "reachedBodySingle": "Eline sağlık.",
+      "startsMonday": "Yeni hedef pazartesi başlıyor.",
+      "none": "Bu hafta hedef yok.",
+      "needsTasks": "Hedef, tekrarlayan görevlerden oluşur.",
+      "together": "Birlikte yaptığınız iş hedefe bir kez sayılır."
+    },
+    "notUpdated": "Haftanın bilgileri güncellenemedi. Ekranda son alınanlar var.",
+    "gameOff": "Evde oyunlaştırma kapatıldı. Fifti ayarlarından yeniden açılabilir."
+  },
+  "health": {
+    "title": "Ev sağlığı",
+    "value": "%{value} / 100",
+    "valueLabel": "100 üzerinden %{value}",
+    "waiting": {
+      "one": "%{count} iş bekliyor",
+      "other": "%{count} iş bekliyor"
+    },
+    "none": "Bekleyen iş yok",
+    "empty": "Tekrarlayan bir görev eklenince burada görünür."
+  },
+  "reward": {
+    "title": "Haftanın ödülü",
+    "prompt": "Hedefe ulaşınca birlikte ne yapmak istersiniz?",
+    "promptSingle": "Hedefe ulaşınca ne yapmak istersin?",
+    "add": "Ödül seç",
+    "change": "Ödülü değiştir",
+    "waiting": "Hedefe ulaşınca açılır.",
+    "opened": "Ödülünüz açıldı",
+    "openedSingle": "Ödülün açıldı",
+    "done": "Yaptık",
+    "doneSingle": "Yaptım",
+    "doneLabel": "%{action}: %{reward}",
+    "doing": "Ödül kaldırılıyor",
+    "confirmTitle": "Bu ödül tamam mı?",
+    "confirmBody": "%{reward}\nEkrandan kalkar. Bu işlem geri alınamaz.",
+    "nextWeek": "Yeni ödül pazartesi seçilebilir.",
+    "subtitle": "Ödül ikinizin; birlikte konuşup seçin. Hedefe ulaşana kadar ikiniz de değiştirebilirsiniz.",
+    "subtitleSingle": "Hedefe ulaşana kadar değiştirebilirsin.",
+    "ideas": "Birkaç öneri",
+    "idea": {
+      "movie": "Film gecesi",
+      "breakfast": "Uzun kahvaltı",
+      "walk": "Uzun yürüyüş",
+      "games": "Oyun akşamı"
+    },
+    "save": "Kaydet",
+    "saving": "Ödül kaydediliyor",
+    "remove": "Ödülü kaldır",
+    "removing": "Ödül kaldırılıyor",
+    "saved": "Ödül kaydedildi.",
+    "removed": "Ödül kaldırıldı.",
+    "locked": "Hedefe ulaşıldı, bu haftanın ödülü artık değişmez."
   }
 }

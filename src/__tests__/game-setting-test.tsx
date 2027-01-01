@@ -130,6 +130,18 @@ test('H25.3: dokununca kaydedilir; seçili satır istek göndermez', async () =>
   expect(writes()[1].p_request_id).not.toBe(writes()[0].p_request_id);
 });
 
+test('#114: kaydedilince canlı bağlantı olmadan da görevler yenilenir, ayar bir kez okunur', async () => {
+  await openSettings();
+  live.drop();
+  await wait(1_000);
+  const before = { tasks: server.count('get_tasks'), setting: server.count('get_game_setting') };
+  await choose(true);
+  await wait(1_000);
+  expect(checked()).toEqual(ON);
+  expect(server.count('get_tasks')).toBe(before.tasks + 1);
+  expect(server.count('get_game_setting')).toBe(before.setting + 1);
+});
+
 test('H25.6: hatada sunucudaki seçime döner, yeniden deneme aynı kimliği gönderir', async () => {
   const { enabled } = await openSettings();
   server.failures.set('set_game_enabled', BROKEN);
