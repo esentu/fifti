@@ -61,6 +61,9 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
   /** Artınca "Bugün" satırları baştan dizer; öbür yenilemelerde satırlar yerinden oynamaz. */
   const [arrangement, setArrangement] = useState(0);
   const rearrange = useCallback(() => setArrangement((count) => count + 1), []);
+  /** Uygulama öne geldi, kişi ekrana henüz dokunmadı: ilk güncel liste de baştan dizilir (H28.1). */
+  const untouched = useRef(false);
+  const touch = useCallback(() => void (untouched.current = false), []);
   const currentHome = useRef(homeId);
   // Yeni okuma ya da kaydedilen değişiklik, daha önce başlamış okumanın geç yanıtını geçersiz kılar.
   const latestRead = useRef(0);
@@ -90,7 +93,8 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
     if (result.ok && result.household_id === homeId) {
       const { ok: _ok, ...list } = result;
       update(homeId, () => ({ list, error: null }));
-      if (reason === 'pull') rearrange();
+      if (reason === 'pull' || untouched.current) rearrange();
+      untouched.current = false;
       return;
     }
     // Kişi bu evden ayrılmış ya da başka bir eve geçmiş olabilir.
@@ -115,6 +119,7 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
 
   const refreshOnReturn = useRef(() => {
     rearrange();
+    untouched.current = true;
     refreshQuietly.current();
   });
   useAppReturn(refreshOnReturn);
@@ -162,6 +167,8 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
     clearNotice,
     arrangement,
     rearrange,
+    /** Kişi "Bugün"e dokundu ya da kaydırdı; satırlar artık parmağın altından kaymaz. */
+    touch,
     apply,
     /** Üyeler ya da görevler ekrandakinden farklı çıktı. */
     refreshAll: () => {

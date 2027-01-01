@@ -56,14 +56,20 @@ const base = (month: string, total = 3) => ({
   total,
 });
 const shared = (month: string, total?: number): MonthChores => ({ ...base(month, total), view: 'shared' });
-const race = (month: string, counts: [number, number] = [2, 1], total?: number): MonthChores => ({
+const race = (
+  month: string,
+  counts: [number, number] = [2, 1],
+  total?: number,
+  points: [number, number] = [20, 10],
+): MonthChores => ({
   ...base(month, total),
   view: 'race',
   done_together: false,
   includes_former: true,
+  includes_thanks: false,
   members: [
-    { member_id: 'a', display_name: 'Ada', is_me: true, count: counts[0] },
-    { member_id: 'b', display_name: 'Can', is_me: false, count: counts[1] },
+    { member_id: 'a', display_name: 'Ada', is_me: true, count: counts[0], points: points[0], place: points[0] >= points[1] ? 1 : 2 },
+    { member_id: 'b', display_name: 'Can', is_me: false, count: counts[1], points: points[1], place: points[1] > points[0] ? 1 : 2 },
   ],
 });
 const members = ['a', 'b'].map((id) => ({ member_id: id, display_name: id, is_me: id === 'a' }));
@@ -96,6 +102,18 @@ describe('iş kartının görünümü', () => {
     ['yarış', race(DEC), 'race'],
     ['ikisi de 0, toplam değil', race(DEC, [0, 0]), 'shared'],
   ])('%s', (_name, chores, kind) => expect(choresView(chores, members).kind).toBe(kind));
+
+  test('H27.1: çok iş değil çok puan öndedir', () => {
+    const view = choresView(race(DEC, [11, 4], 14, [64, 70]), members);
+    expect(view).toMatchObject({ kind: 'race', tied: false });
+    expect(view.kind === 'race' && view.members.map(({ points }) => points)).toEqual([70, 64]);
+  });
+
+  test('H27.2: iş sayıları farklı, puanlar eşitse berabere', () => {
+    const view = choresView(race(DEC, [1, 5], 6, [130, 130]), members);
+    expect(view).toMatchObject({ kind: 'race', tied: true });
+    expect(view.kind === 'race' && view.members[0].member_id).toBe('a');
+  });
 
   test('üye ayrıldıysa eski yanıttaki kişi sayıları gösterilmez', () => {
     expect(choresView(race(DEC), members.slice(0, 1))).toEqual({

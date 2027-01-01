@@ -2,6 +2,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { useTranslation } from '@/i18n';
 import { useChoreTexts } from '@/i18n/use-chore-texts';
+import { usePoints } from '@/i18n/use-points';
 import type { Household } from '@/lib/household';
 import type { ChoresView, RaceMember } from '@/lib/month-chores';
 import { brand, radius, size, spacing, typography, useColors } from '@/theme';
@@ -22,7 +23,7 @@ type ChoresCardProps = {
   finished: boolean;
 };
 
-/** Ayın biten işleri: evin ortak sayısı ya da yarış (H23) */
+/** Ayın biten işleri: evin ortak sayısı (H23) ya da puan yarışı (H27) */
 export function ChoresCard({ view, members, finished }: ChoresCardProps) {
   const { t } = useTranslation();
   const texts = useChoreTexts();
@@ -69,8 +70,8 @@ function RaceCard({ race, members, finished }: RaceCardProps) {
         <Lane
           key={member.member_id}
           member={member}
-          // Büyük sayı üsttedir; yarışta ikisi birden 0 olmaz.
-          share={member.count / race.members[0].count}
+          // Büyük puan üsttedir. İkisi de 0 ise işaretler baştadır.
+          share={member.points / Math.max(1, race.members[0].points)}
           side={members[0]?.member_id === member.member_id ? 'left' : 'right'}
           layout={layout}
         />
@@ -81,9 +82,10 @@ function RaceCard({ race, members, finished }: RaceCardProps) {
         nameVariant="caption"
         value={texts.count(race.total)}
       />
-      {(race.together || race.former) && (
+      {(race.together || race.thanks || race.former) && (
         <View style={styles.texts}>
           {race.together && <Note>{t('summary.race.together')}</Note>}
+          {race.thanks && <Note>{t('summary.race.thanks')}</Note>}
           {race.former && <Note>{t('summary.race.former')}</Note>}
         </View>
       )}
@@ -93,31 +95,31 @@ function RaceCard({ race, members, finished }: RaceCardProps) {
 
 type LaneLayout = { stacked: boolean; nameScale: number };
 
-/** İki kulvar hep aynı düzende ve aynı yazı boyundadır; biri sığmıyorsa ikisinde de sayı alta iner. */
+/** İki kulvar hep aynı düzende ve aynı yazı boyundadır; biri sığmıyorsa ikisinde de puan alta iner. */
 function useLaneLayout(members: RaceMember[]): LaneLayout {
   const { t } = useTranslation();
-  const texts = useChoreTexts();
+  const points = usePoints();
   const { fontScale } = useWindowDimensions();
   const cardWidth = useCardWidth();
   const fittingScale = useFittingScale();
-  const lanes = members.map(({ display_name: name, is_me: isMe, count }) => ({
+  const lanes = members.map(({ display_name: name, is_me: isMe, points: earned }) => ({
     name,
     you: isMe
       ? spacing.sm + oneLineWidth(t('home.you'), typography.body.fontSize, fontScale)
       : 0,
-    count: spacing.md + oneLineWidth(texts.count(count), typography.heading.fontSize, fontScale),
+    points: spacing.md + oneLineWidth(points.count(earned), typography.heading.fontSize, fontScale),
   }));
   const stacked = lanes.some(
-    ({ name, you, count }) =>
+    ({ name, you, points: beside }) =>
       !wordsFit(
         [{ text: name, fontSize: typography.label.fontSize }],
-        cardWidth - you - count,
+        cardWidth - you - beside,
         fontScale,
       ),
   );
   const nameScale = Math.min(
-    ...lanes.map(({ name, you, count }) =>
-      fittingScale(name, 'label', stacked ? you : you + count),
+    ...lanes.map(({ name, you, points: beside }) =>
+      fittingScale(name, 'label', stacked ? you : you + beside),
     ),
   );
   return { stacked, nameScale };
@@ -125,7 +127,7 @@ function useLaneLayout(members: RaceMember[]): LaneLayout {
 
 type LaneProps = {
   member: RaceMember;
-  /** Büyük sayıya oranı, 0 ile 1 arası */
+  /** Büyük puana oranı, 0 ile 1 arası */
   share: number;
   side: 'left' | 'right';
   layout: LaneLayout;
@@ -134,11 +136,12 @@ type LaneProps = {
 function Lane({ member, share, side, layout: { stacked, nameScale } }: LaneProps) {
   const { t } = useTranslation();
   const count = useChoreTexts().count(member.count);
+  const points = usePoints().count(member.points);
   const name = member.display_name;
   return (
     <View
       accessible
-      accessibilityLabel={`${member.is_me ? t('home.youLabel', { name }) : name}, ${count}`}
+      accessibilityLabel={`${member.is_me ? t('home.youLabel', { name }) : name}, ${points}, ${count}`}
       style={styles.texts}>
       <View style={!stacked && styles.line}>
         <View style={[styles.person, !stacked && styles.shrinks]}>
@@ -151,14 +154,17 @@ function Lane({ member, share, side, layout: { stacked, nameScale } }: LaneProps
             </AppText>
           )}
         </View>
-        <AppText variant="heading">{count}</AppText>
+        <AppText variant="heading">{points}</AppText>
       </View>
+      <AppText variant="caption" color="textMuted">
+        {count}
+      </AppText>
       <Track share={share} side={side} />
     </View>
   );
 }
 
-/** Süs: kim olduğu adla, sayısı yazıyla anlatılır. Yazıyla büyümez. */
+/** Süs: kim olduğu adla, puanı yazıyla anlatılır. Yazıyla büyümez. */
 function Track({ share, side }: Pick<LaneProps, 'share' | 'side'>) {
   const colors = useColors();
   return (

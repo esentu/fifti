@@ -66,19 +66,35 @@ if (ISLEM === 'gider-kategori' || ISLEM === 'gider-onceki-ay') {
   });
 }
 if (ISLEM === 'gider-sil') cagir('delete_expense', { p_expense_id: output.es.gider });
-// Evdeki ilk "Gerektiğinde" görevi yapar; BIRLIKTE 'evet' ise iki kişi adına.
+if (ISLEM === 'gorev') {
+  cagir('create_task', {
+    p_household_id: output.es.ev,
+    p_title: AD,
+    p_difficulty: ZORLUK,
+    p_repeat: TEKRAR,
+    p_request_id: kimlik(),
+  });
+}
+// GOREV adlı görevi, verilmezse ilk "Gerektiğinde" görevi yapar; BIRLIKTE 'evet' ise iki kişi adına.
 if (ISLEM === 'is') {
   var gorev = cagir('get_tasks', {}).tasks.filter(function (is) {
-    return is.repeat === 'as_needed';
+    return typeof GOREV === 'undefined' ? is.repeat === 'as_needed' : is.title === GOREV;
   })[0];
   output.es.kayit = cagir('complete_task', {
     p_task_id: gorev.id,
-    p_due_on: null,
+    p_due_on: gorev.due_on,
     p_together: typeof BIRLIKTE !== 'undefined' && BIRLIKTE === 'evet',
     p_request_id: kimlik(),
   }).task.last_completion.id;
 }
 if (ISLEM === 'is-geri-al') cagir('undo_completion', { p_completion_id: output.es.kayit });
+// Ev sahibinin GOREV adlı görevdeki son işine teşekkür eder.
+if (ISLEM === 'tesekkur') {
+  var yapilan = cagir('get_tasks', {}).tasks.filter(function (is) {
+    return is.title === GOREV;
+  })[0];
+  cagir('thank_completion', { p_completion_id: yapilan.last_completion.id });
+}
 if (ISLEM === 'oyun') {
   cagir('set_game_enabled', {
     p_household_id: output.es.ev,

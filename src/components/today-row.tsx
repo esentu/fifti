@@ -3,10 +3,10 @@ import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } f
 
 import type { useTaskActions } from '@/hooks/use-task-actions';
 import { useTranslation } from '@/i18n';
-import { useDoneBy } from '@/i18n/use-done-by';
 import { useFormatDay } from '@/i18n/use-format-day';
+import { usePoints } from '@/i18n/use-points';
 import type { Household } from '@/lib/household';
-import type { Task } from '@/lib/tasks';
+import { gameOf, type Task } from '@/lib/tasks';
 import { LARGE_TEXT, size, spacing, typography, useColors } from '@/theme';
 import { textWidth } from '@/theme/fit-words';
 
@@ -16,11 +16,17 @@ import { CheckCircle } from './check-circle';
 import { CompletionLine, UndoButton } from './completion-line';
 import { RowError } from './row-error';
 import { RowSign } from './row-sign';
+import { ThanksPart } from './thanks-part';
 
 type TodayRowProps = {
   task: Task;
   members: Household['members'];
   actions: ReturnType<typeof useTaskActions>;
+  /**
+   * Oyunlaştırma açıkken verilir. `known`: liste dizilirken var olan tamamlamalar; teşekkürün yeri
+   * yalnızca bunlarda açılır, sonradan gelen satırı büyütmez.
+   */
+  game?: { known: ReadonlySet<string> } | null;
   /** Paneli açar; `row`, panel kapanınca ekran okuyucu odağının döneceği yerdir. */
   onOpen: (row: TodayRowRef) => void;
 };
@@ -28,11 +34,11 @@ type TodayRowProps = {
 export type TodayRowRef = RefObject<ComponentRef<typeof View> | null>;
 
 /** "Bugün" satırı: daire tamamlar, orta kısım ve "⋯" paneli açar (docs/design/bugun.md). */
-export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
+export function TodayRow({ task, members, actions, game = null, onOpen }: TodayRowProps) {
   const { t } = useTranslation();
   const colors = useColors();
   const formatDay = useFormatDay();
-  const doneBy = useDoneBy();
+  const points = usePoints();
   const { fontScale } = useWindowDimensions();
   const largeText = fontScale > LARGE_TEXT;
   const middle = useRef<ComponentRef<typeof View>>(null);
@@ -42,6 +48,8 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
 
   const done = task.status === 'done';
   const completion = done ? (task.completed_today.at(-1) ?? task.last_completion) : null;
+  const earned = completion && gameOf(completion, !!game);
+  const doneBy = completion && points.doneBy(completion, earned);
   const state = actions.completeState(task);
   const busy = state?.status === 'busy' && !done;
   const locked = done || busy || state?.status === 'filled';
@@ -52,8 +60,15 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
     t('today.dueOn', { date: formatDay(task.due_on) });
   const open = () => onOpen(middle);
   // Dairenin ve sağdaki düğmenin yeri. İş tamamlanınca da aynıdır, başlığın boyu değişmez.
-  const undoWidth = largeText ? 0 : textWidth(t('task.undo'), typography.label.fontSize) * fontScale;
-  const besideTitle = CIRCLE_SPACE + spacing.sm + Math.max(size.touchTarget, undoWidth);
+  const widePoints = game ? points.count(WIDE_POINTS) : '';
+  const sideWidth = largeText
+    ? 0
+    : fontScale *
+      Math.max(
+        textWidth(t('task.undo'), typography.label.fontSize),
+        textWidth(widePoints, typography.caption.fontSize),
+      );
+  const besideTitle = CIRCLE_SPACE + spacing.sm + Math.max(size.touchTarget, sideWidth);
   const detailScale = useDetailScale()(task.title, besideTitle);
   const undo = completion && (
     <UndoButton
@@ -61,7 +76,21 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
       completion={completion}
       state={actions.undoState(completion)}
       onUndo={() => actions.undo(task, completion)}
+      points={earned ? points.count(earned.points) : undefined}
     />
+  );
+  // Sağdaki yer iş tamamlanmadan da sonra da aynıdır; başlığın satır sayısı değişmez.
+  const reserved = !largeText && (
+    <>
+      <AppText variant="label" style={styles.reserved}>
+        {t('task.undo')}
+      </AppText>
+      {game && (
+        <AppText variant="caption" style={styles.reserved}>
+          {widePoints}
+        </AppText>
+      )}
+    </>
   );
 
   return (
@@ -88,7 +117,13 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
           )}
         </Pressable>
         {completion ? (
-          <View ref={middle} accessible style={[styles.middle, { minHeight: Math.max(size.touchTarget, pendingHeight) }]}>
+          <View
+            ref={middle}
+            accessible
+            accessibilityLabel={
+              earned ? `${task.title}, ${points.label(doneBy ?? '', earned.points)}` : undefined
+            }
+            style={[styles.middle, { minHeight: Math.max(size.touchTarget, pendingHeight) }]}>
             <AppText variant="label" color="textMuted" besideWidth={besideTitle}>
               {task.title}
             </AppText>
@@ -97,7 +132,7 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
               color="textMuted"
               besideWidth={besideTitle}
               maxFontSizeMultiplier={detailScale}>
-              {doneBy(completion)}
+              {doneBy}
             </AppText>
           </View>
         ) : (
@@ -130,7 +165,17 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
           </Pressable>
         )}
         {completion ? (
-          !largeText && undo
+          !largeText &&
+          (game ? (
+            <View style={styles.side}>
+              {undo}
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                {reserved}
+              </View>
+            </View>
+          ) : (
+            undo
+          ))
         ) : (
           // Ortadaki düğmeyle aynı paneli açar; ekran okuyucuya ikinci kez okunmaz.
           <Pressable
@@ -142,12 +187,7 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
             onPress={open}
             style={({ pressed }) => [styles.more, (pressed || locked) && styles.pressed]}>
             <RowSign sign="⋯" />
-            {/* "Geri al" gelince başlığın yeri daralmaz, satır sayısı değişmez. */}
-            {!largeText && (
-              <AppText variant="label" style={styles.reserved}>
-                {t('task.undo')}
-              </AppText>
-            )}
+            {reserved}
           </Pressable>
         )}
       </View>
@@ -167,6 +207,15 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
             }}
           />
         )}
+        {completion && earned && game?.known.has(completion.id) && (
+          <ThanksPart
+            title={task.title}
+            thanks={earned.thanks}
+            state={actions.thanksState(completion)}
+            onThank={() => actions.thank(task, completion)}
+            row={middle}
+          />
+        )}
         {task.repeat === 'as_needed' &&
           task.completed_today.map((item) => (
             <CompletionLine
@@ -175,12 +224,19 @@ export function TodayRow({ task, members, actions, onOpen }: TodayRowProps) {
               completion={item}
               state={actions.undoState(item)}
               onUndo={() => actions.undo(task, item)}
+              game={gameOf(item, !!game)}
+              showsThanks={!!game?.known.has(item.id)}
+              thanksState={actions.thanksState(item)}
+              onThank={() => actions.thank(task, item)}
             />
           ))}
       </View>
     </View>
   );
 }
+
+/** Sağda yeri ayrılan en geniş olağan puan: zor iş ve teşekkür */
+const WIDE_POINTS = 22;
 
 /** Daire, dokunma alanının içinde bu kadar içeridedir; satır kart başlığıyla hizalanır. */
 const CIRCLE_INSET = (size.touchTarget - size.check) / 2;
@@ -203,6 +259,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     justifyContent: 'center',
   },
+  side: { alignItems: 'flex-end', justifyContent: 'center' },
   undoBelow: { alignItems: 'flex-start' },
   reserved: { height: 0, opacity: 0 },
   below: { paddingLeft: CIRCLE_SPACE },

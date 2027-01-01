@@ -12,7 +12,8 @@ type OptionGridProps<Value extends string | number> = {
   label: string;
   /** Etiket yazmaz, yalnızca ekran okuyucu okur. */
   hidesLabel?: boolean;
-  options: { value: Value; label: string; spokenLabel?: string }[];
+  /** `detail` adın altında yazar; verilirse `spokenLabel` ikisini birlikte okutur. */
+  options: { value: Value; label: string; detail?: string; spokenLabel?: string }[];
   value: Value | null;
   onChange: (value: Value) => void;
   columns: number;
@@ -109,6 +110,15 @@ export function OptionGrid<Value extends string | number>({
                   style={styles.text}>
                   {option.label}
                 </AppText>
+                {option.detail && (
+                  <AppText
+                    variant="caption"
+                    color={checked ? 'onPrimary' : 'text'}
+                    maxFontSizeMultiplier={textScale}
+                    style={styles.text}>
+                    {option.detail}
+                  </AppText>
+                )}
               </Pressable>
             );
           })}

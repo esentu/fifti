@@ -97,6 +97,7 @@ export default function TodayScreen() {
                           task={task}
                           members={members}
                           actions={actions}
+                          game={placed?.game ? placed : null}
                           onOpen={(row) => {
                             openedFrom.current = row;
                             setOpenTask(task.id);

@@ -113,8 +113,9 @@ type Options = {
   texts?: typeof tr;
 };
 
+/** Her iş ortadır, 10 puan. */
 const addWork = (homeId: string, people: string[], count: number, on = DEC) => {
-  const task = server.addTask(homeId, { repeat: 'as_needed', deleted: true });
+  const task = server.addTask(homeId, { repeat: 'daily', deleted: true });
   return Array.from({ length: count }, () => server.addCompletion(task, people, { on }));
 };
 
@@ -200,15 +201,17 @@ describe.each<[string, typeof tr, (amount: string) => string]>([
     expect(shown('Ada')).toBe(false);
   });
 
-  test('H23.3-H23.5: yarışta adlar, sayılar, toplam ve birlikte cümlesi', async () => {
+  test('H23.3-H23.5, H27.1: yarışta adlar, puanlar, sayılar, toplam ve birlikte cümlesi', async () => {
+    const points = (number: number) => strings.points.count.other.replace('%{count}', String(number));
     await openSummary({ texts: strings, game: true, work: RACE });
     const { race } = strings.summary;
     expect(label(`${race.title}, ${named(race.leading, 'Ada')}`)).toBe(true);
-    expect(label(`${strings.home.youLabel.replace('%{name}', 'Ada')}, ${count(15)}`)).toBe(true);
-    expect(label(`Can, ${count(12)}`)).toBe(true);
+    expect(label(`${strings.home.youLabel.replace('%{name}', 'Ada')}, ${points(150)}, ${count(15)}`)).toBe(true);
+    expect(label(`Can, ${points(120)}, ${count(12)}`)).toBe(true);
     expect(label(`${strings.summary.chores}, ${count(22)}`)).toBe(true);
     inOrder('Ada', 'Can', strings.summary.chores, race.together);
     expect(shown(race.former)).toBe(false);
+    expect(shown(race.thanks)).toBe(false);
   });
 });
 
@@ -321,6 +324,40 @@ describe('açma ve aylar', () => {
 });
 
 describe('yarış', () => {
+  /** Spec'teki örnek: Ada 10 kolay iş ve 2 teşekkür, Can 3 zor iş, bir orta iş birlikte */
+  const exampleWork = (homeId: string) => {
+    const easy = addWork(homeId, [ADA], 10);
+    easy.forEach((item, index) =>
+      Object.assign(item, { difficulty: 'easy', thankedBy: index < 2 ? CAN : null }),
+    );
+    addWork(homeId, [CAN], 3).forEach((item) => Object.assign(item, { difficulty: 'hard' }));
+    addWork(homeId, [ADA, CAN], 1);
+  };
+
+  test.each([
+    ['tr', tr, ['Can, 70 puan, 4 iş', 'Ada, sen, 64 puan, 11 iş']],
+    ['en', en, ['Can, 70 points, 4 chores', 'Ada, you, 64 points, 11 chores']],
+  ])('H27.1, H28.2: çok puan öndedir, teşekkür cümlesi yazar (%s)', async (language, strings, lanes) => {
+    setLanguage(language);
+    const { home } = await openSummary({ game: true, texts: strings });
+    exampleWork(home.id);
+    await pull();
+    await see(named(strings.summary.race.leading, 'Can'));
+    for (const lane of lanes) expect(label(lane)).toBe(true);
+    inOrder('Can', 'Ada', strings.summary.race.together, strings.summary.race.thanks);
+  });
+
+  test('H32.8: eşin teşekkürü açık yarışa kendiliğinden gelir', async () => {
+    const { home } = await openSummary({ game: true });
+    const [item] = addWork(home.id, [ADA], 1);
+    live.announce([ADA], 'tasks_changed');
+    await see('10 puan');
+    item.thankedBy = CAN;
+    live.announce([ADA], 'tasks_changed');
+    await see('12 puan');
+    expect(shown(tr.summary.race.thanks)).toBe(true);
+  });
+
   test('H23.7: eşitlikte berabere yazar, evi kuran üsttedir', async () => {
     await openSummary({ game: true, members: [CAN, ADA], work: [[[ADA, CAN], 1]] });
     expect(shown(tr.summary.race.tied)).toBe(true);
@@ -336,7 +373,7 @@ describe('yarış', () => {
   test('H23.8: biri 0 ise olağan yarış; suçlayan söz ve fark yok', async () => {
     await openSummary({ game: true, work: [[[CAN], 4]] });
     expect(shown('Can önde')).toBe(true);
-    expect(label('Ada, sen, 0 iş')).toBe(true);
+    expect(label('Ada, sen, 0 puan, 0 iş')).toBe(true);
     expect(screen.queryByText(/geride|kaybet|kazan|fark/)).toBeNull();
     expect(shown(tr.summary.race.together)).toBe(false);
   });
@@ -344,7 +381,7 @@ describe('yarış', () => {
   test('H23.6: ayrılanın işi toplamdadır, adı ve sayısı yoktur', async () => {
     await openSummary({ game: true, work: [[[EX], 2], [[ADA, EX], 1]] });
     expect(label(`${tr.summary.chores}, 3 iş`)).toBe(true);
-    expect(label('Ada, sen, 1 iş')).toBe(true);
+    expect(label('Ada, sen, 10 puan, 1 iş')).toBe(true);
     expect(shown(tr.summary.race.former)).toBe(true);
     expect(shown(tr.summary.race.together)).toBe(false);
     expect(shown('Ece')).toBe(false);
@@ -419,6 +456,7 @@ describe('güncel kalma', () => {
     await wait(1_000);
     expect(shown('Can')).toBe(false);
     expect(shown('2 iş')).toBe(true);
+    expect(screen.queryByText(/puan/)).toBeNull();
     const release = hold();
     await press(tr.expenses.nextMonth);
     expect(shown('Can')).toBe(false);

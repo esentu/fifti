@@ -810,6 +810,77 @@ describe('son tamamlama', () => {
     expect(items[0].undone).toBe(true);
     expect(screen.getByText(tr.taskForm.last.none)).toBeTruthy();
   });
+
+  const thanksLabel = fill(tr.thanks.actionLabel, { task: 'Çamaşır' });
+  const gameOn = (enabled = true) => server.setGame(server.households[0].id, enabled);
+  /** Can'ın dün yaptığı iş, oyunlaştırma açıkken */
+  const openThankable = async () => {
+    const opened = await openTasks({ tasks: [{ repeat: 'daily' }] });
+    gameOn();
+    const values = { on: '2026-12-25', dueOn: '2026-12-25' };
+    const item = server.addCompletion(server.tasks[0], ['user-2'], values);
+    await returnToApp();
+    await wait(50);
+    await fireEvent.press(screen.getByHintText(tr.task.edit));
+    await seeTitle(tr.taskForm.editTitle);
+    await wait(50);
+    return { ...opened, item };
+  };
+
+  test('H28.3: dünkü işe karttan teşekkür edilir, puanı yazar', async () => {
+    const { item } = await openThankable();
+    expect(screen.getByText('Can yaptı, 10 puan')).toBeTruthy();
+    await press(thanksLabel);
+    await see(tr.thanks.sent);
+    expect(item.thankedBy).toBe('user-1');
+    expect(screen.getByText('Can yaptı, 12 puan')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: thanksLabel })).toBeNull();
+    expect(button(undoLabel)).toBeEnabled();
+  });
+
+  test('teşekkürün hatası kartta, yeniden denenir', async () => {
+    await openThankable();
+    server.online = false;
+    await press(thanksLabel);
+    await see(tr.error.offline);
+    server.online = true;
+    await press(tr.common.retry);
+    await see(tr.thanks.sent);
+    gone(tr.error.offline);
+  });
+
+  test('H28.3: süre dolduysa yazar, düğme kalkar', async () => {
+    const { item } = await openThankable();
+    item.expired = true;
+    await press(thanksLabel);
+    await see(tr.thanks.expired);
+    await wait(50);
+    expect(screen.queryByRole('button', { name: thanksLabel })).toBeNull();
+    expect(screen.queryByRole('button', { name: tr.common.retry })).toBeNull();
+  });
+
+  test('teşekkür alan kişide ayrı satırda yazar; oyun kapanınca puanla birlikte kalkar', async () => {
+    const { item } = await openThankable();
+    Object.assign(item, { people: ['user-1'], thankedBy: 'user-2' });
+    await returnToApp();
+    await see(tr.thanks.received);
+    expect(screen.getByText('Sen yaptın, 12 puan')).toBeTruthy();
+    gameOn(false);
+    await returnToApp();
+    await see(tr.task.done.me);
+    gone(tr.thanks.received);
+    expect(screen.queryByText(/puan/)).toBeNull();
+  });
+
+  test('H26.1: zorlukların puanı yalnızca oyun açıkken', async () => {
+    await openThankable();
+    expect(screen.getByRole('radio', { name: 'Kolay, 5 puan' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Orta, 10 puan' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Zor, 20 puan' })).toBeTruthy();
+    gameOn(false);
+    await returnToApp();
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Orta' })).toBeTruthy());
+  });
 });
 
 test('ev kurulurken telefonun saat dilimi gönderilir', async () => {

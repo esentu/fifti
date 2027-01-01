@@ -10,7 +10,17 @@ type Placed = {
   layout: TodayLayout;
   /** Liste dizilirken bekleyen iş yoktu; durum kartı görünebilir. */
   settled: boolean;
+  /** Oyunlaştırma: açılınca liste yeniden dizilince, kapanınca hemen değişir (H32.8). */
+  game: boolean;
+  /**
+   * Liste dizilirken var olan tamamlamalar. Teşekkürün yeri yalnızca bunlarda açılır; ekran açıkken
+   * gelen tamamlama satırı büyütmez (H28.1).
+   */
+  known: ReadonlySet<string>;
 };
+
+const completionIds = ({ tasks }: TaskList) =>
+  new Set(tasks.flatMap(({ completed_today: today }) => today.map(({ id }) => id)));
 
 /**
  * "Bugün"deki satırların yeri. Liste yalnızca `arrangement` artınca, gün ya da ev değişince baştan
@@ -33,8 +43,16 @@ export function useTodayLayout(list: TaskList | null, arrangement: number) {
         list,
         layout: keepInPlace(placed.layout, list),
         settled: placed.settled && finished,
+        game: placed.game && list.game_enabled,
       }
-    : { list, arrangement, layout: arrange(list, language), settled: finished };
+    : {
+        list,
+        arrangement,
+        layout: arrange(list, language),
+        settled: finished,
+        game: list.game_enabled,
+        known: completionIds(list),
+      };
   // Bir önceki yerleşimden türediği için çizim sırasında saklanır.
   setPlaced(next);
   return next;

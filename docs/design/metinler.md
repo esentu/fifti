@@ -483,7 +483,7 @@ Yalnızca oyunlaştırma açıkken görünür (H32.1).
 | `settings.home.subtitle` | Evin ortak ayarı. Değiştirirsen evdeki herkeste değişir. | Shared by your home. If you change it, it changes for everyone at home. | H25.2 |
 | `settings.game.label` | Oyunlaştırma | Game mode | H25.1 |
 | `settings.game.on` | Açık | On |  |
-| `settings.game.onHint` | İşler puan kazandırır. Haftalık hedef, ödül, teşekkür, ev sağlığı ve puan yarışı görünür. | Chores earn points. You see the weekly goal, reward, thank-yous, home health and the points race. | H26-H31 |
+| `settings.game.onHint` | İşler puan kazandırır. Haftalık hedef, ödül, teşekkür, ev sağlığı ve puan yarışı görünür. | Chores earn points. You see the weekly goal, reward, thank-yous, home health and the points race. | H26-H31. #114'e kadar geçici metin: "İşler puan kazandırır. Teşekkür ve puan yarışı görünür." / "Chores earn points. You see thank-yous and the points race." |
 | `settings.game.off` | Kapalı | Off |  |
 | `settings.game.offHint` | Bunların hiçbiri görünmez. İşler kaydedilmeye devam eder; yeniden açınca puanları da gelir. | None of these are shown. Chores are still recorded, and their points appear if you turn it back on. | H32.1, H32.2 |
 | `settings.game.single` | Puan yarışı ve teşekkür, ikinci kişi katılınca görünür. | The points race and thank-yous appear once the second person joins. | H25.8; yalnızca tek üyeliyken |

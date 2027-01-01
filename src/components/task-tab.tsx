@@ -63,6 +63,7 @@ export function TaskTab({
 
   return (
     <Screen
+      onTouch={tasks.touch}
       refreshControl={
         <HomeRefreshControl home={{ pulling: home.pulling || tasks.pulling, refresh }} />
       }>
