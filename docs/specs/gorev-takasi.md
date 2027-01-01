@@ -6,7 +6,7 @@ Kaynak: #107 ve kurucu kararı (2027-01-01), `docs/plan.md`. İş: #108. Puanlı
 
 Numaralar `docs/specs/puanli-oyun.md` dosyasından devam eder (H32, G.13). E8, E9, E12 ve G.1-G.13 burada da geçerlidir.
 
-Kurucu kararı yazmayan kurallar **CTO kararı önerisidir**. Takasın tek seferlik olması AS-15'in önerisine göre yazıldı; kurucu başka seçerse H33.3 ve H35 değişir.
+Kurucular kapsamı 2027-01-01'de onayladı. Kurucu kararı yazmayan kurallar **CTO kararıdır**. Takasın tek seferlik olması kurucu kararıdır (AS-15).
 
 ## Kavramlar
 
@@ -83,9 +83,9 @@ Son yazım tasarım işinde kesinleşir.
 ## Bütün hikâyeler için
 - **G.14** Takasın içeriği, sonucu ve sayısı hata takibine, kullanım analitiğine ya da uygulama günlüğüne yazılmaz.
 
-## CTO'ya önerilen kararlar
+## CTO kararları
 
-| Öneri | Gerekçe |
+| Karar | Gerekçe |
 | --- | --- |
 | Açılan her istek haftalık 2 hakka sayılır | #107 "açılabilir" diyor; tek ve basit kural, art arda istek göndermeyi önler. Bilinen risk: yanlış açılan istek de bir hak götürür, bu yüzden özet göndermeden önce görünür |
 | Takas oyun kapalıyken de çalışır | Değişen şey sorumludur, puan değil; oyunu istemeyen ev de işini değiştirebilmeli |
@@ -98,45 +98,26 @@ Bugün sorumlu görevde tutulur, tek bir sefere ayrı sorumlu verilemez. Yeni su
 ## Kapsam dışı
 - Telefon bildirimi ve bildirimden yanıtlama (7. adım)
 - Karşılıksız devretme, ikiden çok görevli takas, karşı öneri, ret gerekçesi, mesajlaşma
-- İleri bir seferi ya da gecikmiş işi takas etme, kalıcı takas (AS-15'e bağlı)
+- İleri bir seferi ya da gecikmiş işi takas etme, kalıcı takas (AS-15)
 - Takas için puan ya da para; takas geçmişi ve sayıları
 
-## Açık sorular
-İki soru da para harcatmaz.
+## Yanıtlanan sorular
+- **AS-15, kurucu kararı (2027-01-01):** Takas yalnızca seçilen iki seferi değiştirir. Kalıcı değişiklik görev düzenlemeden yapılır.
+- **AS-16, kurucu kararı (2027-01-01):** Takas, oyun denenip bitince başlar; yetişmezse Sprint 6'nın ilk işi olur.
 
-**AS-15. Takas tek seferi mi, kalıcı sorumluyu mu değiştirsin?**
-
-| Seçenek | Artı | Eksi | Maliyet |
-| --- | --- | --- | --- |
-| A. Tek sefer (**öneri**) | "Bu hafta yapamıyorum" durumuna tam uyar; düzen kendiliğinden geri gelir | Kalıcı değişiklik için görev düzenlenir | Daha çok iş: sefere özel sorumlu gerekir |
-| B. Kalıcı | Yapımı kolay; yalnızca iki sorumlu değişir | Geri dönmek için yeni takas ya da düzenleme gerekir, haftalık hak gider; unutulan takas düzeni bozar | En az iş |
-| C. Her takasta sorulur | İkisini de karşılar | Her istekte bir karar daha; eş neyi kabul ettiğini karıştırabilir | En çok iş ve deneme |
-
-Öneri A: kalıcı değişiklik bugün de görev düzenlemeden yapılabiliyor, eksik olan tek seferlik yoldur.
-
-**AS-16. Oyun haftayı doldurursa takas sonraki sprinte kalabilir mi?**
-
-| Seçenek | Artı | Eksi | Maliyet |
-| --- | --- | --- | --- |
-| A. Takas, oyun denenip bitince başlar; yetişmezse Sprint 6'nın ilk işi olur (**öneri**) | Oyun eksiksiz çıkar; karardaki sıra korunur | Takas gecikebilir | Ek iş yok |
-| B. İkisi de Sprint 5'te, sprint uzar | Hepsi bir arada biter | Haftalık düzen bozulur, oyun da geç denenir | Ek iş yok, daha uzun sprint |
-| C. Takas için ev sağlığı sonraya kalır | Takasın yetişme olasılığı artar | Plandaki oyun eksik kalır; kazanılan yer küçüktür | Biraz daha az iş |
-
-Öneri A: takas oyundan bağımsız çalışır, sonradan gelmesi hiçbir şeyi bozmaz. Haftanın yükü yine ağır gelirse oyunda sona bırakılabilecek ilk parça ev sağlığıdır.
-
-## Önerilen sıra ve iş taslakları
-Bu işler kapsam onayından sonra GitHub'da açılır. Her birinde ilgili hikâyelerin kabul kriterleri ve `CLAUDE.md` içindeki bitti tanımı geçerlidir.
+## İş sırası
+1-6. sıradaki oyun işleri #110-#115 olarak açıldı. 7-10. sıradaki takas işleri #115 bitince açılır. Her birinde ilgili hikâyelerin kabul kriterleri ve `CLAUDE.md` içindeki bitti tanımı geçerlidir.
 
 | Sıra | Rol | Kapsam | Kabul kriterleri | Bağımlılık |
 | --- | --- | --- | --- | --- |
-| 1 | design | Oyun ekranları: puan, yarış, teşekkür, hedef, ödül, ev sağlığı; yeni sekme yok | H26-H32'nin bütün hâlleri (açık, kapalı, boş, tek üye, hata) TR ve EN çizildi; kurucu onayladı | Kapsam onayı |
+| 1 | design | Oyun ekranları: puan, yarış, teşekkür, hedef, ödül, ev sağlığı; yeni sekme yok | H26-H32'nin bütün hâlleri (açık, kapalı, boş, tek üye, hata) TR ve EN çizildi; kurucu onayladı | Yok |
 | 2 | backend | Puan, puanlı yarış, teşekkür | H26, H27, H28, H32.2, H32.7; eski kayıtlar dolduruldu; kapalıyken kişi puanı dönmüyor | 1 ile birlikte yürüyebilir |
 | 3 | backend | Haftalık hedef, ödül, ev sağlığı | H29, H30, H31, H32.3-H32.7; hafta, saat dilimi ve hafta ortası değişiklik testleri | 2 |
 | 4 | frontend | Puan, puanlı yarış, teşekkür | H26-H28, H32.1, H32.8-H32.10 | 1, 2 |
 | 5 | frontend | Haftalık hedef, ödül, ev sağlığı | H29-H31, H32.1, H32.8-H32.10 | 1, 3, 4 |
 | 6 | qa | Oyunun uçtan uca denemesi | İki telefon, oyun açık ve kapalı, hafta geçişi, ayrılma ve katılma; kurucu deneme listesi | 4, 5 |
-| 7 | design | Takas: istek açma, karşılama kartı, işaret | H33-H35'in bütün hâlleri TR ve EN çizildi; kurucu onayladı | AS-15, 6 |
-| 8 | backend | Takas isteği ve sefere özel sorumlu | H33.2-H33.5, H34.3-H34.7, H35; aynı anda istek ve sınır testleri. `assignee` kalıcı sorumlu olarak kalır, seferin sorumlusu ayrı alanda döner. Takas sürerken görevin yalnızca başlığını düzenlemek takası kalıcı yapmaz | AS-15, 6 |
+| 7 | design | Takas: istek açma, karşılama kartı, işaret | H33-H35'in bütün hâlleri TR ve EN çizildi; kurucu onayladı | 6 |
+| 8 | backend | Takas isteği ve sefere özel sorumlu | H33.2-H33.5, H34.3-H34.7, H35; aynı anda istek ve sınır testleri. `assignee` kalıcı sorumlu olarak kalır, seferin sorumlusu ayrı alanda döner. Takas sürerken görevin yalnızca başlığını düzenlemek takası kalıcı yapmaz | 6 |
 | 9 | frontend | Takas akışı | H33-H35 | 7, 8 |
 | 10 | qa | Takasın uçtan uca denemesi; #107'nin kapanışı | #107'nin kriterleri, bildirim yerine uygulama içi kartla | 9 |
 

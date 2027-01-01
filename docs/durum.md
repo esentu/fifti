@@ -7,17 +7,22 @@ Son güncelleme: 2027-01-01. CTO, sohbeti kapatmadan önce bu dosyayı güncelle
 - **Sprint 3'ün (ortak giderler) özellikleri `main`'de:** gider ekranları, aylık bütçe, canlı görünme. qa'nın uçtan uca denemesi geçti (#70). Kurallar (`docs/specs/giderler.md`) ve sunucu (`docs/api/gider-fonksiyonlari.md`) da `main`'de.
 - **Sprint 4'ün (ayın özeti) özellikleri `main`'de:** kategori toplamları, biten işler (yarış ya da ortak), oyunlaştırma ayarı (kapalı başlar). qa'nın uçtan uca denemesi geçti (#100). Kurallar: `docs/specs/katki-ve-butce.md`, sunucu: `docs/api/ozet-fonksiyonlari.md`.
 
+- **Sprint 5 (puanlı oyun, sonra görev takası) başladı.** Kurallar onaylandı: `docs/specs/puanli-oyun.md`, `docs/specs/gorev-takasi.md`.
+
 ## Sıradaki işler
-**Kurucu isteğiyle durduk:** haftalık kullanım sınırlı olduğu için Sprint 4'ten sonra yeni işe başlanmadı. Kurucu söylemeden Sprint 5 ya da başka iş başlamaz.
-1. Sıradaki aday, yapım sırasına göre Sprint 5: puan, teşekkür, haftalık hedef, ödül, ev sağlığı.
-2. Ev arkadaşı bölüşümü ayrı bir sprintte yapılacak; sırası kurucularla seçilir.
-3. Küçük hata: #105, özetin nadir durumlarda geç yenilenmesi.
+1. #110 oyun ekranlarının tasarımı. Kurucu onaylamadan ekran kodu başlamaz.
+2. Sonra sırayla #111 ve #112 (sunucu; migration içerir, kurucu merge eder), #113 ve #114 (ekranlar), #115 (qa).
+3. #107 görev takası: #115 bitince. İş taslakları takas spec'inin sonunda. Yetişmezse Sprint 6'nın ilk işi olur.
+4. Ev arkadaşı bölüşümü ayrı bir sprintte yapılacak; sırası kurucularla seçilir.
+5. Küçük hata: #105, özetin nadir durumlarda geç yenilenmesi.
+
+Haftalık kullanım sınırlı: aynı anda az ajan çalışır.
 
 ## Kuruculardan beklenen
 - Sprint 2 deneme listesi: #33'teki 10 adımlık yorum. Sonuç gelince #33 kapanır.
 - Sprint 3 deneme listesi: #70'teki 10 adımlık yorum. Sonuç gelince #70 kapanır.
 - Sprint 4 deneme listesi: #100'deki 10 adımlık yorum. Farklı çıkan adım oraya yazılır.
-- Sıradaki sprintin seçimi.
+- Oyun tasarımının onayı: #110 bitince.
 
 ## Yayından önce
 - #40 Android, bağlantısız kullanım, ekran okuyucu. #45 hesap silme (önce #80).

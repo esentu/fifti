@@ -6,7 +6,7 @@ Kaynak: `docs/plan.md`, `docs/decisions.md`. İş: #108. Takas ayrı dosyadadır
 
 Numaralar `docs/specs/katki-ve-butce.md` dosyasından devam eder (H25, G.12, AS-14). E8, E9, E12-E14 ve G.1-G.12 burada da geçerlidir.
 
-**Kararların durumu:** Kurucu kararı yazmayan her kural **CTO kararı önerisidir**; gerekçeleri "CTO'ya önerilen kararlar" bölümündedir ve onaylanınca `docs/decisions.md` dosyasına yazılır. Plandaki sayılar (5/10/20, +2, günde 2, %80, 24 saat, 0-100) aynen korunur, değişiklik önerilmiyor.
+**Kararların durumu:** Kurucular kapsamı 2027-01-01'de onayladı. Kurucu kararı yazmayan her kural **CTO kararıdır**; gerekçeleri "CTO kararları" bölümünde ve `docs/decisions.md` dosyasındadır. Plandaki sayılar (5/10/20, +2, günde 2, %80, 24 saat, 0-100) aynen korunur, değişiklik önerilmiyor.
 
 ## Bugün ne var
 
@@ -158,9 +158,9 @@ Evin bir üyesi olarak oyunu kapatabilmek ve iki telefonda aynı bilgiyi görmek
 ## Bütün hikâyeler için
 - **G.13** Puan, teşekkür, hedef, ödül metni ve ev sağlığı hata takibine, kullanım analitiğine ya da uygulama günlüğüne yazılmaz.
 
-## CTO'ya önerilen kararlar
+## CTO kararları
 
-| Öneri | Gerekçe |
+| Karar | Gerekçe |
 | --- | --- |
 | Hedefte her iş bir kez sayılır, teşekkür sayılmaz | Birlikte yapılan iş iki kez sayılsaydı her işi "birlikte" işaretlemek hedefi yarı emekle doldururdu |
 | Yarış puana geçer, iş sayısı yanında kalır | Plan "puanlı yarış"ı Sprint 5'e yazıyor; iki ayrı yarış kafa karıştırır. Teşekkür de kişinin puanındadır |
@@ -181,4 +181,4 @@ Yeni sunucu işleri: tamamlamanın o günkü zorluğu (eski kayıtlar doldurulur
 - Puan sayılarını, hedef oranını ya da hafta başlangıcını değiştirme ayarı; kişiye özel oyun ayarı
 
 ## Açık sorular
-Bu dosyada yok. Sprintin iki kurucu sorusu (AS-15, AS-16) `docs/specs/gorev-takasi.md` dosyasındadır.
+Yok. AS-15 ve AS-16 yanıtlandı: `docs/specs/gorev-takasi.md`.
