@@ -274,6 +274,27 @@ flowchart TD
 - "Bugün" açıkken eşten gelen işte düğme, satırlar kaymasın diye liste yeniden kurulunca çıkar. Uygulama öne gelince kişi ekrana dokunmadıysa liste ilk güncel veriyle bir kez daha kurulur.
 - Oyunlaştırma kapatılınca puan ve teşekkür hemen kalkar. "Bugün" açıkken açılırsa liste yeniden kurulunca gelir.
 
+### Takas
+
+Evde iki kişi varken, oyunlaştırma kapalıyken de. Sunucusu hazırdır; ekranları #128 ile gelir.
+
+```mermaid
+flowchart TD
+  A["Kendi işini ve eşinin<br/>bir işini seç"] --> B["İstek eşin<br/>uygulamasında görünür"]
+  B --> C{"Eş ne dedi?"}
+  C -->|Kabul| D["İki iş bu seferlik<br/>yer değiştirir"]
+  C -->|Bu sefer olmasın| E["Hiçbir şey<br/>değişmez"]
+  C -->|Yanıt yok,<br/>gün bitti| E
+  D --> F["Sonraki sefer eski<br/>sorumlusundadır"]
+```
+
+- Yalnızca iki görevin sıradaki seferi değişir. "Birlikte", "gerektiğinde" ve gecikmiş işler ile zaten takasta olanlar seçilemez.
+- Kişi haftada en çok 2 istek açar; ret, geri çekme ve düşme hakkı geri vermez. Ayrılıp dönmek sayıyı sıfırlamaz.
+- İstek, iki günden önce gelenin sonunda düşer. Görev silinir, yapılır ya da başlığı dışında değişirse hemen düşer.
+- Kabul edilmiş takas geri alınmaz. Görevlerden biri değişirse onunki biter, öbürü sürer. Zorluk ve başlık değişikliği takası bitirmez.
+- Puan işi yapanındır; takas puanı, hedefi ve ev sağlığını değiştirmez.
+- Biri evden ayrılınca istekler ve takaslar kalkar; evde kalana ayrıca sonuç gösterilmez.
+
 ### Evin haftası
 
 Yalnızca oyunlaştırma açıkken görünür. Hedef, ödül ve sağlık evindir; kişilere bölünmez.
@@ -485,6 +506,40 @@ erDiagram
 - Oyunlaştırma kapalıyken `completion_json` puan ve teşekkür (`game`) döndürmez, `thank_completion` reddeder.
 - Görevin durumu (`overdue`, `due`, `done` ...) saklanmaz; `private.tasks_json` her okumada hesaplar.
 
+### Takas
+
+```mermaid
+erDiagram
+  households ||--o{ swap_requests : "istekleri"
+  profiles ||--o{ swap_requests : "açan"
+  swap_requests |o--o{ swap_turns : "önerilen iki sefer"
+  tasks ||--o{ swap_turns : "seferleri"
+  household_members ||--o{ swap_turns : "o günün sorumlusu"
+  swap_requests {
+    uuid id
+    uuid requester_user_id
+    uuid request_id
+    date week_start
+    text status
+    date expires_on
+    bool unseen
+  }
+  swap_turns {
+    uuid task_id
+    date day
+    uuid assignee_member_id
+    uuid request_id
+  }
+```
+
+- **`tasks.assignee_member_id` takasla değişmez.** `swap_turns`, görevin tek bir gününe ayrı sorumlu yazar; `task_turn` sıradaki seferin gününü, sorumlusunu ve takas engelini hesaplar. Gün geçince satır kendiliğinden etkisizdir.
+- `request_id` doluysa sefer yalnızca öneridir. Kabulde boşalır ve iki sefer birbirinden bağımsız olur; ret, geri çekme ve düşmede satırlar silinir. `(task_id, day)` anahtarı aynı seferin iki takasa girmesini önler.
+- **Düşme için zamanlanmış iş yoktur.** Okuma `expires_on` günü geçmiş isteği düşmüş sayar; satırı `settle_swaps` kapatır. O da takas yazan her fonksiyonda ve her tamamlamada çalışır.
+- **Görev değişince düşmeyi tablo tetikleyicileri sağlar:** `tasks` güncellemesi (başlık dışında), `task_completions` ekleme, `household_members` silme. Göreve yazan yeni bir yol da bunları atlayamaz, ama evi önce kilitlemelidir.
+- Kapanan istekte görev bilgisi kalmaz. Satır haftalık sınır ve yineleme için açıldığı haftadan sonraki haftanın sonuna, sonucunu gönderen görmediyse görene kadar durur; sonra evdeki ilk işlemde silinir.
+- Açan kişi hesaba bağlıdır, üyeliğe değil; böylece ayrılıp dönenin sayısı sürer. Hesap silinince istekleri de silinir.
+- Takas `tasks` ve `task_completions` tablolarına yazmaz; haftanın planı, puan ve sağlık etkilenmez.
+
 ### Hafta, hedef ve ödül
 
 ```mermaid
@@ -585,7 +640,7 @@ sequenceDiagram
 - Kilit sırası her yerde aynıdır: kişi, ev, evin satırları. Hesap silme bir fonksiyon değildir; aynı sırayı `profiles` tetikleyicisi `lock_homes_of_deleted_profile` sağlar. Hesaba bağlanan yeni bir tablo ya da sütun eklenirse onun evi de tetikleyiciye eklenir.
 - `public` fonksiyonlar yalnızca aynı adlı `private` fonksiyonu çağırır; kural `private`'takindedir.
 - Beklenen hatalar HTTP 200 ile `ok: false` ve `error` olarak döner. Hata adını ekrandaki metne [household.ts](../src/lib/household.ts), [tasks.ts](../src/lib/tasks.ts), [expenses.ts](../src/lib/expenses.ts) ve [month-chores.ts](../src/lib/month-chores.ts) çevirir.
-- Sözleşme: [ev-fonksiyonlari.md](api/ev-fonksiyonlari.md), [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md), [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md), [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md), [hafta-fonksiyonlari.md](api/hafta-fonksiyonlari.md).
+- Sözleşme: [ev-fonksiyonlari.md](api/ev-fonksiyonlari.md), [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md), [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md), [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md), [hafta-fonksiyonlari.md](api/hafta-fonksiyonlari.md), [takas-fonksiyonlari.md](api/takas-fonksiyonlari.md).
 
 ### Canlı haber
 
@@ -610,6 +665,8 @@ Her kişinin kendi kanalı vardır (`user:` ve hesap kimliği). Alıcıları her
 | `tasks` ekleme, güncelleme | `notify_tasks_changed` | `tasks_changed` | Evdekiler |
 | `task_completions` ekleme, güncelleme (teşekkür de) | `notify_completions_changed` | `tasks_changed` | Evdekiler |
 | `rewards` yazma, kaldırma, "Yaptık" | Tetikleyici yok; `write_reward` ve `finish_reward` `notify_reward_changed` çağırır | `tasks_changed` | Evdekiler |
+| `swap_requests` açma, kabul, ret, geri çekme | Tetikleyici yok; `open_swap` ve `answer_swap` `notify_reward_changed` çağırır. Düşme, görevin ya da üyeliğin kendi haberiyle gelir | `tasks_changed` | Evdekiler |
+| Takas sonucunun görülmesi | Tetikleyici yok; `dismiss_swap_result` `notify_users` çağırır | `tasks_changed` | Yalnızca gönderen |
 | `expenses`, `budgets` ekleme, güncelleme, silme | `notify_expenses_changed` | `expenses_changed` | Evdekiler |
 | `household_members` ekleme, silme | `notify_household_changed` | `household_changed` | Evdekiler ve çıkan kişi |
 | `profiles` içinde ad | `notify_name_changed` | `household_changed` | Kişi ve ev arkadaşı |
@@ -663,6 +720,7 @@ Satırı bul, soldan sağa ilerle. "Sunucu" sütunundaki fonksiyonun güncel hâ
 | Tamamlama, dairenin hazır seçimi | [today-row.tsx](../src/components/today-row.tsx), [task-sheet.tsx](../src/components/task-sheet.tsx), [use-task-actions.ts](../src/hooks/use-task-actions.ts) | `complete_task` | H11, [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
 | Geri alma | [use-task-actions.ts](../src/hooks/use-task-actions.ts), [completion-line.tsx](../src/components/completion-line.tsx), [last-completion-card.tsx](../src/components/last-completion-card.tsx) | `undo_completion`, `completion_json` | H12, [bugun.md](design/bugun.md), [gorev-formu.md](design/gorev-formu.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [tasks-test.tsx](../src/__tests__/tasks-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
 | İşin puanı, günde 2 sınırı, teşekkür | [today-row.tsx](../src/components/today-row.tsx), [thanks-part.tsx](../src/components/thanks-part.tsx), [completion-line.tsx](../src/components/completion-line.tsx), [last-completion-card.tsx](../src/components/last-completion-card.tsx), [use-task-actions.ts](../src/hooks/use-task-actions.ts), [use-today-layout.ts](../src/hooks/use-today-layout.ts), [use-points.ts](../src/i18n/use-points.ts) | `chore_points`, `thanks_points`, `thank_completion`, `thanks_obstacle`, `completion_json`, `complete_task` (zorluğu yazar) | H26, H28, [puanli-oyun.md](specs/puanli-oyun.md), [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [tasks-test.tsx](../src/__tests__/tasks-test.tsx), [15_puan_test.sql](../supabase/tests/15_puan_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
+| Takas: istek, yanıt, seferin sorumlusu, haftalık hak | Ekranları #128 | `open_swap`, `answer_swap` (`accept_swap`, `reject_swap`, `withdraw_swap`), `dismiss_swap_result`, `task_turn`, `swaps_json`, `close_swap`, `settle_swaps`, `update_swaps_after_task`, `update_swaps_after_completion`, `end_swaps_of_left_home` | H33-H35, [gorev-takasi.md](specs/gorev-takasi.md), [takas-fonksiyonlari.md](api/takas-fonksiyonlari.md) | [17_takas_test.sql](../supabase/tests/17_takas_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 | "Sen yaptın", "Evden ayrılan kişi" | [use-done-by.ts](../src/i18n/use-done-by.ts) | `person_json` | H14.5, [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql) |
 | Canlı haber | [live-updates.ts](../src/lib/live-updates.ts), [use-live-connection.ts](../src/session/use-live-connection.ts), [use-tasks.ts](../src/hooks/use-tasks.ts) | `notify_users` ve 6. bölümdeki tablo | H12.5, [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md) | [live-test.tsx](../src/__tests__/live-test.tsx), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 
@@ -706,7 +764,7 @@ Sözleşme: [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md). Bakılan ay, "Gi
 | Görünüm ve dil seçimi | [settings.tsx](../app/settings.tsx), [preferences.ts](../src/lib/preferences.ts), [appearance.ts](../src/theme/appearance.ts), [index.ts](../src/i18n/index.ts) | [ayarlar.md](design/ayarlar.md) | [settings-test.tsx](../src/__tests__/settings-test.tsx), [settings-cold-start-test.tsx](../src/__tests__/settings-cold-start-test.tsx) |
 | Tarih yazımı | [format-date.ts](../src/i18n/format-date.ts), [use-format-day.ts](../src/i18n/use-format-day.ts), [local-date.ts](../src/lib/local-date.ts) | [metinler.md](design/metinler.md) | [format-date-test.ts](../src/i18n/__tests__/format-date-test.ts), [local-date-test.ts](../src/lib/__tests__/local-date-test.ts) |
 | Bağlantı hatası, bekleme süresi | [call-function.ts](../src/lib/call-function.ts), [fetch-with-timeout.ts](../src/lib/fetch-with-timeout.ts) | E8 ve E9, [hesap-ve-ev.md](specs/hesap-ve-ev.md) | [fetch-with-timeout-test.ts](../src/lib/__tests__/fetch-with-timeout-test.ts) |
-| Kim neyi görebilir (RLS, yetkiler) | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql), [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql), [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql), [20270101120000_oyunlastirma_ve_is_sayilari.sql](../supabase/migrations/20270101120000_oyunlastirma_ve_is_sayilari.sql), [20270101130000_puan_ve_tesekkur.sql](../supabase/migrations/20270101130000_puan_ve_tesekkur.sql), [20270101140000_hedef_odul_saglik.sql](../supabase/migrations/20270101140000_hedef_odul_saglik.sql) | G.3, G.7, G.10, H32.7 | [01_sema_test.sql](../supabase/tests/01_sema_test.sql), [03_yalitim_test.sql](../supabase/tests/03_yalitim_test.sql), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql), [14_oyunlastirma_test.sql](../supabase/tests/14_oyunlastirma_test.sql), [15_puan_test.sql](../supabase/tests/15_puan_test.sql), [16_hafta_test.sql](../supabase/tests/16_hafta_test.sql) |
+| Kim neyi görebilir (RLS, yetkiler) | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql), [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql), [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql), [20270101120000_oyunlastirma_ve_is_sayilari.sql](../supabase/migrations/20270101120000_oyunlastirma_ve_is_sayilari.sql), [20270101130000_puan_ve_tesekkur.sql](../supabase/migrations/20270101130000_puan_ve_tesekkur.sql), [20270101140000_hedef_odul_saglik.sql](../supabase/migrations/20270101140000_hedef_odul_saglik.sql), [20270101150000_gorev_takasi.sql](../supabase/migrations/20270101150000_gorev_takasi.sql) | G.3, G.7, G.10, H32.7, H35.8 | [01_sema_test.sql](../supabase/tests/01_sema_test.sql), [03_yalitim_test.sql](../supabase/tests/03_yalitim_test.sql), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql), [14_oyunlastirma_test.sql](../supabase/tests/14_oyunlastirma_test.sql), [15_puan_test.sql](../supabase/tests/15_puan_test.sql), [16_hafta_test.sql](../supabase/tests/16_hafta_test.sql), [17_takas_test.sql](../supabase/tests/17_takas_test.sql) |
 | PR'da çalışan kontroller | [ci.yml](../.github/workflows/ci.yml), [veritabani.yml](../.github/workflows/veritabani.yml) | [CLAUDE.md](../CLAUDE.md) | - |
 | Simülatörde baştan sona deneme | [ev-akisi.yaml](../e2e/ev-akisi.yaml), [gorev-akisi.yaml](../e2e/gorev-akisi.yaml), [gider-akisi.yaml](../e2e/gider-akisi.yaml), [butce-akisi.yaml](../e2e/butce-akisi.yaml), [ayrilma-akisi.yaml](../e2e/ayrilma-akisi.yaml), [ev-arkadasi-akisi.yaml](../e2e/ev-arkadasi-akisi.yaml), [ozet-akisi.yaml](../e2e/ozet-akisi.yaml), [puan-akisi.yaml](../e2e/puan-akisi.yaml), [hafta-akisi.yaml](../e2e/hafta-akisi.yaml) | [e2e/README.md](../e2e/README.md) | - |
 
@@ -727,6 +785,7 @@ Bunlardan biri değişirse hepsi birlikte değişir; ekrandaki yazıda sayı ge�
 | Teşekkür 24 saat | Yok; düğmeyi sunucunun yanıtı gösterir | `thanks_obstacle` |
 | Kolay 5, orta 10, zor 20 puan | `DIFFICULTY_POINTS`, [tasks.ts](../src/lib/tasks.ts); yalnızca formda yazar | `difficulty_points` |
 | Ödül en çok 50 karakter | [validation.ts](../src/lib/validation.ts) | `rewards_title_length` |
+| Haftada en çok 2 takas isteği | Kalan hak sunucudan gelir | `open_swap`, `swaps_json` |
 | Hedef, planın %80'i | Sunucudan gelir | `week_goal` |
 | Teşekkür 2 puan | Yalnızca yazı: `summary.race.thanks` | `thanks_points` |
 | Gider 0,01 - 1.000.000,00 TL | [money.ts](../src/lib/money.ts) | `expenses_amount_range` |
@@ -746,15 +805,16 @@ Uygulanmış bir migration yeniden çalışmaz; değişiklik yeni bir dosyayla g
 | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql) | `current_household_id`, `delete_empty_household` |
 | [20261226120000_ev_fonksiyonlari.sql](../supabase/migrations/20261226120000_ev_fonksiyonlari.sql) | `trim_text`, `normalize_invite_code`, `generate_invite_code`, `issue_invite_code`, `invite_json`, `household_result`, `client_ip`, `too_many_join_attempts`, `purge_join_attempts`, `require_plain_join_request`, `get_my_household`, `renew_invite_code`, `try_join_household`, `join_household` |
 | [20261226130000_ip_kayitlarini_silme.sql](../supabase/migrations/20261226130000_ip_kayitlarini_silme.sql) | `purge_cron_history` |
-| [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql) | `lock_caller`*, `create_household`*, `valid_timezone`, `lock_home`, `clock`, `household_today`, `day_in_month`, `occurrences`, `pending_due`, `person_json`, `tasks_json`, `task_result`, `failure`, `valid_assignee`, `create_task`, `update_task`, `delete_task`, `undo_completion` |
+| [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql) | `lock_caller`*, `create_household`*, `valid_timezone`, `lock_home`, `clock`, `household_today`, `day_in_month`, `occurrences`, `pending_due`, `person_json`, `task_result`, `failure`, `valid_assignee`, `create_task`, `update_task`, `delete_task`, `undo_completion` |
 | [20261226150000_canli_duyuru.sql](../supabase/migrations/20261226150000_canli_duyuru.sql) | `notify_users`, `notify_tasks_changed`, `notify_completions_changed`, `notify_household_changed` |
 | [20261226160000_evden_ayrilma.sql](../supabase/migrations/20261226160000_evden_ayrilma.sql) | `delete_household`*, `leave_household` |
 | [20261226170000_ad_degistirme.sql](../supabase/migrations/20261226170000_ad_degistirme.sql) | `handle_new_user`*, `update_display_name`, `notify_name_changed` |
 | [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql) | `month_start`, `earliest_expense_date`, `clean_note`, `resolve_payer`, `expense_json`, `get_expenses`, `create_expense`, `update_expense`, `delete_expense`, `write_budget`, `set_budget`, `remove_budget`, `notify_expenses_changed` |
 | [20261226190000_hesap_silme_kilit_sirasi.sql](../supabase/migrations/20261226190000_hesap_silme_kilit_sirasi.sql) | Yalnızca tetikleyici `lock_homes_before_delete` |
 | [20270101120000_oyunlastirma_ve_is_sayilari.sql](../supabase/migrations/20270101120000_oyunlastirma_ve_is_sayilari.sql) | `get_game_setting`, `set_game_enabled`, `notify_game_changed` |
-| [20270101130000_puan_ve_tesekkur.sql](../supabase/migrations/20270101130000_puan_ve_tesekkur.sql) | `thanks_points`, `thanks_obstacle`, `thank_completion`, `completion_json`*, `get_tasks`*, `complete_task`*, `get_month_chores`*, `lock_homes_of_deleted_profile`*; görünüm `point_events` |
+| [20270101130000_puan_ve_tesekkur.sql](../supabase/migrations/20270101130000_puan_ve_tesekkur.sql) | `thanks_points`, `thanks_obstacle`, `thank_completion`, `completion_json`*, `complete_task`*, `get_month_chores`*; görünüm `point_events` |
 | [20270101140000_hedef_odul_saglik.sql](../supabase/migrations/20270101140000_hedef_odul_saglik.sql) | `chore_points`*, `difficulty_points`, `week_start`, `planned_days`, `week_points`, `week_goal`, `ensure_week`, `trim_week_plan`, `refresh_week`, `ensure_week_before_task`, `update_week_after_task`, `update_week_after_completion`, `update_week_after_game_setting`, `delete_rewards_of_left_home`, `is_waiting`, `health_json`, `home_week_json`, `get_home_week`, `notify_reward_changed`, `write_reward`, `set_reward`, `remove_reward`, `finish_reward` |
+| [20270101150000_gorev_takasi.sql](../supabase/migrations/20270101150000_gorev_takasi.sql) | `tasks_json`*, `get_tasks`*, `lock_homes_of_deleted_profile`*, `task_list_json`, `task_turn`, `swap_json`, `swaps_json`, `close_swap`, `settle_swaps`, `update_swaps_after_task`, `update_swaps_after_completion`, `end_swaps_of_left_home`, `open_swap`, `answer_swap`, `accept_swap`, `reject_swap`, `withdraw_swap`, `dismiss_swap_result` |
 
 \* Daha eski bir dosyada da geçer; oradaki `private` hâli geçersizdir.
 

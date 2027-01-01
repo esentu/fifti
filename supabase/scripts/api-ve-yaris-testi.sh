@@ -403,6 +403,39 @@ esit "kapalıyken listede puan ve teşekkür yok" "false null" "$(alan '"\(.game
 esit "kapalıyken teşekkür yinelenemez" game_disabled "$(cagir "$C" thank_completion "$tesekkur" >/dev/null; alan .error)"
 esit "kapalıyken haftanın bilgisi yok, yalnızca ödül olduğu döner (H32.5)" "200 $KAPALI_ALANLAR true" "$(cagir "$A" get_home_week '{}') $(anahtarlar) $(alan .has_reward)"
 
+echo "# Görev takası: API ve yalıtım"
+cagir "$C" get_my_household '{}' >/dev/null
+UYE_C=$(alan '.household.members[] | select(.is_me) | .member_id'); UYE_A=$(alan '.household.members[] | select(.is_me | not) | .member_id')
+takaslik() { # başlık, sorumlu, istek kimliği; yarınki değil bugünkü sefer. Çıktı: görev kimliği
+  cagir "$A" create_task "$(govde --arg ev "$EV_A" --arg ad "$1" --arg uye "$2" --arg id "$3" \
+    '{p_household_id: $ev, p_title: $ad, p_difficulty: "easy", p_repeat: "daily", p_assignee_member_id: $uye, p_request_id: $id}')" >/dev/null
+  alan .task.id
+}
+TAKAS_A=$(takaslik Toz "$UYE_A" cccccccc-0000-0000-0000-000000000011); TAKAS_C=$(takaslik Cam "$UYE_C" cccccccc-0000-0000-0000-000000000012)
+takas=$(govde --arg ev "$EV_A" --arg a "$TAKAS_A" --arg c "$TAKAS_C" --arg gun "$(alan .task.turn.day)" \
+  '{p_household_id: $ev, p_my_task_id: $a, p_my_day: $gun, p_my_difficulty: "easy",
+    p_their_task_id: $c, p_their_day: $gun, p_their_difficulty: "easy", p_request_id: "cccccccc-0000-0000-0000-000000000013"}')
+esit "A istek açar" "200 1 Toz Cam" "$(cagir "$A" open_swap "$takas") $(alan '"\(.swaps.remaining) \(.swaps.outgoing[0].give.title) \(.swaps.outgoing[0].take.title)"')"
+TAKAS=$(govde --arg id "$(alan '.swaps.outgoing[0].id')" '{p_swap_id: $id}')
+esit "günsüz istek reddedilir" 404 "$(cagir "$A" open_swap "$(jq -c 'del(.p_my_day)' <<<"$takas")")"
+cagir "$B" get_tasks '{}' >/dev/null
+esit "B, A'nın evindeki isteği görmez" '{"closed":[],"incoming":[],"outgoing":[],"remaining":2}' "$(jq -cS .swaps "$yanit")"
+cagir "$B" open_swap "$takas" >/dev/null
+esit "B, A'nın evinde istek açamaz" '{"ok":false,"error":"not_member"}' "$(jq -c . "$yanit")"
+for yanitlama in accept_swap reject_swap withdraw_swap; do
+  esit "B $yanitlama yapamaz" '200 {"ok":false,"error":"swap_unavailable"}' "$(cagir "$B" $yanitlama "$TAKAS") $(jq -c . "$yanit")"
+  esit "oturumsuz $yanitlama reddedilir" 401 "$(cagir "$ANON_KEY" $yanitlama "$TAKAS")"
+done
+esit "oturumsuz istek açılamaz" 401 "$(cagir "$ANON_KEY" open_swap "$takas")"
+esit "açan kendi isteğini kabul edemez" "200 not_allowed" "$(cagir "$A" accept_swap "$TAKAS") $(alan .error)"
+esit "alan geri çekemez" "200 not_allowed" "$(cagir "$C" withdraw_swap "$TAKAS") $(alan .error)"
+esit "C kabul eder; kalıcı sorumlu aynı kalır" "200 Cam=ayse/cem/true Toz=cem/ayse/true" "$(cagir "$C" accept_swap "$TAKAS") \
+$(alan '[.tasks[] | select(.turn.swapped) | "\(.title)=\(.turn.assignee.display_name)/\(.assignee.display_name)/\(.turn.swapped)"] | sort | join(" ")')"
+esit "sonucu kaldırma" '200 {"ok":true}' "$(cagir "$A" dismiss_swap_result "$TAKAS") $(jq -c . "$yanit")"
+for tablo in swap_requests swap_turns; do
+  esit "$tablo tablosu API'de yok" 404 "$(istek GET "/rest/v1/$tablo" "$A" '')"
+done
+
 echo "# Ev fonksiyonları: aynı anda işlemler"
 P1=$(kimlik ayse); P2=$(kimlik baris); P3=$(kimlik cem); P4=$(kimlik deniz)
 kisi() { echo "select set_config('request.jwt.claim.sub', '$1', true); select public.$2"; } # kişi, çağrı
@@ -929,6 +962,123 @@ esikte
 cakisti "önce oyunu kapatma, sonra hedefe ulaşma" "$(oyna "$P1" false $R2)" "$(yap "$P2" false $R1)"
 esit "kapalıyken ödül açılmaz (H32.1)" "ok ok Film bekliyor" "$(sonuc ilk) $(sonuc ikinci) $(oduller)"
 
+echo "# Görev takası: aynı anda işlemler"
+takasli() { # P1'in Çöp'ü ve P2'nin Cam'ı, ikisi de günlük; P1'in açtığı istek bekliyor
+  gorev daily
+  M1=$(uyelik "$P1")
+  sql "$(kisi "$P1" "update_task('$GOREV', 'Çöp', 'easy', 'daily', null, null, '$M1')")" >/dev/null
+  sql "$(kisi "$P1" "create_task('$EV', 'Cam', 'hard', 'daily', '$R2', null, null, '$M2')")" >/dev/null
+  CAM=$(sql "select id from private.tasks where title = 'Cam'")
+  sql "$(takas_ac "$P1" "$GOREV" "$CAM" $R1)" >/dev/null
+  TAKAS=$(sql 'select id from private.swap_requests')
+}
+zorluk() { sql "select difficulty from private.tasks where id = '$1'"; }
+takas_ac() { kisi "$1" "open_swap('$EV', '$2', $GUN, '$(zorluk "$2")', '$3', $GUN, '$(zorluk "$3")', '$4')"; } # kişi, verdiği, istediği, istek
+takas() { kisi "$1" "$2_swap('$TAKAS')"; } # kişi, accept | reject | withdraw
+camyap() { kisi "$1" "complete_task('$CAM', $GUN, false, '$2')"; }
+# "accepted/2": isteklerin durumu / değişmiş sefer sayısı
+takaslar() { sql "select coalesce((select string_agg(status, ',' order by week_start, status) from private.swap_requests), 'yok')
+  || '/' || (select count(*) from private.swap_turns where request_id is null)"; }
+
+takasli
+cakisti "önce kabul, sonra geri çekme" "$(takas "$P2" accept)" "$(takas "$P1" withdraw)"
+esit "ilk ulaşan geçerli, diğeri E18 (H34.6)" "ok swap_unavailable accepted/2" "$(sonuc ilk) $(sonuc ikinci) $(takaslar)"
+
+takasli
+cakisti "önce geri çekme, sonra kabul" "$(takas "$P1" withdraw)" "$(takas "$P2" accept)"
+esit "kabul E18 alır, hiçbir görev değişmez" "ok swap_unavailable withdrawn/0" "$(sonuc ilk) $(sonuc ikinci) $(takaslar)"
+
+takasli
+cakisti "alan iki telefonda kabul ve ret" "$(takas "$P2" accept)" "$(takas "$P2" reject)"
+esit "ilki geçerli" "ok swap_unavailable accepted/2" "$(sonuc ilk) $(sonuc ikinci) $(takaslar)"
+
+for is in "$P2 accept accepted/2" "$P2 reject rejected/0" "$P1 withdraw withdrawn/0"; do
+  read -r kim ne beklenen <<<"$is"
+  takasli
+  cakisti "aynı $ne iki kez" "$(takas "$kim" "$ne")" "$(takas "$kim" "$ne")"
+  esit "yineleme hata vermez" "ok ok $beklenen" "$(sonuc ilk) $(sonuc ikinci) $(takaslar)"
+done
+
+takasli
+sql 'delete from private.swap_requests' >/dev/null
+cakisti "iki kişi aynı görevler için istek açar" "$(takas_ac "$P1" "$GOREV" "$CAM" $R1)" "$(takas_ac "$P2" "$CAM" "$GOREV" $R2)"
+esit "ikincisi E18 alır, hakkı azalmaz (H34.7)" "ok swap_unavailable open/0 2 1" "$(sonuc ilk) $(sonuc ikinci) $(takaslar) \
+$(sql "$(kisi "$P2" "get_tasks()")" | tail -n 1 | jq -r '"\(.swaps.remaining) \(.swaps.incoming | length)"')"
+
+takasli
+sql 'delete from private.swap_requests' >/dev/null
+cakisti "aynı istek iki kez" "$(takas_ac "$P1" "$GOREV" "$CAM" $R1)" "$(takas_ac "$P1" "$GOREV" "$CAM" $R1)"
+esit "tek istek oluşur" "ok ok open/0" "$(sonuc ilk) $(sonuc ikinci) $(takaslar)"
+
+takasli
+sql "$(takas "$P1" withdraw)" >/dev/null
+sql "$(kisi "$P1" "create_task('$EV', 'Toz', 'easy', 'daily', '$R3', null, null, '$M1')")" >/dev/null
+sql "$(kisi "$P1" "create_task('$EV', 'Ütü', 'easy', 'daily', '$TAKAS', null, null, '$M2')")" >/dev/null
+TOZ=$(sql "select id from private.tasks where title = 'Toz'"); UTU=$(sql "select id from private.tasks where title = 'Ütü'")
+cakisti "iki telefondan ikinci ve üçüncü istek" "$(takas_ac "$P1" "$GOREV" "$CAM" $R2)" "$(takas_ac "$P1" "$TOZ" "$UTU" $R3)"
+esit "üçüncü istek oluşmaz (H33.5)" "ok swap_limit open,withdrawn/0" "$(sonuc ilk) $(sonuc ikinci) $(takaslar)"
+
+camzor="$(kisi "$P1" "update_task((select id from private.tasks where title = 'Cam'), 'Cam', 'easy', 'daily', null, null, (select id from public.household_members where user_id = '$P2'))")"
+takasli
+cakisti "önce zorluk değişikliği, sonra kabul" "$camzor" "$(takas "$P2" accept)"
+esit "sunucu güncel hâle bakar (H35.5)" "ok swap_unavailable lapsed/0" "$(sonuc ilk) $(sonuc ikinci) $(takaslar)"
+
+takasli
+cakisti "önce kabul, sonra zorluk değişikliği" "$(takas "$P2" accept)" "$camzor"
+esit "takas sürer" "ok ok accepted/2" "$(sonuc ilk) $(sonuc ikinci) $(takaslar)"
+
+takasli
+cakisti "önce silme, sonra kabul" "$(gorevsil "$P1")" "$(takas "$P2" accept)"
+esit "hiçbir şey değişmez" "ok swap_unavailable lapsed/0" "$(sonuc ilk) $(sonuc ikinci) $(takaslar)"
+
+takasli
+cakisti "önce kabul, sonra silme" "$(takas "$P2" accept)" "$(gorevsil "$P1")"
+esit "öbürü sürer" "ok ok accepted/1" "$(sonuc ilk) $(sonuc ikinci) $(takaslar)"
+
+takasli
+sql "$(takas "$P1" withdraw)" >/dev/null
+cakisti "önce zorluk değişikliği, sonra ekrandaki eski zorlukla istek" "$camzor" "$(takas_ac "$P1" "$GOREV" "$CAM" $R2)"
+esit "istek oluşmaz, hak gitmez" "ok swap_unavailable withdrawn/0" "$(sonuc ilk) $(sonuc ikinci) $(takaslar)"
+
+takasli
+cakisti "önce tamamlama, sonra kabul" "$(camyap "$P2" $R3)" "$(takas "$P2" accept)"
+esit "yapılmış iş takas edilmez" "ok swap_unavailable lapsed/0 1" "$(sonuc ilk) $(sonuc ikinci) $(takaslar) $(kayitlar)"
+
+takasli
+cakisti "önce kabul, sonra tamamlama" "$(takas "$P2" accept)" "$(camyap "$P1" $R3)"
+esit "ikisi de olur" "ok ok accepted/2 1" "$(sonuc ilk) $(sonuc ikinci) $(takaslar) $(kayitlar)"
+
+takasli
+cakisti "önce alanın ayrılması, sonra kabulü" "$(ayril "$P2")" "$(takas "$P2" accept)"
+esit "istek düşer" "ok no_household lapsed/0" "$(sonuc ilk) $(sonuc ikinci) $(takaslar)"
+
+takasli
+cakisti "önce kabul, sonra açanın ayrılması" "$(takas "$P2" accept)" "$(ayril "$P1")"
+esit "takas kalkar, açanın görevi Birlikte olur" "ok ok lapsed/0 birlikte" "$(sonuc ilk) $(sonuc ikinci) $(takaslar) \
+$(sql "select coalesce(assignee_member_id::text, 'birlikte') from private.tasks where id = '$GOREV'")"
+
+takasli
+sql 'delete from private.swap_requests' >/dev/null
+cakisti "önce eşin ayrılması, sonra istek" "$(ayril "$P2")" "$(takas_ac "$P1" "$GOREV" "$CAM" $R1)"
+esit "istek oluşmaz" "ok member_left yok/0" "$(sonuc ilk) $(sonuc ikinci) $(takaslar)"
+
+takasli
+cakisti "önce açanın hesap silmesi, sonra kabul" "$(hesapsil "$P1")" "$(takas "$P2" accept)"
+esit "istek kalmaz, deadlock olmaz" "swap_unavailable yok/0 ilker" "$(sonuc ikinci) $(takaslar) $(uyeler)"
+oturum hale >/dev/null; P1=$(kimlik hale)
+
+takasli
+cakisti "önce kabul, sonra alanın hesap silmesi" "$(takas "$P2" accept)" "$(hesapsil "$P2")"
+esit "takas kalkar, açanın isteği sayılmayı sürdürür" "ok lapsed/0 hale" "$(sonuc ilk) $(takaslar) $(uyeler)"
+oturum ilker >/dev/null; P2=$(kimlik ilker)
+
+# Yalnızca istek açmış ve ayrılmış kişinin hesabı da önce evi kilitler (#77).
+takasli
+sql "$(ayril "$P1")" >/dev/null
+cakisti "ev kilitliyken, istek açıp ayrılmış kişinin hesap silmesi" "select 1 from public.households for update" "$(hesapsil "$P1")"
+esit "hesap ve istekleri silinir" "0 yok/0" "$(sql "select count(*) from auth.users where id = '$P1'") $(takaslar)"
+oturum hale >/dev/null; P1=$(kimlik hale)
+
 echo "# Puandan önceki kayıtların doldurulması"
 # Migration'dan önceki hâle dönüp dosyayı yeniden çalıştırır; sonunda her şey geri alınır.
 oyunlu as_needed
@@ -1047,6 +1197,23 @@ for ((tur = 0; tur < 25; tur++)); do
   [ "$bozuk" = 0 ] || { esit "tur $tur: silinen gider geri gelmez" 0 "$bozuk"; break; }
   bozuk=$(sql "select greatest(count(*) - 1, 0) from private.expenses")
   [ "$bozuk" = 0 ] || { esit "tur $tur: aynı istek tek gider" 0 "$bozuk"; break; }
+done
+for ((tur = 0; tur < 25; tur++)); do
+  takasli
+  surecler=()
+  for is in "$(takas "$P2" accept)" "$(takas "$P2" reject)" "$(takas "$P1" withdraw)" "$(takas_ac "$P1" "$GOREV" "$CAM" $R2)" \
+    "$(takas_ac "$P2" "$CAM" "$GOREV" $R3)" "$(takas_ac "$P1" "$GOREV" "$CAM" $R3)" "$(yap "$P1" true $R1)" "$(camyap "$P1" $R2)" \
+    "$(gorevsil "$P1")" "$(ata "$P2")" "$(kisi "$P1" "dismiss_swap_result('$TAKAS')")" "$(kisi "$P2" "get_tasks()")" "$(ayril "$P2")" \
+    "$(evsil "$P1")" "$(katil "$P3")" "$(oyna "$P1" true $R1)" "$(adla "$P2" "d$tur")" "begin; $(hesapsil "$P2"); rollback"; do
+    psql "$DB_URL" -qAtX -c "$is" >>"$gecici/yuk" 2>&1 &
+    surecler+=($!)
+  done
+  wait "${surecler[@]}" || true
+  bozuk=$(sql "select count(*) from private.swap_requests r
+    where (select count(*) from private.swap_turns s where s.request_id = r.id) <> case when r.status = 'open' then 2 else 0 end")
+  [ "$bozuk" = 0 ] || { esit "tur $tur: bekleyen istekte iki sefer, kapananda hiç" 0 "$bozuk"; break; }
+  bozuk=$(sql "select count(*) from (select 1 from private.swap_requests group by requester_user_id having count(*) > 2) x")
+  [ "$bozuk" = 0 ] || { esit "tur $tur: haftada en çok iki istek" 0 "$bozuk"; break; }
 done
 esit "karışık yükte beklenmeyen hata yok" 0 "$(grep -c ERROR "$gecici/yuk" || true)"
 if grep -q ERROR "$gecici/yuk"; then grep -A3 ERROR "$gecici/yuk" | sort | uniq -c | head -20; fi
