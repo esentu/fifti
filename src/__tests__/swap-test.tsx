@@ -294,6 +294,17 @@ describe('takası açma', () => {
     await see(tr.error.swapChanged);
   });
 
+  test('özet açıkken eş ayrılınca adı durur', async () => {
+    await openToday();
+    await openSummary();
+    server.leave(CAN);
+    live.announce([ADA], 'household_changed');
+    await wait(500);
+    expect(shown(fill(tr.swap.other, { name: 'Can' }))).toBe(true);
+    await press(tr.swap.send);
+    await see(tr.error.memberLeft);
+  });
+
   test('E14: diğer kişi ayrılmış; hata "Bugün"de', async () => {
     const { app } = await openToday();
     await openSummary();

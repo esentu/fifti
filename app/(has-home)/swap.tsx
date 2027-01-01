@@ -93,6 +93,10 @@ function SwapForm({ homeId, opened, place }: SwapFormProps) {
   const { household } = useHome();
   const tasks = useTasks();
   const { list } = tasks;
+  const partnerName = household?.members.find(({ is_me }) => !is_me)?.display_name;
+  // Özet açıkken eş evden ayrılsa da adı durur; gönderince E14 gelir.
+  const [partner, setPartner] = useState(partnerName);
+  if (partnerName && partnerName !== partner) setPartner(partnerName);
   const { open, close, closeTo } = useFormExit(homeId, 'back');
   const [summary, setSummary] = useState<Summary | null>(null);
   const [busy, setBusy] = useState(false);
@@ -240,7 +244,7 @@ function SwapForm({ homeId, opened, place }: SwapFormProps) {
       {summary && (
         <SummarySheet
           summary={summary}
-          partner={household?.members.find(({ is_me }) => !is_me)?.display_name ?? ''}
+          partner={partner ?? ''}
           today={today}
           game={game}
           busy={busy}
