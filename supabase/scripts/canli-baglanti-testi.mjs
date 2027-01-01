@@ -156,6 +156,17 @@ async function calistir() {
   esit('haber, kendi kimliğinden başka veri taşımaz', ['id'],
     [...new Set([A, B].flatMap((k) => k.gelen.flatMap((h) => Object.keys(h.veri))))]);
 
+  console.log('# Oyunlaştırma ayarı (H25.5)');
+  const AYAR = ['household_changed'];
+  const ayarla = (k, acik) =>
+    k.cagir('set_game_enabled', { p_household_id: ev.id, p_enabled: acik, p_request_id: randomUUID() });
+  await duyurulur('ayarı açma', () => ayarla(A, true), [A, B], [C], AYAR);
+  esit('ayar haberi kendi kimliğinden başka veri taşımaz', ['id'],
+    [...new Set([A, B].flatMap((k) => k.gelen.flatMap((h) => Object.keys(h.veri))))]);
+  esit('Baris haberden sonra yeni ayarı okur', true, (await B.cagir('get_game_setting')).game_enabled);
+  await duyurulur('aynı ayar', () => ayarla(B, true), [], [A, B, C]);
+  await duyurulur('ayarı kapatma', () => ayarla(B, false), [A, B], [C], AYAR);
+
   console.log('# Sahte haber');
   A.gelen.length = 0;
   const { data } = await acik.istemci.auth.getSession();
