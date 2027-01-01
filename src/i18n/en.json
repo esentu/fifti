@@ -226,7 +226,8 @@
       "together": "Together",
       "me": "Me",
       "you": "You",
-      "togetherLater": "It will belong to both of you once the second person joins."
+      "togetherLater": "It will belong to both of you once the second person joins.",
+      "swapped": "%{who} (swap)"
     },
     "difficulty": {
       "easy": "Easy",
@@ -269,6 +270,70 @@
       "title": "Last completed",
       "none": "Not completed yet.",
       "expired": "It has been more than 24 hours, so this can't be undone."
+    }
+  },
+  "swap": {
+    "action": "Suggest a swap",
+    "title": "Suggest a swap",
+    "subtitle": "You can trade this chore for one of the other person's, just this once.",
+    "yours": "Your chore",
+    "pick": "Which chore would you like instead?",
+    "empty": {
+      "title": "Nothing to swap with right now",
+      "body": "When the other person has a chore that can be swapped, it shows up here."
+    },
+    "summary": "Your swap",
+    "you": "You'll do",
+    "other": "%{name} will do",
+    "difficulty": "%{difficulty}, %{points}",
+    "once": "This is just for this time; the chores stay assigned as they are. To change that for good, edit the task.",
+    "onceShort": "Just this once.",
+    "seen": "%{name} will see it when they open Fifti.",
+    "lastDay": "Last day to answer: %{date}.",
+    "lastDayHint": "After that it closes by itself.",
+    "left": {
+      "one": "You have %{count} swap left this week",
+      "other": "You have %{count} swaps left this week"
+    },
+    "leftHint": "Each request you send uses one, even if you take it back.",
+    "send": "Send request",
+    "sending": "Sending your request",
+    "sent": "Request sent. It stays at the bottom of the Today screen until there's an answer.",
+    "request": "Swap request",
+    "accept": "Accept",
+    "accepting": "Accepting the swap",
+    "decline": "Not this time",
+    "declining": "Sending your answer",
+    "buttonLabel": "%{action}: %{mine}, %{theirs}",
+    "accepted": "It's a swap. The two chores have traded places, just this once.",
+    "declined": "Okay, the chores stay as they were.",
+    "closed": "This request is closed. The chores stay as they were.",
+    "failed": "The swap didn't work out this time.",
+    "arrived": "You have a swap request",
+    "show": "Show",
+    "ok": "OK",
+    "tabLabel": "%{tab}, swap request waiting",
+    "pending": "Swap waiting for an answer",
+    "withdraw": "Take back request",
+    "withdrawing": "Taking back your request",
+    "withdrawn": "Request taken back.",
+    "form": {
+      "title": "Swap",
+      "body": "If you can't do it this time, you can trade it for one of the other person's chores.",
+      "mine": "It's yours this time, through a swap.",
+      "theirs": "%{name} has it this time, through a swap.",
+      "returns": "It goes back to normal next time.",
+      "pendingHint": "If you change how often, which day, who does it or how hard it is, the request closes."
+    },
+    "reason": {
+      "single": "You can use this once the second person joins.",
+      "together": "This one already belongs to both of you.",
+      "asNeeded": "It has no set day, so it can't be swapped.",
+      "overdue": "Its day has passed, so it can't be swapped. The other person can still do it.",
+      "pending": "This chore is in a swap that's waiting for an answer.",
+      "swapped": "It's already been swapped this time.",
+      "unknown": "Can't check swaps right now.",
+      "unsaved": "Save your changes first."
     }
   },
   "taskDelete": {
@@ -366,7 +431,9 @@
     "memberLeft": "The other person has left the home. Check your choice.",
     "undoExpired": "This was completed more than 24 hours ago, so it can't be undone.",
     "lastMember": "You're the only one left in this home. To leave, you can delete it.",
-    "expenseDeleted": "This expense has been deleted."
+    "expenseDeleted": "This expense has been deleted.",
+    "swapLimit": "You've opened 2 swaps this week. You can open more on Monday.",
+    "swapChanged": "This swap is no longer available. The list has been updated."
   },
   "homeLeave": {
     "action": "Leave home",

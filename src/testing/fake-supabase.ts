@@ -35,6 +35,8 @@ type FakeTask = {
   /** Sorumlunun hesap kimliği; null: "Birlikte" */
   assignee: string | null;
   deleted: boolean;
+  /** Takasla el değiştiren sefer ve o seferin sorumlusunun hesap kimliği */
+  swapped?: { day: string; to: string };
   /** Verilirse hesaplanan durumun yerine geçer (ör. gecikmiş görev). */
   state?: Partial<Pick<Task, 'status' | 'due_on' | 'next_on'>>;
 };
@@ -99,6 +101,22 @@ type FakeWeek = {
   done: boolean;
   requestIds: string[];
 };
+type FakeSwapTurn = { taskId: string; day: string; difficulty: Difficulty; owner: string | null };
+type FakeSwap = {
+  id: string;
+  homeId: string;
+  requestId: string;
+  /** İsteği açanın ve alanın hesap kimlikleri */
+  from: string;
+  to: string;
+  /** Açanın verdiği ve karşılığında aldığı iş */
+  give: FakeSwapTurn;
+  take: FakeSwapTurn;
+  /** `dropped`: günü bitti, işlerden biri değişti ya da biri evden ayrıldı */
+  state: 'pending' | 'accepted' | 'declined' | 'withdrawn' | 'dropped';
+  /** Açan kişi sonucu gördü. */
+  seen: boolean;
+};
 type Failure = { status: number; body: object };
 
 /** Sunucunun günü: cumartesi */
@@ -122,6 +140,10 @@ export const server = {
   /** Evin haftası, evin kimliğiyle; `setWeek` ile hazırlanır. */
   weeks: new Map<string, FakeWeek>(),
   rewardsIssued: 0,
+  /** Takas istekleri, açılma sırasıyla; hepsi bu haftanın hakkından sayılır. */
+  swaps: [] as FakeSwap[],
+  /** Kapalıysa `get_tasks` takas bilgisini döndürmez. */
+  knowsSwaps: true,
   /** Üyenin eve katıldığı gün, hesap kimliğiyle; verilmezse çok eskidir. */
   joinedOn: new Map<string, string>(),
   today: TODAY,
@@ -156,6 +178,8 @@ export const server = {
     this.games.clear();
     this.weeks.clear();
     this.rewardsIssued = 0;
+    this.swaps.length = 0;
+    this.knowsSwaps = true;
     this.joinedOn.clear();
     live.reset();
     this.today = TODAY;
@@ -204,7 +228,15 @@ export const server = {
     const home = this.households.find(({ members }) => members.includes(userId))!;
     home.members.splice(home.members.indexOf(userId), 1);
     home.invite.status = 'used';
-    for (const task of this.tasks) if (task.assignee === userId) task.assignee = null;
+    for (const task of this.tasks) {
+      if (task.assignee === userId) task.assignee = null;
+      if (task.homeId === home.id) delete task.swapped;
+    }
+    // Kalana yeni sonuç gösterilmez; açık kart "görülmüş" olarak kapanır.
+    for (const swap of this.swaps.filter(({ homeId }) => homeId === home.id)) {
+      if (swap.state === 'pending' || swap.state === 'accepted') swap.state = 'dropped';
+      swap.seen = true;
+    }
     this.week(home.id).rewards.length = 0;
     this.departures.set(userId, (this.departures.get(userId) ?? 0) + 1);
   },
@@ -224,6 +256,38 @@ export const server = {
     };
     this.tasks.push(task);
     return task;
+  },
+  /** `give` işini `take` ile değiştirme isteği; `from` işi verendir. */
+  addSwap(from: string, give: FakeTask, take: FakeTask, values: Partial<FakeSwap> = {}) {
+    const side = (task: FakeTask): FakeSwapTurn => ({
+      taskId: task.id,
+      day: turnDay(task)!,
+      difficulty: task.difficulty,
+      owner: task.assignee,
+    });
+    const home = this.households.find(({ id }) => id === give.homeId)!;
+    const swap: FakeSwap = {
+      id: `takas-${this.swaps.length + 1}`,
+      homeId: home.id,
+      requestId: `istek-s${this.swaps.length + 1}`,
+      from,
+      to: home.members.find((id) => id !== from)!,
+      give: side(give),
+      take: side(take),
+      state: 'pending',
+      seen: false,
+      ...values,
+    };
+    this.swaps.push(swap);
+    return swap;
+  },
+  /** İsteği kapatır; kabulde iki seferin sorumlusu değişir. */
+  closeSwap(swap: FakeSwap, state: Exclude<FakeSwap['state'], 'pending'>) {
+    swap.state = state;
+    if (state !== 'accepted') return;
+    const taskOf = ({ taskId }: FakeSwapTurn) => this.tasks.find(({ id }) => id === taskId)!;
+    taskOf(swap.give).swapped = { day: swap.give.day, to: swap.to };
+    taskOf(swap.take).swapped = { day: swap.take.day, to: swap.from };
   },
   /** Tamamlama kaydı; varsayılan olarak bugünün işini 13.30'da (İstanbul) kapatır. */
   addCompletion(task: FakeTask, people: string[], values: Partial<FakeCompletion> = {}) {
@@ -305,8 +369,36 @@ function scheduleOf({ repeat, weekday, month_day: monthDay }: FakeTask) {
     : { status: 'upcoming', due_on: null, next_on: next };
 }
 
-/** Sözleşme: docs/api/ev-fonksiyonlari.md, gorev-fonksiyonlari.md, gider-fonksiyonlari.md, ozet-fonksiyonlari.md, hafta-fonksiyonlari.md */
+const isClosed = ({ id }: FakeTask, dueOn: string | null) =>
+  server.completions.some((item) => !item.undone && dueOn && item.taskId === id && item.dueOn === dueOn);
+
+/** Sıradaki seferin günü */
+function turnDay(task: FakeTask): string | null {
+  const { due_on: dueOn, next_on: nextOn } = { ...scheduleOf(task), ...task.state };
+  return dueOn && !isClosed(task, dueOn) ? dueOn : nextOn;
+}
+
+/** Günü biten ya da işlerinden biri değişen istekler düşer (H34.5, H35.4). */
+function dropSwaps() {
+  for (const swap of server.swaps) {
+    if (swap.state !== 'pending') continue;
+    const same = [swap.give, swap.take].every((side) => {
+      const task = server.tasks.find(({ id }) => id === side.taskId)!;
+      return (
+        !task.deleted &&
+        side.day >= server.today &&
+        side.day === turnDay(task) &&
+        side.difficulty === task.difficulty &&
+        side.owner === task.assignee
+      );
+    });
+    if (!same) swap.state = 'dropped';
+  }
+}
+
+/** Sözleşme: docs/api/takas-fonksiyonlari.md, ev-fonksiyonlari.md, gorev-fonksiyonlari.md, gider-fonksiyonlari.md, ozet-fonksiyonlari.md, hafta-fonksiyonlari.md */
 function callFunction(name: string, args: any, userId: string): object {
+  dropSwaps();
   const mine = server.households.find(({ members }) => members.includes(userId));
   const fail = (error: string) => ({ ok: false, error });
   const nameOf = (id: string) =>
@@ -416,6 +508,86 @@ function callFunction(name: string, args: any, userId: string): object {
     return { dueOn, closed: completionsOf(task).find((item) => dueOn && item.dueOn === dueOn) };
   };
 
+  const personView = (id: string | null) =>
+    id && mine!.members.includes(id)
+      ? { member_id: server.memberId(id), display_name: nameOf(id), is_me: id === userId }
+      : null;
+  const swapsOfHome = server.swaps.filter(({ homeId }) => homeId === mine?.id);
+  const turnView = (task: FakeTask) => {
+    const day = turnDay(task);
+    const swapped = !!day && task.swapped?.day === day;
+    const pending = server.swaps.some(
+      ({ state, give, take }) => state === 'pending' && [give.taskId, take.taskId].includes(task.id),
+    );
+    const { status } = { ...scheduleOf(task), ...task.state };
+    const overdue = status === 'overdue' && !dueOf(task).closed;
+    return {
+      day,
+      assignee: personView(swapped ? task.swapped!.to : task.assignee),
+      swapped,
+      swap_obstacle: !task.assignee
+        ? 'together'
+        : task.repeat === 'as_needed'
+          ? 'as_needed'
+          : overdue
+            ? 'overdue'
+            : pending
+              ? 'pending'
+              : swapped
+                ? 'swapped'
+                : null,
+    };
+  };
+  const swapView = ({ id, from, give, take }: FakeSwap) => {
+    const side = ({ taskId, day, difficulty }: FakeSwapTurn) => ({
+      task_id: taskId,
+      title: server.tasks.find((task) => task.id === taskId)!.title,
+      difficulty,
+      day,
+    });
+    const last = give.day < take.day ? give.day : take.day;
+    return {
+      id,
+      expires_on: last,
+      expires_at: `${last}T21:00:00+00:00`,
+      give: side(from === userId ? give : take),
+      take: side(from === userId ? take : give),
+    };
+  };
+  const closedView = ({ id, from, state, seen }: FakeSwap) => {
+    if (state === 'pending') return [];
+    if (from !== userId) {
+      return state === 'accepted' || state === 'declined'
+        ? [{ id, outcome: state, unseen: false }]
+        : [];
+    }
+    if (state === 'withdrawn') return [{ id, outcome: state, unseen: false }];
+    return [{ id, outcome: state === 'accepted' ? state : 'failed', unseen: !seen }];
+  };
+  const swapsView = () => {
+    const pending = swapsOfHome
+      .filter(({ state }) => state === 'pending')
+      .sort((a, b) => swapView(a).expires_on.localeCompare(swapView(b).expires_on));
+    return {
+      remaining: Math.max(0, 2 - swapsOfHome.filter(({ from }) => from === userId).length),
+      incoming: pending.filter(({ to }) => to === userId).map(swapView),
+      outgoing: pending.filter(({ from }) => from === userId).map(swapView),
+      closed: swapsOfHome.flatMap(closedView),
+    };
+  };
+  const listView = () => ({
+    ok: true,
+    household_id: mine!.id,
+    timezone: server.timezone,
+    game_enabled: gameEnabled(),
+    today: server.today,
+    day_ends_at: server.dayEndsAt ?? new Date(Date.now() + 6 * HOUR * 1000).toISOString(),
+    tasks: server.tasks
+      .filter(({ homeId, deleted }) => homeId === mine!.id && !deleted)
+      .map(taskView),
+    ...(server.knowsSwaps && { swaps: swapsView() }),
+  });
+
   const taskView = (task: FakeTask) => ({
     id: task.id,
     title: task.title,
@@ -434,6 +606,7 @@ function callFunction(name: string, args: any, userId: string): object {
     ...scheduleOf(task),
     ...task.state,
     ...(dueOf(task).closed && { status: 'done', due_on: null }),
+    ...(server.knowsSwaps && { turn: turnView(task) }),
     completed_today: completionsOf(task)
       .filter(({ on }) => on === server.today)
       .map(completionView),
@@ -664,17 +837,43 @@ function callFunction(name: string, args: any, userId: string): object {
     }
     case 'get_tasks':
       if (!mine) return fail('no_household');
-      return {
-        ok: true,
-        household_id: mine.id,
-        timezone: server.timezone,
-        game_enabled: gameEnabled(),
-        today: server.today,
-        day_ends_at: server.dayEndsAt ?? new Date(Date.now() + 6 * HOUR * 1000).toISOString(),
-        tasks: server.tasks
-          .filter(({ homeId, deleted }) => homeId === mine.id && !deleted)
-          .map(taskView),
+      return listView();
+    case 'open_swap': {
+      if (!mine || mine.id !== args.p_household_id) return fail('not_member');
+      if (swapsOfHome.some(({ requestId }) => requestId === args.p_request_id)) return listView();
+      if (mine.members.length < 2) return fail('member_left');
+      if (swapsView().remaining === 0) return fail('swap_limit');
+      const find = (id: string, day: string, difficulty: string, byMe: boolean) => {
+        const task = server.tasks.find((item) => item.id === id && item.homeId === mine.id);
+        if (!task || task.deleted || task.difficulty !== difficulty) return undefined;
+        const turn = turnView(task);
+        const fits = turn.day === day && !turn.swap_obstacle && turn.assignee?.is_me === byMe;
+        return fits ? task : undefined;
       };
+      const give = find(args.p_my_task_id, args.p_my_day, args.p_my_difficulty, true);
+      const take = find(args.p_their_task_id, args.p_their_day, args.p_their_difficulty, false);
+      if (!give || !take) return fail('swap_unavailable');
+      swapsOfHome.push(server.addSwap(userId, give, take, { requestId: args.p_request_id }));
+      return listView();
+    }
+    case 'accept_swap':
+    case 'reject_swap':
+    case 'withdraw_swap': {
+      if (!mine) return fail('no_household');
+      const swap = swapsOfHome.find(({ id }) => id === args.p_swap_id);
+      if (!swap) return fail('swap_unavailable');
+      if (userId !== (name === 'withdraw_swap' ? swap.from : swap.to)) return fail('not_allowed');
+      const state = (
+        { accept_swap: 'accepted', reject_swap: 'declined', withdraw_swap: 'withdrawn' } as const
+      )[name];
+      if (swap.state === 'pending') server.closeSwap(swap, state);
+      return swap.state === state ? listView() : fail('swap_unavailable');
+    }
+    case 'dismiss_swap_result': {
+      const swap = server.swaps.find(({ id, from }) => id === args.p_swap_id && from === userId);
+      if (swap) swap.seen = true;
+      return { ok: true };
+    }
     case 'create_task': {
       if (!mine || mine.id !== args.p_household_id) return fail('not_member');
       const known = server.tasks.find(
@@ -882,6 +1081,11 @@ const handle = async (input: any, init: any): Promise<Response> => {
       if (name.endsWith('_task') || /^(undo|thank)_completion$/.test(name)) {
         live.announce(membersOf(), 'tasks_changed');
       }
+      if (/^(open|accept|reject|withdraw)_swap$/.test(name)) {
+        live.announce(membersOf(), 'tasks_changed');
+      }
+      // Yalnızca görenin öbür telefonlarına
+      if (name === 'dismiss_swap_result') live.announce([userId], 'tasks_changed');
       if (/_(expense|budget)$/.test(name)) live.announce(membersOf(), 'expenses_changed');
       // Değer değişmediyse haber gitmez.
       if (name === 'set_game_enabled' && gameOf() !== gameBefore) {
