@@ -1,6 +1,6 @@
 # Bugün
 
-Alt menünün ilk sekmesi ve ana ekran. Hikâyeler: H8.1, H11, H12. Kullanan işler: #25, #31, #32.
+Alt menünün ilk sekmesi ve ana ekran. Hikâyeler: H8.1, H11, H12; oyun açıkken H26, H28, H29.2. Kullanan işler: #25, #31, #32. Oyunun tasarımı: #110.
 
 Ekran tek soruya cevap verir: bugün ne kaldı? Daireye bir dokunuş işi tamamlar; başka hiçbir şey seçmek gerekmez.
 
@@ -12,6 +12,8 @@ Ekran tek soruya cevap verir: bugün ne kaldı? Daireye bir dokunuş işi tamaml
 5. Durum kartı ya da bölümler. Sıra: `today.section.overdue`, `today.section.due`, `today.section.asNeeded`, `today.section.done`. Boş bölümün başlığı da görünmez.
 
 Her bölüm bir karttır (`Card`, başlığı bölüm adı); satırlar arasında 1px `divider`. Bölüm içinde sıra: gecikenlerde en eski gün önce, sonra başlığa göre.
+
+**Oyunlaştırma açıkken** tek ek kart **hafta şerididir** (`evin-haftasi.md`): 4 ile 5 arasında durur, ona dokununca "Evin haftası" açılır. İşlerin üstünde en çok bir kart olur: davet kartı varken ya da evde hiç görev yokken şerit listenin en altına iner. Ödül, ev sağlığı ve yarış bu ekranda yazmaz. Oyunlaştırma kapalıyken ekran bu dosyanın geri kalanındaki gibidir; puan, teşekkür ve şerit yoktur.
 
 ## Görev satırı
 
@@ -47,6 +49,30 @@ Her bölüm bir karttır (`Card`, başlığı bölüm adı); satırlar arasında
 **"Gerektiğinde" görevi:** Tamamlanınca bölümünde kalır. Dolu daire 1 saniye görünür, bu sırada dokunulmaz (çift dokunuş iki kayıt açmaz); sonra yeniden boşalır. Bugünkü her tamamlama, satırın altında kendi satırında kimin yaptığı ve `task.undo` ile durur. Bunlar `today.section.done` içinde yinelenmez.
 
 **Diğer kişi önce tamamladıysa (H11.5):** Hata yok; satır tamamlanmış hâle geçer ve `task.done.other` yazar.
+
+## Puan ve teşekkür (oyunlaştırma açıkken)
+**Puan (H26.1):** Yalnızca tamamlanan satırda, "Geri al" düğmesinin 44px'lik dokunma alanının **içinde**, yazının hemen altında, sağa yaslı: `points.count.*` (`caption`, `textMuted`). İki satır 22 + 20 = 42px'tir; düğme uzamaz. **İş tamamlanınca satırın yüksekliği değişmez**, alttaki işler kaymaz. Sağdaki yer, yapılacak satırda da "Geri al" ile iki haneli puanın ("22 puan") geniş olanı kadar ayrılır; yoksa başlık satır atlayabilir. Geri alınırken gösterge yalnızca "Geri al" yazısının yerine gelir. Yapılacak satırda puan yazmaz. Birlikte yapılan işte işin puanı bir kez yazar. Teşekkür edilen işte teşekkürün 2 puanı dahildir (10 yerine 12).
+
+**"Gerektiğinde":** Satırın altındaki her tamamlamada `task.points.label`: "Sen yaptın, 10 puan". Puansız tamamlamada kimin yaptığı, altında `task.points.limit`; "0 puan" yazmaz. Öndeki bir tamamlama geri alınınca yazılar sunucudaki yeni hâle göre değişir (H26.3).
+
+**Teşekkür (H28):**
+
+| Hâl | Satırda |
+| --- | --- |
+| Diğer kişi tek başına yapmış, 24 saat geçmemiş | Kimin yaptığının altında metin düğmesi `thanks.action` |
+| Gönderiliyor | Düğmenin yerinde dönen gösterge; ikinci dokunuş çalışmaz |
+| Edildi | Aynı 44px'lik yerde `thanks.sent` (`caption`, `textMuted`); dokunulmaz, geri alınamaz |
+| Teşekkür alan kişinin telefonu | `task.done.me` yerinde `thanks.received`; satır uzamaz |
+| E8, E9 | Düğmenin yerinde `danger` renginde hata ve `common.retry` |
+| Süre geçmiş | Düğme yok, yerine bir şey yazmaz. Süre tam dokunurken dolduysa bir kez `thanks.expired` |
+| İş bu arada geri alınmış | Satır yenilenir, hata gösterilmez |
+| Kendi işi, birlikte yapılan iş, tek üyeli ev, ayrılan kişinin işi | Düğme yok |
+
+- Ekran zaten açıkken diğer telefondan gelen tamamlama satırı büyütmez, düğme o an görünmez: 44px'lik düğme alttaki işleri kaydırırdı. Düğme, liste yeniden kurulunca satırla birlikte `today.section.done` bölümünde gelir. "Gerektiğinde"deki yeni tamamlamada da böyledir.
+- **Uygulama öne gelince (CTO kararı):** Eldeki liste hemen dizilir. Kişi ekrana henüz dokunmadıysa (kaydırma da dokunmadır) ilk güncel veri gelince liste bir kez daha yeniden kurulur; eşin bu arada bitirdiği iş teşekkür düğmesiyle görünür. Dokunduysa yukarıdaki kural sürer, değişiklik yerinde gösterilir.
+- Dünkü işe, 24 saat dolmadıysa görev formundaki "Son tamamlama"dan teşekkür edilir.
+- Teşekkür edilmediği hiçbir yerde yazmaz; düğmenin yanında sayı, süre ya da nokta yoktur.
+- Yazı `LARGE_TEXT`ten büyükse "Geri al" satırın altına iner, puan da onun altında kendi satırında durur, ikisi de sola yaslıdır ve hiçbiri bölünmez; "Gerektiğinde" alt satırlarında da düğme yazının altına geçer.
 
 ## Geri alma
 - Onay sormaz. Yanıt gelene kadar düğme yükleniyor hâlindedir.
@@ -89,6 +115,8 @@ Hepsi boş durum kartıdır (`ortak-bilesenler.md`).
 - Sıra: başlık, ekle, gün, kalan iş, mesaj, davet kartı, bölümler. Bölüm adları başlık rolündedir.
 - Daire: `checkbox`, `accessibilityState={{ checked, busy }}`, etiketi `task.completeLabel`, ipucu ön seçimin metni.
 - Satırın ortası: düğme; etiket başlık, sorumlu ve varsa düştüğü gün. "⋯" gizlenir, çünkü aynı paneli açar.
-- Tamamlanan satırın ortası düz metindir: başlık ve kimin yaptığı. Düğme `task.undoLabel`.
+- Tamamlanan satırın ortası düz metindir: başlık, kimin yaptığı ve oyun açıksa puan ("Çöpü çıkar, İkinci yaptı, 5 puan"); görünen puan ayrıca okunmaz. Teşekkür düğmesi `thanks.actionLabel`; gönderirken `thanks.sending`, bitince `thanks.sent` duyurulur ve odak satırda kalır. Teşekkür almak duyurulmaz.
+- Hafta şeridi: `evin-haftasi.md`.
+- Geri alma düğmesi `task.undoLabel`.
 - Tamamlama sonucu kimin yaptığıyla duyurulur; odak satırda kalır. Diğer telefondan gelen değişiklikler duyurulmaz.
 - Dönen gösterge, logo ve işaretler gizlenir.

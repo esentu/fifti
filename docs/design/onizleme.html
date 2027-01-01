@@ -87,17 +87,22 @@ section > h2 { font-size: 24px; margin: 0 0 16px; }
 .i-tasks i { height: 4px; background: linear-gradient(currentColor, currentColor) 0 0/4px 4px no-repeat, linear-gradient(currentColor, currentColor) 8px 1px/14px 2px no-repeat; }
 .i-home { width: 22px; height: 20px; background: currentColor; clip-path: polygon(50% 0, 100% 50%, 86% 50%, 86% 100%, 14% 100%, 14% 50%, 0 50%); }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; }
-.task { display: flex; gap: 8px; padding: 8px 0; align-items: flex-start; }
+/* today-row.tsx ölçüsü: 8px dolgu; ortası 22 + 4 + 20, en az 44; sağdaki düğme 44 */
+.task { display: flex; flex-wrap: wrap; gap: 0 8px; padding: 8px 0; align-items: center; }
 .task + .task, .manage + .manage { border-top: 1px solid var(--divider); }
-.task .mid2 { flex: 1; min-width: 0; padding: 11px 0; overflow-wrap: anywhere; }
+.task .mid2 { flex: 1 1 0; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 4px; overflow-wrap: anywhere; }
+.task .mid2 p:has(> .who) { display: flex; }
+.task .below { width: 100%; padding-left: 44px; }
+.task .hold { height: 0; visibility: hidden; white-space: nowrap; overflow: hidden; }
+.stack:not(.game) .hold.p { display: none; }
 .task .hit { width: 44px; min-height: 44px; flex: none; display: flex; align-items: center; justify-content: center; margin-left: -8px; }
-.task .more { width: 44px; min-height: 44px; flex: none; display: flex; align-items: center; justify-content: center; margin-right: -8px; color: var(--textMuted); font-weight: 700; }
+.task .more { min-width: 44px; min-height: 44px; flex: none; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; color: var(--textMuted); font-weight: 700; }
 .check { position: relative; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--outline); }
 .check.on { background: var(--primary); border-color: var(--primary); color: var(--onPrimary); }
 .check.on::after { left: 8px; top: 3px; width: 6px; height: 12px; box-sizing: content-box; }
 .who { display: inline-flex; align-items: center; gap: 6px; }
 .who .half { width: 8px; height: 16px; margin: 0 4px; }
-.sub { display: flex; align-items: center; justify-content: space-between; padding-left: 44px; }
+.sub { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding-left: 44px; }
 .chips { display: grid; gap: 8px; }
 .chip { min-height: 44px; border: 1px solid var(--outline); border-radius: 12px; background: var(--surface); display: flex; align-items: center; justify-content: center; text-align: center; padding: 4px; }
 .chip.on { background: var(--primary); border-color: var(--primary); color: var(--onPrimary); font-weight: 600; }
@@ -162,6 +167,23 @@ body.big .head, body.big .bar { flex-wrap: wrap; }
 .swatch i { display: block; height: 56px; }
 .swatch span { display: block; padding: 8px 12px; }
 footer { padding: 32px 24px; }
+.week { padding: 12px 16px; min-height: 86px; }
+.week .meter { margin: 8px 0 0; }
+.week.reached, .goal.reached { background: var(--highlightSurface); }
+.week.reached .muted, .goal.reached .muted { color: var(--text); }
+.week .more2 { color: var(--textMuted); font-weight: 700; margin-left: 8px; }
+.week .kv { gap: 8px; }
+.goal .meter, .health .meter { margin: 8px 0; }
+.task .side { flex: none; min-width: 44px; min-height: 44px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; white-space: nowrap; }
+.task .side .txt { min-height: 0; min-width: 0; line-height: calc(22px * var(--f, 1)); }
+.task .side .spin { width: 20px; height: 20px; }
+.sent { min-height: 44px; display: flex; align-items: center; }
+.prize { background: var(--highlightSurface); border-radius: 12px; padding: 16px; overflow-wrap: anywhere; }
+.chip .t-cap { font-weight: 400; }
+body.big .week .kv:not(.solo), body.big .sub { flex-direction: column; align-items: flex-start; gap: 0; }
+body.big .task .side { width: 100%; align-items: flex-start; padding-left: 44px; }
+body.big .task .hold { display: none; }
+body.big .sub .txt { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -220,6 +242,76 @@ const COLORS = {
   }
 };
 const TEXTS = {
+  "week.title": ["Evin haftası","Your home's week"],
+  "week.progress": ["%{points} / %{goal} puan","%{points} / %{goal} points"],
+  "week.progressLabel": ["%{points} puan, hedef %{goal}","%{points} points, goal %{goal}"],
+  "points.count.one": ["%{count} puan","%{count} point"],
+  "points.count.other": ["%{count} puan","%{count} points"],
+  "week.daysLeft": ["%{count} gün kaldı","%{count} days left"],
+  "week.lastDay": ["Haftanın son günü","Last day of the week"],
+  "week.short.reached": ["Hedef tamam","Goal reached"],
+  "week.short.reward": ["Ödül açıldı","Reward ready"],
+  "week.unavailable": ["Şu an gösterilemiyor","Can't show this right now"],
+  "week.goal": ["Haftanın hedefi","Weekly goal"],
+  "week.goal.reached": ["Haftanın hedefi tamam","You reached the weekly goal"],
+  "week.goal.reachedBody": ["Birlikte başardınız.","You did it together."],
+  "week.goal.reachedBodySingle": ["Eline sağlık.","Nice work."],
+  "week.goal.startsMonday": ["Yeni hedef pazartesi başlıyor.","A new goal starts on Monday."],
+  "week.goal.none": ["Bu hafta hedef yok.","There's no goal this week."],
+  "week.goal.needsTasks": ["Hedef, tekrarlayan görevlerden oluşur.","The goal is built from repeating tasks."],
+  "week.goal.together": ["Birlikte yaptığınız iş hedefe bir kez sayılır.","A chore you do together counts once toward the goal."],
+  "week.notUpdated": ["Haftanın bilgileri güncellenemedi. Ekranda son alınanlar var.","Couldn't update the week. You're seeing the last information we received."],
+  "week.gameOff": ["Evde oyunlaştırma kapatıldı. Fifti ayarlarından yeniden açılabilir.","Game mode was turned off for your home. You can turn it back on in Fifti settings."],
+  "health.title": ["Ev sağlığı","Home health"],
+  "health.value": ["%{value} / 100","%{value} / 100"],
+  "health.valueLabel": ["100 üzerinden %{value}","%{value} out of 100"],
+  "health.waiting.one": ["%{count} iş bekliyor","%{count} chore is waiting"],
+  "health.waiting.other": ["%{count} iş bekliyor","%{count} chores are waiting"],
+  "health.none": ["Bekleyen iş yok","Nothing is waiting"],
+  "health.empty": ["Tekrarlayan bir görev eklenince burada görünür.","It shows up here once there is a repeating task."],
+  "reward.title": ["Haftanın ödülü","Reward of the week"],
+  "reward.prompt": ["Hedefe ulaşınca birlikte ne yapmak istersiniz?","What would you like to do together when you reach the goal?"],
+  "reward.promptSingle": ["Hedefe ulaşınca ne yapmak istersin?","What would you like to do when you reach the goal?"],
+  "reward.add": ["Ödül seç","Choose a reward"],
+  "reward.change": ["Ödülü değiştir","Change reward"],
+  "reward.waiting": ["Hedefe ulaşınca açılır.","It opens when you reach the goal."],
+  "reward.opened": ["Ödülünüz açıldı","Your reward is ready"],
+  "reward.openedSingle": ["Ödülün açıldı","Your reward is ready"],
+  "reward.done": ["Yaptık","We did it"],
+  "reward.doneSingle": ["Yaptım","I did it"],
+  "reward.doneLabel": ["%{action}: %{reward}","%{action}: %{reward}"],
+  "reward.doing": ["Ödül kaldırılıyor","Clearing the reward"],
+  "reward.confirmTitle": ["Bu ödül tamam mı?","All done with this reward?"],
+  "reward.confirmBody": ["%{reward}\nEkrandan kalkar. Bu işlem geri alınamaz.","%{reward}\nIt will be cleared from the screen. This can't be undone."],
+  "reward.nextWeek": ["Yeni ödül pazartesi seçilebilir.","You can choose a new reward on Monday."],
+  "reward.subtitle": ["Ödül ikinizin; birlikte konuşup seçin. Hedefe ulaşana kadar ikiniz de değiştirebilirsiniz.","This reward is for both of you, so talk it over and choose together. Either of you can change it until you reach the goal."],
+  "reward.subtitleSingle": ["Hedefe ulaşana kadar değiştirebilirsin.","You can change it until you reach the goal."],
+  "field.reward.label": ["Ödül ne olsun?","What should the reward be?"],
+  "field.reward.hint": ["En fazla 50 karakter.","Up to 50 characters."],
+  "field.reward.required": ["Bir ödül yaz ya da önerilerden seç.","Write a reward or pick a suggestion."],
+  "field.reward.tooLong": ["Ödül en fazla 50 karakter olabilir.","A reward can be up to 50 characters."],
+  "reward.ideas": ["Birkaç öneri","A few ideas"],
+  "reward.idea.movie": ["Film gecesi","Movie night"],
+  "reward.idea.breakfast": ["Uzun kahvaltı","Long breakfast"],
+  "reward.idea.walk": ["Uzun yürüyüş","Long walk"],
+  "reward.idea.games": ["Oyun akşamı","Game night"],
+  "reward.save": ["Kaydet","Save"],
+  "reward.saving": ["Ödül kaydediliyor","Saving the reward"],
+  "reward.remove": ["Ödülü kaldır","Remove reward"],
+  "reward.removing": ["Ödül kaldırılıyor","Removing the reward"],
+  "reward.saved": ["Ödül kaydedildi.","Reward saved."],
+  "reward.removed": ["Ödül kaldırıldı.","Reward removed."],
+  "reward.locked": ["Hedefe ulaşıldı, bu haftanın ödülü artık değişmez.","The goal has been reached, so this week's reward can't be changed anymore."],
+  "task.points.label": ["%{done}, %{points}","%{done}, %{points}"],
+  "task.points.limit": ["Bugünlük puan sınırı doldu","Today's point limit is reached"],
+  "thanks.action": ["Teşekkür et","Say thanks"],
+  "thanks.actionLabel": ["Teşekkür et: %{task}","Say thanks: %{task}"],
+  "thanks.sending": ["Teşekkür gönderiliyor","Sending your thanks"],
+  "thanks.sent": ["Teşekkür ettin","You said thanks"],
+  "thanks.received": ["Teşekkür aldın","Thanks received"],
+  "thanks.expired": ["Bu işe artık teşekkür edilemiyor.","It's too late to say thanks for this one."],
+  "summary.race.thanks": ["Her teşekkür 2 puandır.","Each thank-you is worth 2 points."],
+  "homeLeave.confirmReward": ["Evin ödülleri silinir.","The home's rewards will be deleted."],
   "start.title": ["Fifti","Fifti"],
   "start.subtitle": ["Ev işleri ve ortak giderler, birlikte.","Chores and shared expenses, together."],
   "common.loading": ["Yükleniyor","Loading"],
@@ -405,7 +497,7 @@ const TEXTS = {
   "summary.choresCount.one": ["%{count} iş", "%{count} chore"],
   "summary.choresCount.other": ["%{count} iş", "%{count} chores"],
   "summary.noChores": ["Bu ayda tamamlanan iş yok", "No chores completed in this month"],
-  "summary.race.title": ["İş yarışı", "Chore race"],
+  "summary.race.title": ["Puan yarışı","Points race"],
   "summary.race.leading": ["%{name} önde", "%{name} is in the lead"],
   "summary.race.finishedAhead": ["%{name} ayı önde bitirdi", "%{name} finished the month ahead"],
   "summary.race.tied": ["Şu an berabere", "It's a tie right now"],
@@ -416,10 +508,10 @@ const TEXTS = {
   "settings.home.subtitle": ["Evin ortak ayarı. Değiştirirsen evdeki herkeste değişir.", "Shared by your home. If you change it, it changes for everyone at home."],
   "settings.game.label": ["Oyunlaştırma", "Game mode"],
   "settings.game.on": ["Açık", "On"],
-  "settings.game.onHint": ["Ayın özetinde kimin kaç iş tamamladığı yarış olarak görünür.", "The month summary shows how many chores each person completed, as a race."],
+  "settings.game.onHint": ["İşler puan kazandırır. Haftalık hedef, ödül, teşekkür, ev sağlığı ve puan yarışı görünür.","Chores earn points. You see the weekly goal, reward, thank-yous, home health and the points race."],
   "settings.game.off": ["Kapalı", "Off"],
-  "settings.game.offHint": ["Ayın özetinde yalnızca evin toplam iş sayısı görünür.", "The month summary shows only your home's total number of chores."],
-  "settings.game.single": ["Yarış, ikinci kişi katılınca görünür.", "The race appears once the second person joins."],
+  "settings.game.offHint": ["Bunların hiçbiri görünmez. İşler kaydedilmeye devam eder; yeniden açınca puanları da gelir.","None of these are shown. Chores are still recorded, and their points appear if you turn it back on."],
+  "settings.game.single": ["Puan yarışı ve teşekkür, ikinci kişi katılınca görünür.","The points race and thank-yous appear once the second person joins."],
   "settings.game.saving": ["Oyunlaştırma kaydediliyor", "Saving game mode"],
   "summary.notUpdated": ["Özet güncellenemedi. Ekranda son alınan bilgiler var.", "Couldn't update the summary. You're seeing the last information we received."],
   "expenses.previousMonth": ["Önceki ay", "Previous month"],
@@ -586,7 +678,7 @@ const create = ({ name = '', type, errors = {}, error, action, busy } = {}) => `
 const join = ({ code = '', fieldError, error, action, busy, keyboard } = {}) => `${back()}<div class="stack"><div class="stack8">${title('homeJoin.title')}<p class="t-body muted">${t('homeJoin.subtitle')}</p></div>
   ${field('code', { value: code, hint: 'field.code.hint', error: fieldError, focus: keyboard, code: true })}${error ? box(error, 'bad', action) : ''}${main('homeJoin.submit', busy)}</div>
   ${keyboard ? `<div class="kb">${lang === 'tr' ? 'Klavye' : 'Keyboard'}</div>` : ''}`;
-const home = ({ two, expired, renewed, top, topKind, topAction, dialog, deleteError, renewError, leaveError, inviteInfo } = {}) => {
+const home = ({ two, expired, renewed, top, topKind, topAction, dialog, deleteError, renewError, leaveError, inviteInfo, prize } = {}) => {
   const s = sample();
   const unsure = renewError || deleteError;
   const invite = expired
@@ -602,7 +694,7 @@ const home = ({ two, expired, renewed, top, topKind, topAction, dialog, deleteEr
     <div class="stack16"><div class="card"><h5 class="t-heading">${t('home.members')}</h5><div class="row"><span class="half a"></span><span class="name">${s.a}</span><span class="muted">${t('home.you')}</span></div>
     <div class="row${two ? '' : ' muted'}"><span class="half ${two ? 'b' : 'n'}"></span><span class="name">${two ? s.b : t('home.waiting')}</span></div></div>${two ? full : invite}${manage}</div>
     </div>
-    ${dialog ? `<div class="veil"><div class="dialog stack8"><h5 class="t-heading">${t(`${kind}.confirmTitle`)}</h5><p class="t-body">${t(`${kind}.confirmBody`, { home: s.home, name: s.b })}</p><div>${link('common.cancel')}<span class="txt err">${t(`${kind}.action`)}</span></div></div></div>` : ''}`;
+    ${dialog ? `<div class="veil"><div class="dialog stack8"><h5 class="t-heading">${t(`${kind}.confirmTitle`)}</h5><p class="t-body">${t(`${kind}.confirmBody`, { home: s.home, name: s.b })}${prize ? ` ${t('homeLeave.confirmReward')}` : ''}</p><div>${link('common.cancel')}<span class="txt err">${t(`${kind}.action`)}</span></div></div></div>` : ''}`;
 };
 const homeTab = (options) => home(options) + tabs('home');
 
@@ -612,14 +704,17 @@ const taskText = () => lang === 'tr'
   : { wash: 'Do the laundry', dish: 'Wash the dishes', floor: 'Mop the floors', bin: 'Take out the bins', bulb: 'Water the balcony plants and pick off dry leaves', rent: 'Check the bills', today: 'Saturday, December 26', thu: 'Thursday, December 24', next: 'Thursday, December 31', at: 'Friday, December 25 at 7:40 PM', old: 'Saturday, December 19 at 11:05 AM' };
 const who = (w) => { const s = sample(); return `<span class="who t-cap muted">${w === 'both' ? logo(16) : `<span class="half ${w === 'me' ? 'a' : 'b'}"></span>`}${w === 'both' ? t('task.assignee.together') : w === 'me' ? t('task.assignee.you') : s.b}</span>`; };
 const doneBy = (w) => w === 'both' ? t('task.done.together') : w === 'me' ? t('task.done.me') : t('task.done.other', { name: w === 'left' ? t('task.formerMember') : sample().b });
-const task = (name, { by = 'both', done, due, busy, error, times = [] } = {}) => `<div class="task" ${times.length ? 'style="flex-wrap:wrap"' : ''}><span class="hit">${busy ? spin : `<span class="check${done ? ' on' : ''}"></span>`}</span>
-  <div class="mid2"><p class="t-label${done ? ' muted' : ''}">${name}</p>${done ? `<p class="t-cap muted">${doneBy(done)}</p>` : `<p>${who(by)}</p>`}${due ? `<p class="t-cap">${t('today.dueOn', { date: due })}</p>` : ''}
-  ${error ? `<p class="t-cap err">${t(error)}</p>${link('common.retry')}` : ''}</div>${done ? link('task.undo') : '<span class="more">⋯</span>'}
-  ${times.map((w) => `<div class="sub" style="width:100%"><span class="t-cap muted">${doneBy(w)}</span>${link('task.undo')}</div>`).join('')}</div>`;
+const pts = (n) => t(`points.count.${n === 1 ? 'one' : 'other'}`, { count: whole(n) });
+// points: satırda kazanılan puan (oyunlaştırma açık). thanks: 'ask' | 'sent' | 'got' | 'busy' | hata anahtarı
+const thanksPart = (state) => !state || state === 'got' ? '' : state === 'sent' ? `<p class="t-cap muted sent">${t('thanks.sent')}</p>` : state === 'busy' ? `<div class="sent" style="color:var(--link)">${spin}</div>` : `${state === 'ask' ? '' : `<p class="t-cap err">${t(state)}</p>`}${link(state === 'ask' ? 'thanks.action' : 'common.retry')}`;
+const task = (name, { by = 'both', done, due, busy, error, times = [], points, thanks } = {}) => `<div class="task"><span class="hit">${busy ? spin : `<span class="check${done ? ' on' : ''}"></span>`}</span>
+  <div class="mid2"><p class="t-label${done ? ' muted' : ''}">${name}</p>${done ? `<p class="t-cap muted">${thanks === 'got' ? t('thanks.received') : doneBy(done)}</p>` : `<p>${who(by)}</p>`}${due ? `<p class="t-cap">${t('today.dueOn', { date: due })}</p>` : ''}</div>${done ? `<div class="side">${link('task.undo')}${points ? `<span class="t-cap muted">${pts(points)}</span>` : ''}</div>` : `<span class="more">⋯<span class="hold t-label">${t('task.undo')}</span><span class="hold p t-cap">${pts(22)}</span></span>`}
+  ${error ? `<div class="below"><p class="t-cap err">${t(error)}</p>${link('common.retry')}</div>` : ''}${thanksPart(thanks) ? `<div class="below">${thanksPart(thanks)}</div>` : ''}
+  ${times.map((w) => { const [by2, p, th] = [].concat(w); return `<div class="sub" style="width:100%"><span class="t-cap muted">${p === undefined ? doneBy(by2) : p ? t('task.points.label', { done: doneBy(by2), points: pts(p) }) : `${doneBy(by2)}<br>${t('task.points.limit')}`}</span>${link('task.undo')}</div>${th ? `<div style="width:100%;padding-left:44px;margin-top:-8px">${thanksPart(th)}</div>` : ''}`; }).join('')}</div>`;
 const section = (key, rows) => `<div class="card"><h5 class="t-heading">${t(`today.section.${key}`)}</h5>${rows}</div>`;
 const card = (titleText, body, button) => `<div class="card empty">${logo(56)}<div class="stack8"><h5 class="t-heading">${titleText}</h5>${body ? `<p class="t-body muted">${body}</p>` : ''}</div>${button ? main(button) : ''}</div>`;
-const today = ({ parts = '', count, all, noAdd, top, topKind, action, topVars, invite, noDate, sheet } = {}) => { const x = taskText(); return `<div class="stack"><div><div class="head">${title('tab.today')}${noAdd ? '' : link('task.add')}</div>${noDate ? '' : `<p class="t-body muted">${x.today}</p>`}${all ? `<p class="t-strong">${t('today.allDone.title')}</p>` : count ? `<p class="t-strong">${t('today.remaining', { count })}</p>` : ''}</div>
-  ${top ? boxWith(top, topVars, topKind, action) : ''}${invite ? inviteLink() : ''}<div class="stack16">${parts}</div></div>${tabs('today')}${sheet || ''}`; };
+const today = ({ parts = '', count, all, noAdd, top, topKind, action, topVars, invite, noDate, sheet, strip = '', low } = {}) => { const x = taskText(); return `<div class="stack${strip ? ' game' : ''}"><div><div class="head">${title('tab.today')}${noAdd ? '' : link('task.add')}</div>${noDate ? '' : `<p class="t-body muted">${x.today}</p>`}${all ? `<p class="t-strong">${t('today.allDone.title')}</p>` : count ? `<p class="t-strong">${t('today.remaining', { count })}</p>` : ''}</div>
+  ${top ? boxWith(top, topVars, topKind, action) : ''}${invite ? inviteLink() : ''}<div class="stack16">${low ? '' : strip}${parts}${low ? strip : ''}</div></div>${tabs('today')}${sheet || ''}`; };
 const boxWith = (key, vars, kind = 'bad', action) => `<div class="box ${kind} t-body"><p>${t(key, vars)}</p>${action ? link(action) : ''}</div>`;
 const sheet = (single) => `<div class="sheetveil"><div class="sheet stack16"><h5 class="t-heading">${taskText().floor}</h5>${single
   ? `${main('task.choose.me')}<div class="stack8"><div class="btn off">${t('task.choose.together')}</div><p class="t-cap muted center">${t('task.choose.togetherLater')}</p></div>`
@@ -629,7 +724,7 @@ const list = () => { const x = taskText();
   return `<div class="card">${row(x.floor, t('task.repeat.weeklyOn', { day: t('weekday.long.thu') }), 'both', t('task.overdue', { date: x.thu }))}${row(x.dish, t('task.repeat.daily'), 'me', t('task.next', { date: t('date.today') }))}${row(x.rent, t('task.repeat.monthlyOn', { day: 31 }), 'other', t('task.next', { date: x.next }))}${row(x.bulb, t('task.repeat.asNeeded'), 'both')}</div>`; };
 const tasksList = ({ top, topKind, topVars } = {}) => `<div class="stack"><div class="head">${title('tab.tasks')}${link('task.add')}</div>${top ? boxWith(top, topVars, topKind) : ''}${list()}</div>${tabs('tasks')}`;
 const chips = (label, items, on, cols, extra = '') => `<div class="stack8"><p class="t-label">${t(label)}</p><div class="chips" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${items.map((k, i) => `<div class="chip${i === on ? ' on' : ''}">${k}</div>`).join('')}</div>${extra}</div>`;
-const form = ({ name = '', repeat = 1, error, edit, single, last, busy, bottom, assigneeError, dialog, rule } = {}) => { const s = sample(), x = taskText();
+const form = ({ name = '', repeat = 1, error, edit, single, last, busy, bottom, assigneeError, dialog, rule, game, gameLast } = {}) => { const s = sample(), x = taskText();
   const opt = (label, on, help) => `<div class="opt${on ? ' on' : ''}" ${help ? 'style="padding-top:8px;padding-bottom:8px"' : ''}><i style="flex:none"></i><div><p>${label}</p>${help ? `<p class="t-cap muted">${help}</p>` : ''}</div></div>`;
   const small = (key) => `<p class="t-cap muted">${t(key)}</p>`;
   const lastCard = { none: `<p class="t-body muted">${t('taskForm.last.none')}</p>`, recent: `<div><p class="t-body">${doneBy('both')}</p><p class="t-cap muted">${x.at}</p></div>${second('task.undo')}`, old: `<div><p class="t-body">${doneBy('left')}</p><p class="t-cap muted">${x.old}</p></div><div class="stack8"><div class="btn off">${t('task.undo')}</div><p class="t-cap muted center">${t('taskForm.last.expired')}</p></div>` }[last];
@@ -639,8 +734,8 @@ const form = ({ name = '', repeat = 1, error, edit, single, last, busy, bottom, 
   ${repeat === 1 ? chips('field.weekday.label', ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((k) => t(`weekday.short.${k}`)), 5, 4, rule ? small('taskForm.ruleChange') : '') : ''}
   ${repeat === 2 ? chips('field.monthDay.label', Array.from({ length: 31 }, (_, i) => i + 1), 30, 'auto-fill', small('field.monthDay.shortMonths')).replace('repeat(auto-fill,minmax(0,1fr))', 'repeat(auto-fill,minmax(44px,1fr))') : ''}
   <div class="stack8"><p class="t-label">${t('field.assignee.label')}</p>${opt(t('task.assignee.together'), !assigneeError, single ? t('task.assignee.togetherLater') : '')}${opt(t('task.assignee.me'))}${single || assigneeError ? '' : opt(s.b)}${assigneeError ? `<p class="t-cap err">${t(assigneeError)}</p>` : ''}</div>
-  ${chips('field.difficulty.label', ['easy', 'medium', 'hard'].map((k) => t(`task.difficulty.${k}`)), 1, 3)}
-  ${edit ? `<div class="card stack16"><h5 class="t-heading">${t('taskForm.last.title')}</h5>${lastCard}</div><div class="btn del" style="margin-top:32px">${t('taskDelete.action')}</div>` : ''}</div>
+  ${chips('field.difficulty.label', ['easy', 'medium', 'hard'].map((k, i) => game ? `<div>${t(`task.difficulty.${k}`)}<br><span class="t-cap">${pts([5, 10, 20][i])}</span></div>` : t(`task.difficulty.${k}`)), 1, 3)}
+  ${edit ? `<div class="card stack16"><h5 class="t-heading">${t('taskForm.last.title')}</h5>${gameLast ? `<div><p class="t-body">${t('task.points.label', { done: doneBy('other'), points: pts(20) })}</p><p class="t-cap muted">${x.at}</p></div>${second('thanks.action')}${second('task.undo')}` : lastCard}</div><div class="btn del" style="margin-top:32px">${t('taskDelete.action')}</div>` : ''}</div>
   <div class="footer stack16">${bottom ? box(bottom) : ''}${main(edit ? 'taskForm.save' : 'taskForm.add', busy)}</div>
   ${dialog ? `<div class="veil"><div class="dialog stack8"><h5 class="t-heading">${t('taskDelete.confirmTitle')}</h5><p class="t-body">${t('taskDelete.confirmBody', { task: name })}</p><div>${link('common.cancel')}<span class="txt err">${t('taskDelete.action')}</span></div></div></div>` : ''}`; };
 const gameSetting = ({ on, busy, error, single } = {}) => { const row = (key, picked) => `<div class="opt${picked ? ' on' : ''}" style="padding-top:8px;padding-bottom:8px">${picked && busy ? spin.replace('class="spin"', 'class="spin" style="flex:none"') : '<i style="flex:none"></i>'}<div><p>${t(`settings.game.${key}`)}</p><p class="t-cap muted">${t(`settings.game.${key}Hint`)}</p></div></div>`;
@@ -682,14 +777,16 @@ const moneyCard = (rows, { flat, state, error } = {}) => { const total = rows.re
 const part = (state, error = 'error.unexpected') => state === 'loading' ? `<div style="display:flex;justify-content:center;padding:16px">${spin}</div>` : `<div style="margin-top:8px">${box(error, 'bad', 'common.retry')}</div>`;
 const choresCard = (count, { state, error } = {}) => `<div class="card"><p class="t-cap muted">${t('summary.chores')}</p>${state ? part(state, error) : count ? `<p class="t-title">${t(`summary.choresCount.${count === 1 ? 'one' : 'other'}`, { count: whole(count) })}</p>` : `<p class="t-body">${t('summary.noChores')}</p>`}</div>`;
 // Birlikte yapılan iş iki kişiye de, evin toplamına bir kez yazılır (H23.4). a: evi kuran, b: katılan; "sen" b'dir.
-const raceCard = ({ a = 10, b = 7, both = 5, former = 0, done, names = ['Deniz', 'Ada'] } = {}) => {
-  const people = [{ name: names[0], n: a + both, side: 'a' }, { name: names[1], n: b + both, side: 'b', me: true }].sort((x, y) => y.n - x.n);
-  const [first, second] = people, tie = first.n === second.n, count = (n) => t(`summary.choresCount.${n === 1 ? 'one' : 'other'}`, { count: whole(n) });
+const raceCard = ({ a = 10, b = 7, both = 5, former = 0, done, thanks = [0, 0], points, names = ['Deniz', 'Ada'] } = {}) => {
+  // points: [evi kuran, katılan] puanı; verilmezse her iş 10, her teşekkür 2 puan
+  const [pa, pb] = points ?? [(a + both) * 10 + thanks[0] * 2, (b + both) * 10 + thanks[1] * 2];
+  const people = [{ name: names[0], n: a + both, p: pa, side: 'a' }, { name: names[1], n: b + both, p: pb, side: 'b', me: true }].sort((x, y) => y.p - x.p);
+  const [first, second] = people, tie = first.p === second.p, count = (n) => t(`summary.choresCount.${n === 1 ? 'one' : 'other'}`, { count: whole(n) });
   const status = tie ? t(done ? 'summary.race.finishedTied' : 'summary.race.tied') : t(done ? 'summary.race.finishedAhead' : 'summary.race.leading', { name: first.name });
-  const lane = ({ name, n, side, me }) => { const part = n / first.n; return `<div class="racer"><div class="kv"><span class="t-label">${esc(name)}${me ? ` <span class="muted" style="font-weight:400">${t('home.you')}</span>` : ''}</span><span class="t-heading">${count(n)}</span></div>
+  const lane = ({ name, n, p, side, me }) => { const part = first.p ? p / first.p : 0; return `<div class="racer"><div class="kv"><span class="t-label">${esc(name)}${me ? ` <span class="muted" style="font-weight:400">${t('home.you')}</span>` : ''}</span><span class="t-heading">${pts(p)}</span></div><p class="t-cap muted">${count(n)}</p>
     <div class="lane"><i style="width:calc((100% - 12px) * ${part});background:var(--${side === 'a' ? 'coral' : 'blue'})"></i><span class="half ${side}" style="left:calc((100% - 12px) * ${part})"></span></div></div>`; };
   return `<div class="card stack16"><div><p class="t-cap muted">${t('summary.race.title')}</p><p class="lead t-label">${status}</p></div>${people.map(lane).join('')}
-  <div style="border-top:1px solid var(--divider);padding-top:16px"><div class="kv"><span class="t-cap muted">${t('summary.chores')}</span><span class="t-label whole">${count(a + b + both + former)}</span></div>${both ? `<p class="t-cap muted" style="margin-top:4px">${t('summary.race.together')}</p>` : ''}${former ? `<p class="t-cap muted" style="margin-top:4px">${t('summary.race.former')}</p>` : ''}</div></div>`; };
+  <div style="border-top:1px solid var(--divider);padding-top:16px"><div class="kv"><span class="t-cap muted">${t('summary.chores')}</span><span class="t-label whole">${count(a + b + both + former)}</span></div>${both ? `<p class="t-cap muted" style="margin-top:4px">${t('summary.race.together')}</p>` : ''}${thanks[0] + thanks[1] ? `<p class="t-cap muted" style="margin-top:4px">${t('summary.race.thanks')}</p>` : ''}${former ? `<p class="t-cap muted" style="margin-top:4px">${t('summary.race.former')}</p>` : ''}</div></div>`; };
 const DECEMBER = [['groceries', 124550], ['bills', 87625], ['diningOut', 48000], ['household', 219825]];
 const NOVEMBER = [['rent', 2500000], ['children', 175000]];
 const monthSummary = ({ past, top, cards = [] } = {}) => `${back()}<div class="stack">${title('summary.title')}<div>${months(past ? spend().past : spend().now, { last: !past })}${past ? `<div class="center">${link('expenses.backToThisMonth')}</div>` : ''}</div>${top ? box(top, 'bad', 'common.retry') : ''}${cards.length ? `<div class="stack16">${cards.join('')}</div>` : ''}</div>`;
@@ -712,6 +809,28 @@ const expenseForm = ({ amount = {}, category = -1, categoryError, payer = 'me', 
 const budgetForm = ({ amount = {}, has, bottom, busy } = {}) => `<div class="bar">${link('common.cancel')}</div><div class="stack" style="margin-bottom:24px"><div class="stack8">${title('budget.title')}<p class="t-body muted">${t('budget.subtitle')}</p></div>${amountField('field.budget.label', amount)}
   ${has ? `<div class="stack8" style="margin-top:32px">${second('budget.remove')}<p class="t-cap muted center">${t('budget.removeHint')}</p></div>` : ''}</div><div class="footer stack16">${bottom ? box(bottom) : ''}${main('budget.save', busy)}</div>`;
 
+// Evin haftası (evin-haftasi.md). Örnek gün cumartesi: 2 gün kaldı.
+const bar = (part) => `<div class="meter"><i style="width:${Math.min(part, 1) * 100}%"></i></div>`;
+const weekStrip = ({ points = 35, goal = 52, tag, line, state } = {}) => { const reached = goal && points >= goal;
+  const top = (right) => `<div class="kv${right ? '' : ' solo'}"><span class="t-cap muted">${t('week.title')}</span><span class="t-cap muted">${right}<span class="more2">›</span></span></div>`;
+  if (state) return `<div class="card tap week" style="display:block">${top('')}${state === 'loading' ? `<div style="display:flex;justify-content:center;padding:3px">${spin}</div>` : `<p class="t-body">${t('week.unavailable')}</p>`}</div>`;
+  return `<div class="card tap week${reached ? ' reached' : ''}" style="display:block">${top(goal ? t('week.daysLeft', { count: 2 }) : '')}
+  <div class="kv"><span class="t-label">${goal ? t('week.progress', { points, goal }) : pts(points)}</span>${tag ? `<span class="t-strong">${t(`week.short.${tag}`)}</span>` : ''}</div>${goal ? bar(points / goal) : line ? `<p class="t-cap muted">${t(line)}</p>` : ''}</div>`; };
+const ideas = { movie: 'reward.idea.movie', breakfast: 'reward.idea.breakfast' };
+const goalCard = ({ points = 35, goal = 52, line, single } = {}) => { const reached = goal && points >= goal;
+  return `<div class="card goal${reached ? ' reached' : ''}">${reached ? `<div class="row" style="margin-bottom:8px">${logo(40)}<div><h5 class="t-heading">${t('week.goal.reached')}</h5><p class="t-body">${t(single ? 'week.goal.reachedBodySingle' : 'week.goal.reachedBody')}</p></div></div>` : `<p class="t-cap muted">${t('week.goal')}</p>`}
+  <p class="t-title">${goal ? t('week.progress', { points, goal }) : pts(points)}</p>${goal ? `${bar(points / goal)}<p class="t-cap muted">${t('week.daysLeft', { count: 2 })}</p>${single ? '' : `<p class="t-cap muted" style="margin-top:4px">${t('week.goal.together')}</p>`}` : `<p class="t-body muted">${t(line)}</p>`}</div>`; };
+// opened: açılmış ödüller; next: 'none' | 'waiting' | 'closed'
+const rewardCard = ({ opened = [], next = 'none', single, error, busy } = {}) => `<div class="card stack16"><h5 class="t-heading">${t('reward.title')}</h5>
+  ${opened.map((k, i) => `<div class="prize stack16"><div><p class="t-cap">${t(single ? 'reward.openedSingle' : 'reward.opened')}</p><p class="t-heading">${t(k)}</p></div>${error && !i ? box(error) : ''}<div class="btn second">${busy ? spin : t(single ? 'reward.doneSingle' : 'reward.done')}</div></div>`).join('')}
+  ${next === 'waiting' ? `<div><p class="t-heading">${t(ideas.movie)}</p><p class="t-cap muted">${t('reward.waiting')}</p></div>${second('reward.change')}` : next === 'none' ? `<p class="t-body muted">${t(single ? 'reward.promptSingle' : 'reward.prompt')}</p>${second('reward.add')}` : `<p class="t-cap muted">${t('reward.nextWeek')}</p>`}</div>`;
+const healthCard = (value, waiting) => `<div class="card health"><p class="t-cap muted">${t('health.title')}</p>${value === undefined ? `<p class="t-body">${t('health.empty')}</p>` : `<p class="t-title">${t('health.value', { value })}</p>${bar(value / 100)}<p class="t-body">${waiting ? t(`health.waiting.${waiting === 1 ? 'one' : 'other'}`, { count: waiting }) : t('health.none')}</p>`}</div>`;
+const week = ({ cards = [], top, topKind = 'bad', dialog } = {}) => `${back()}<div class="stack">${title('week.title')}${top ? box(top, topKind, topKind === 'bad' ? 'common.retry' : undefined) : ''}${cards.length ? `<div class="stack16">${cards.join('')}${entry()}</div>` : ''}</div>
+  ${dialog ? `<div class="veil"><div class="dialog stack8"><h5 class="t-heading">${t('reward.confirmTitle')}</h5><p class="t-body">${t('reward.confirmBody', { reward: t(ideas.movie) }).replace('\n', '<br>')}</p><div>${link('common.cancel')}${link('reward.done')}</div></div></div>` : ''}`;
+const loadingCard = (key) => `<div class="card"><p class="t-cap muted">${t(key)}</p>${part('loading')}</div>`;
+const rewardForm = ({ value = '', error, on, has, single, bottom, busy } = {}) => `<div class="bar">${link('common.cancel')}</div><div class="stack" style="margin-bottom:24px"><div class="stack8">${title('reward.title')}<p class="t-body muted">${t(single ? 'reward.subtitleSingle' : 'reward.subtitle')}</p></div>
+  ${field('reward', { value, hint: 'field.reward.hint', error })}${words(chips('reward.ideas', ['movie', 'breakfast', 'walk', 'games'].map((k) => t(`reward.idea.${k}`)), on, 2))}${has ? `<div style="margin-top:32px">${second('reward.remove')}</div>` : ''}</div>
+  <div class="footer stack16">${bottom ? box(bottom) : ''}${main('reward.save', busy)}</div>`;
 const screens = () => {
   const s = sample(), x = taskText(), e = spend(), total = 480000;
   return [
@@ -748,8 +867,20 @@ const screens = () => {
       ['Çok fazla deneme (E7)', join({ code: 'K7M4PX', error: 'error.tooManyAttempts' })],
     ]],
     ['bugun', 'Bugün', [
-      ['İki üye, dolu liste', today({ count: 3, parts: section('overdue', task(x.floor, { due: x.thu })) + section('due', task(x.dish, { by: 'me' }) + task(x.wash, { by: 'other' })) + section('asNeeded', task(x.bulb, { times: ['me', 'other'] })) + section('done', task(x.bin, { done: 'both' })) })],
+      ['Oyun kapalı: iki üye, dolu liste', today({ count: 3, parts: section('overdue', task(x.floor, { due: x.thu })) + section('due', task(x.dish, { by: 'me' }) + task(x.wash, { by: 'other' })) + section('asNeeded', task(x.bulb, { times: ['me', 'other'] })) + section('done', task(x.bin, { done: 'both' })) })],
       ['Az önce tamamlandı: satır yerinde kalır', today({ count: 2, parts: section('overdue', task(x.floor, { done: 'both', due: '' })) + section('due', task(x.dish, { by: 'me', busy: true }) + task(x.wash, { by: 'other' })) + section('asNeeded', task(x.bulb)) })],
+      ['Oyun açık: hedef sürüyor', today({ strip: weekStrip(), count: 3, parts: section('overdue', task(x.floor, { due: x.thu })) + section('due', task(x.dish, { by: 'me' }) + task(x.wash, { by: 'other' })) + section('done', task(x.bin, { done: 'other', points: 5, thanks: 'ask' })) })],
+      ['Oyun açık: az önce tamamlandı, hedefe ulaşıldı', today({ strip: weekStrip({ points: 55, tag: 'reached' }), count: 2, parts: section('overdue', task(x.floor, { done: 'both', points: 20 })) + section('due', task(x.dish, { by: 'me' }) + task(x.wash, { by: 'other' })) })],
+      ['Oyun açık: ödül açıldı', today({ strip: weekStrip({ points: 55, tag: 'reward' }), count: 1, parts: section('due', task(x.wash, { by: 'other' })) + section('done', task(x.floor, { done: 'both', points: 20 })) })],
+      ['Teşekkür: edildi, alındı, gönderiliyor, gönderilemedi', today({ strip: weekStrip(), count: 1, parts: section('due', task(x.wash, { by: 'other' })) + section('done', task(x.bin, { done: 'other', points: 7, thanks: 'sent' }) + task(x.dish, { done: 'me', points: 12, thanks: 'got' }) + task(x.floor, { done: 'other', points: 20, thanks: 'busy' }) + task(x.rent, { done: 'other', points: 10, thanks: 'error.offline' })) })],
+      ['"Gerektiğinde": günlük puan sınırı', today({ strip: weekStrip(), count: 1, parts: section('due', task(x.wash, { by: 'other' })) + section('asNeeded', task(x.bulb, { times: [['me', 10], ['other', 10, 'ask'], ['both', 0]] })) })],
+      ['Oyun açık: bu hafta hedef yok', today({ strip: weekStrip({ points: 15, goal: 0, line: 'week.goal.startsMonday' }), count: 1, parts: section('due', task(x.dish, { by: 'me' })) })],
+      ['Oyun açık: gelecek hafta da hedef yok', today({ strip: weekStrip({ points: 15, goal: 0, line: 'week.goal.none' }), count: 1, parts: section('due', task(x.dish, { by: 'me' })) })],
+      ['Oyun açık: tek üye', today({ invite: true, low: true, strip: weekStrip({ points: 20 }), count: 1, parts: section('due', task(x.dish, { by: 'me' })) })],
+      ['Oyun açık: hiç görev yok', today({ noAdd: true, low: true, strip: weekStrip({ points: 0, goal: 0 }), parts: card(t('today.empty.title'), t('today.empty.body'), 'today.empty.add') })],
+      ['Oyun açık: puan henüz gelmedi', today({ strip: weekStrip({ state: 'loading' }), count: 1, parts: section('due', task(x.dish, { by: 'me' })) })],
+      ['Oyun açık: puan alınamadı', today({ strip: weekStrip({ state: 'error' }), count: 1, parts: section('due', task(x.dish, { by: 'me' })) })],
+      ['Oyun bu sırada kapatıldı', today({ top: 'week.gameOff', topKind: 'info', count: 1, parts: section('due', task(x.dish, { by: 'me' })) })],
       ['Seçenek paneli, iki üye', today({ count: 1, parts: section('due', task(x.floor)), sheet: sheet() })],
       ['Seçenek paneli, tek üye', today({ count: 1, invite: true, parts: section('due', task(x.floor)), sheet: sheet(true) })],
       ['Tamamlanamadı (E8)', today({ count: 2, parts: section('due', task(x.dish, { by: 'me', error: 'error.offline' }) + task(x.wash, { by: 'other' })) })],
@@ -762,6 +893,32 @@ const screens = () => {
       ['Boş hâl, tek üye (#25)', todayEmpty()],
       ['Boş hâl, iki üye (#25)', todayEmpty(true)],
     ]],
+    ['evin-haftasi', 'Evin haftası', [
+      ['Hedef sürüyor, ödül bekliyor', week({ cards: [goalCard(), rewardCard({ next: 'waiting' }), healthCard(50, 1)] })],
+      ['Hedefe ulaşıldı, ödül açıldı', week({ cards: [goalCard({ points: 55 }), rewardCard({ opened: [ideas.movie], next: 'closed' }), healthCard(100, 0)] })],
+      ['Hedefe ulaşıldı, ödül yazılmamıştı', week({ cards: [goalCard({ points: 55 }), rewardCard({ next: 'closed' }), healthCard(87, 1)] })],
+      ['Ödül yok', week({ cards: [goalCard({ points: 0 }), rewardCard(), healthCard(62, 3)] })],
+      ['Yeni hafta, eski ödül duruyor', week({ cards: [goalCard({ points: 5 }), rewardCard({ opened: [ideas.breakfast], next: 'waiting' }), healthCard(100, 0)] })],
+      ['"Yaptık" onayı', week({ cards: [goalCard({ points: 55 }), rewardCard({ opened: [ideas.movie], next: 'closed' }), healthCard(100, 0)], dialog: true })],
+      ['"Yaptık" kaydedilemedi (E8)', week({ cards: [goalCard({ points: 55 }), rewardCard({ opened: [ideas.movie], next: 'closed', error: 'error.offline' }), healthCard(100, 0)] })],
+      ['İlk hafta ya da plan 0', week({ cards: [goalCard({ points: 15, goal: 0, line: 'week.goal.startsMonday' }), rewardCard(), healthCard(100, 0)] })],
+      ['Plan 0, gelecek haftaya da gün düşmüyor', week({ cards: [goalCard({ points: 15, goal: 0, line: 'week.goal.none' }), rewardCard(), healthCard(100, 0)] })],
+      ['Tekrarlı görev yok', week({ cards: [goalCard({ points: 0, goal: 0, line: 'week.goal.needsTasks' }), rewardCard(), healthCard()] })],
+      ['Tek üye, hedef sürüyor', week({ cards: [goalCard({ points: 20, single: true }), rewardCard({ single: true }), healthCard(80, 2)] })],
+      ['Tek üye, hedefe ulaşıldı', week({ cards: [goalCard({ points: 60, single: true }), rewardCard({ single: true, opened: [ideas.breakfast], next: 'closed' }), healthCard(100, 0)] })],
+      ['Yükleniyor', week({ cards: [loadingCard('week.goal'), loadingCard('reward.title'), loadingCard('health.title')] }).replace(entry(), '')],
+      ['Bağlantı yok, hiç alınmadı (E8)', week({ top: 'error.offline' })],
+      ['Bağlantı yok, bilgi ekranda', week({ top: 'week.notUpdated', cards: [goalCard(), rewardCard({ next: 'waiting' }), healthCard(50, 1)] })],
+      ['Ödül kaydedildi', week({ top: 'reward.saved', topKind: 'info', cards: [goalCard(), rewardCard({ next: 'waiting' }), healthCard(50, 1)] })],
+    ]],
+    ['odul', 'Ödül formu', [
+      ['İlk kez', rewardForm()],
+      ['Değiştirme', rewardForm({ value: t(ideas.movie), on: 0, has: true })],
+      ['Boş bırakılmış', rewardForm({ error: 'field.reward.required' })],
+      ['Kaydediliyor', rewardForm({ value: t(ideas.movie), on: 0, busy: true })],
+      ['Kaydedilemedi (E8)', rewardForm({ value: t(ideas.movie), on: 0, bottom: 'error.offline' })],
+      ['Tek üye', rewardForm({ single: true })],
+    ]],
     ['gorevler', 'Görevler', [
       ['Liste', tasksList()],
       ['Kaydedildi', tasksList({ top: 'task.saved', topKind: 'info', topVars: { date: x.next } })],
@@ -771,6 +928,8 @@ const screens = () => {
     ]],
     ['gorev-formu', 'Görev formu', [
       ['Yeni görev, ön seçimler', form()],
+      ['Oyun açık: zorlukların puanı', form({ name: x.floor, game: true })],
+      ['Oyun açık: düzenleme, teşekkür', form({ name: x.floor, edit: true, game: true, gameLast: true, last: 'recent' })],
       ['Başlık eksik', form({ error: 'field.taskTitle.required' })],
       ['Ayda bir, tek üye', form({ name: x.rent, repeat: 2, single: true })],
       ['Eklenemedi (E8)', form({ name: x.dish, repeat: 0, bottom: 'error.offline' })],
@@ -796,8 +955,8 @@ const screens = () => {
       ['Bağlantı yok, ay alınmadı', expenses({ noAdd: true, top: 'error.offline', action: 'common.retry' })],
     ]],
     ['ayin-ozeti', 'Ayın özeti', [
-      ['Yarış: biri önde', monthSummary({ cards: [moneyCard(DECEMBER), raceCard()] })],
-      ['Yarış: eşitlik', monthSummary({ cards: [moneyCard(DECEMBER), raceCard({ a: 8, b: 8 })] })],
+      ['Yarış: çok iş ile çok puan ayrı (spec örneği)', monthSummary({ cards: [moneyCard(DECEMBER), raceCard({ a: 10, b: 3, both: 1, points: [64, 70], thanks: [2, 0] })] })],
+      ['Yarış: puanlar eşit, iş sayıları farklı', monthSummary({ cards: [moneyCard(DECEMBER), raceCard({ a: 8, b: 5, points: [130, 130] })] })],
       ['Yarış: bitmiş ay, evden ayrılan biri de iş yapmış', monthSummary({ past: true, cards: [moneyCard(NOVEMBER), raceCard({ a: 4, b: 9, both: 0, former: 3, done: true })] })],
       ['Yarış: uzun ad, biri 0', monthSummary({ cards: [moneyCard(DECEMBER), raceCard({ a: 1250, b: 0, both: 0, names: ['Abdurrahmangazioğlu', 'Ada'] })] })],
       ['Ortak (oyunlaştırma kapalı)', monthSummary({ cards: [moneyCard(DECEMBER), choresCard(22)] })],
@@ -838,6 +997,7 @@ const screens = () => {
       ['Ev silinemedi (E8), paylaşma kapalı', homeTab({ deleteError: 'error.offline' })],
       ['İki üye', homeTab({ two: true })],
       ['Evden ayrılma onayı', homeTab({ two: true, dialog: 'leave' })],
+      ['Evden ayrılma onayı, evde ödül var', homeTab({ two: true, dialog: 'leave', prize: true })],
       ['Evden ayrılamadı (E8)', homeTab({ two: true, leaveError: 'error.offline' })],
       ['Bu sırada tek kalmış (E15)', homeTab({ expired: true, leaveError: 'error.lastMember' })],
       ['Yenileme başarısız (E8)', homeTab({ two: true, top: 'error.offline', topKind: 'bad', topAction: 'common.retry' })],

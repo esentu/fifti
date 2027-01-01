@@ -12,7 +12,7 @@ Ekran tarifleri bu dosyadaki bileşenlere adıyla başvurur. Metin anahtarları:
 
 ## Klavye açıkken (bütün formlar)
 - Odaktaki alan, altındaki yardım ya da hata metniyle birlikte klavyenin üstünde görünür; ekran gerekirse kayar.
-- Gönderme düğmesi formun devamındadır, klavyenin üstüne yapışmaz; kaydırarak ulaşılır. İstisna görev, gider ve bütçe formları: düğme ekranın altında sabit çubuktadır, klavye açılınca onun üstüne çıkar (`gorev-formu.md`).
+- Gönderme düğmesi formun devamındadır, klavyenin üstüne yapışmaz; kaydırarak ulaşılır. İstisna görev, gider, bütçe ve ödül formları: düğme ekranın altında sabit çubuktadır, klavye açılınca onun üstüne çıkar (`gorev-formu.md`).
 - Klavye açıkken düğmeye ilk dokunuş çalışır (`keyboardShouldPersistTaps="handled"`).
 - Klavyenin "ileri" tuşu sonraki alana geçer, son alandaki "git" tuşu formu gönderir.
 - Boş yere dokununca ya da kaydırınca klavye kapanır.
@@ -53,7 +53,7 @@ Hepsi en az 44px yüksek ve geniş; `label` yazı stili, `accessibilityRole="but
 - Satırda gerekirse metnin altında `caption` açıklama durur.
 - Kapsayıcı `accessibilityRole="radiogroup"`, etiketi soru metni. Satırlar `radio`, `accessibilityState={{ checked }}`.
 
-## Seçenek kutuları (tekrar, gün, zorluk, kategori, tarih)
+## Seçenek kutuları (tekrar, gün, zorluk, kategori, tarih, ödül önerisi)
 Kısa seçenekler için yan yana tek seçim.
 - Üstte etiket (`label`). Kutular eşit genişlikte, aralarında `spacing.sm`; en az 44x44, `radius.md`, metin ortalı `body`.
 - Kategoride ön seçim yoktur; seçilmeden basılırsa hata kutuların altında yazar. Kutuların kenarlığı değişmez; dokuz kırmızı kutu suçlar gibi durur.
@@ -109,6 +109,10 @@ Bir görevle ne yapılacağını seçmek için ("Bugün"). `Modal` ile yapılır
 | E14 (gider) | Gider formunda ödeyen listesinin altında | - |
 | Tarih sınırı (gider) | Gider formunda tarih bölümünün altında | - |
 | E8, E9 (gider ve bütçe) | Formun alt çubuğunda; silmede silme düğmesinin üstünde | Yok; aynı düğmeyle yeniden denenir |
+| E8, E9 (teşekkür) | Görevin satırında; formda "Son tamamlama" kartında | `common.retry` |
+| E8, E9 ("Yaptık") | O ödülün kutusunda, düğmenin üstünde | Yok; aynı düğmeyle yeniden denenir |
+| E8, E9 (ödül formu) | Formun alt çubuğunda | Yok; aynı düğmeyle yeniden denenir |
+| E8, E9 ("Evin haftası") | Üstteki mesaj kutusu; "Bugün"deki şeritte yalnızca `week.unavailable` | `common.retry` |
 | E8, E9 (oyunlaştırma ayarı) | "Fifti ayarları"nda listenin altında | `common.retry` |
 | E8, E9 (ekran açılırken) | Açılış ekranı | `common.retry` |
 
@@ -121,4 +125,4 @@ Hiçbir hatada formdaki bilgiler silinmez; şifre de alanda kalır.
 - Hepsi süstür ve ekran okuyucudan gizlenir. Görüntü dosyası gerekmez, köşe yuvarlama ile çizilir.
 
 ## Hareket
-Ekran geçişleri dışında animasyon yoktur. Dönen gösterge sistem bileşenidir.
+Ekran geçişleri dışında animasyon yoktur; hedefe ulaşınca, ödül açılınca ve teşekkürde de yoktur, çubuk yeni yerine doğrudan geçer. Bu yüzden "Hareketi azalt" ayarı için ayrı bir hâl gerekmez. Dönen gösterge sistem bileşenidir.
