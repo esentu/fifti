@@ -215,6 +215,15 @@ async function calistir() {
   esit('Ayse haberden sonra yeni sorumluyu okur', B.ad,
     (await A.cagir('get_tasks')).tasks.find((t) => t.id === aninki.id).turn.assignee.display_name);
   await duyurulur('yinelenen kabul', kabul, [], [A, B, C]);
+  // Sorumlusu ayrılan görev "Birlikte" olur ve ayrıca tasks_changed gönderir. Ayrılma testi yalnızca
+  // üyelik haberini ölçtüğü için görevlerin sorumlusu burada kaldırılır.
+  for (const { id, title } of [aninki, bninki]) {
+    await A.cagir('update_task', {
+      p_task_id: id, p_title: title, p_difficulty: 'easy', p_repeat: 'daily',
+      p_weekday: null, p_month_day: null, p_assignee_member_id: null,
+    });
+  }
+  await bekle(SESSIZLIK_MS);
 
   console.log('# Sahte haber');
   A.gelen.length = 0;
