@@ -67,6 +67,14 @@ flowchart TD
 
 ```mermaid
 flowchart TD
+  B["Bugün"] <-->|hafta şeridi, oyun<br/>açıkken| H["Evin haftası"]
+  H -->|seç ya da değiştir| O["Ödül formu"]
+  O -->|biter ya da<br/>vazgeçilir| H
+  H <-->|bu ay| A["Ayın özeti"]
+```
+
+```mermaid
+flowchart TD
   G["Giderler:<br/>bakılan ay"] -->|ekle ya da düzenle| F["Gider formu"]
   G <-->|önceki ve sonraki ay| O["Başka bir ay"]
   F -->|biter ya da<br/>vazgeçilir| G
@@ -87,6 +95,8 @@ flowchart TD
 Evde tek kişi varken "Bugün"de bir davet kartı durur; dokununca "Ev" sekmesi açılır.
 
 "Fifti ayarları" iki yerde de aynı ekrandır; "Geri" açıldığı yere döner. Oyunlaştırma evin ayarı olduğu için evi olmayan kişide görünmez.
+
+"Evin haftası" ya da ödül formu açıkken oyunlaştırma kapatılırsa "Bugün" açılır ve nedeni yazar.
 
 Kişi başka telefonundan bir eve katılır ya da ev kurarsa, evi olmayan kişinin hangi ekranı açık olursa olsun "Bugün" kendiliğinden açılır. Başka telefonundan evden çıkarsa ev seçimi açılır.
 
@@ -147,6 +157,7 @@ flowchart TD
 ```
 
 - Ev, görevler, giderler ve bütçe kalan kişide kalır. Ayrılana verilmiş görevler "Birlikte" olur. Yaptığı işlerin ve ödediği giderlerin kaydı kalır, adının yerinde "Evden ayrılan kişi" yazar.
+- Evin ödülleri silinir. Ödül varsa onay penceresi bunu söyler, oyunlaştırma kapalıyken de.
 - Kalan kişi davet kodunu "Süresi doldu" olarak görür. Birini çağırmak için "Kodu yenile"ye basması gerekir.
 - Ayrılan kişi yeni kodla aynı eve dönerse kayıtlarda adı yeniden görünür.
 - Dönen ya da sonradan katılan kişi, evin eski giderlerini, notlarını ve bütçesini de görür.
@@ -263,6 +274,25 @@ flowchart TD
 - "Bugün" açıkken eşten gelen işte düğme, satırlar kaymasın diye liste yeniden kurulunca çıkar. Uygulama öne gelince kişi ekrana dokunmadıysa liste ilk güncel veriyle bir kez daha kurulur.
 - Oyunlaştırma kapatılınca puan ve teşekkür hemen kalkar. "Bugün" açıkken açılırsa liste yeniden kurulunca gelir.
 
+### Evin haftası
+
+Yalnızca oyunlaştırma açıkken görünür. Hedef, ödül ve sağlık evindir; kişilere bölünmez.
+
+```mermaid
+flowchart TD
+  A["Pazartesi: haftanın<br/>hedefi belli olur"] --> B["Yapılan işlerin<br/>puanı toplanır"]
+  B --> C{"Hedefe<br/>ulaşıldı mı?"}
+  C -->|Hayır| D["Ödül sonraki<br/>haftaya kalır"]
+  C -->|Evet| E["Ödül açılır"]
+  E --> F["Yaptık: ödül<br/>ekrandan kalkar"]
+```
+
+- "Bugün"deki şerit puanı, hedefi ve kalan günü yazar; dokununca "Evin haftası" açılır. Davet kartı varken ya da hiç görev yokken şerit en alttadır.
+- Hedef, o haftaya düşen tekrarlı görevlerin puanının %80'idir. Yeni evde ilk hedef pazartesi başlar.
+- Ödülü iki kişi de yazar, değiştirir ve kaldırır; son kaydedilen kalır. Hedefe ulaşılınca o haftanın ödülü değişmez, yenisi pazartesi seçilir. Ödülde tutar ya da bağlantı alanı yoktur.
+- İş geri alınınca hedefin altına inilirse ödül yeniden bekler. "Yaptık" onay sorar, geri alınamaz.
+- Ev sağlığı, tekrarlı görevlerden ne kadarının beklemediğini gösterir.
+
 ### Eşin telefonuna haber
 
 ```mermaid
@@ -372,7 +402,7 @@ flowchart TD
   C -->|Evet| E["Puan yarışı: iki kişinin<br/>puanı, iş sayısı ve<br/>evin toplamı"]
 ```
 
-- "Giderler"de bakılan ayla açılır; dönünce "Giderler" özette en son bakılan aydadır. Kategoriler büyük tutardan küçüğedir. Kimin ödediği hiçbir durumda yazmaz.
+- "Giderler"de bakılan ayla açılır; dönünce "Giderler" özette en son bakılan aydadır. "Evin haftası"ndan içinde bulunulan ayla açılır ve oraya döner. Kategoriler büyük tutardan küçüğedir. Kimin ödediği hiçbir durumda yazmaz.
 - Oyunlaştırma "Fifti ayarları"ndadır, evindir ve kapalı başlar. İki kişi de değiştirir, dokununca kaydedilir ve öbür telefonda kendiliğinden görünür. Kapatılınca puanlar ve kişi sayıları hemen kalkar, kayıtlar silinmez.
 - Yarışta çok puanı olan öndedir, iş sayısı sırayı etkilemez. Alınan teşekkürler de puana girer.
 - Birlikte yapılan iş iki kişiye de, evin toplamında bir kez sayılır. Evden ayrılanın adı ve sayısı yazmaz; yalnızca toplamda onun işlerinin de olduğu yazar.
@@ -585,10 +615,11 @@ Her kişinin kendi kanalı vardır (`user:` ve hesap kimliği). Alıcıları her
 | `profiles` içinde ad | `notify_name_changed` | `household_changed` | Kişi ve ev arkadaşı |
 | `households` içinde `game_enabled` | `notify_game_changed` | `household_changed` | Evdekiler |
 
+- `get_tasks` her okunduğunda `get_home_week` de okunur; oyunlaştırma kapalıyken de, çünkü ayrılma onayı `has_reward` değerini ister.
 - `tasks_changed` gelince `get_tasks`, `expenses_changed` gelince `get_expenses`, `household_changed` gelince `get_my_household` ile ikisi birden çağrılır. 200 ms içinde gelenler birleşir. Evi olmayan kişide `get_my_household`, "Fifti ayarları" açıkken ayrıca `profiles` okunur.
 - "Giderler" bu oturumda hiç açılmadıysa `get_expenses` haberle çağrılmaz; ilk okuma sekme açılınca yapılır. Yalnızca bakılan ay okunur, öbür aylar açılınca yenilenir.
 - "Ayın özeti" açıkken `tasks_changed` ve `household_changed` gelince `get_month_chores` de çağrılır. "Fifti ayarları" açıkken `household_changed` gelince `get_game_setting` çağrılır. `household_changed` ayrıca bakılmayan ayların eldeki kişi sayılarını bıraktırır.
-- Haber kaçabilir. Bu yüzden sekme açılınca, uygulama öne gelince, aşağı çekilince ve kanal yeniden kurulunca da okunur; `day_ends_at` anında `get_tasks`, `get_expenses` ve özet açıkken `get_month_chores` yeniden istenir ([use-new-day.ts](../src/hooks/use-new-day.ts)).
+- Haber kaçabilir. Bu yüzden sekme açılınca, uygulama öne gelince, aşağı çekilince ve kanal yeniden kurulunca da okunur; `day_ends_at` anında `get_tasks`, `get_home_week`, `get_expenses` ve özet açıkken `get_month_chores` yeniden istenir ([use-new-day.ts](../src/hooks/use-new-day.ts)).
 - Evi olmayan kişide ev, haber ya da kanal gelince okunur; okuma başarısızsa aralıklarla yeniden denenir. Arka planda durur, yarıda kalan deneme öne gelince kanal kurulamasa da sürer.
 
 ---
@@ -647,7 +678,7 @@ Sözleşme: [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md).
 | Kategoriler | [expenses.ts](../src/lib/expenses.ts), [option-grid.tsx](../src/components/option-grid.tsx) | `expenses_category_valid` | H15.5 | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
 | Tarih sınırı (12 ay) | [expense-date-field.tsx](../src/components/expense-date-field.tsx), [local-date.ts](../src/lib/local-date.ts) | `earliest_expense_date` | H15.7, [gider-formu.md](design/gider-formu.md) | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
 | Ödeyen: üye, ortak hesap, ayrılan | [expense-form.tsx](../app/%28has-home%29/expense-form.tsx), [use-paid-by.ts](../src/i18n/use-paid-by.ts) | `resolve_payer`, `expense_json`, `person_json` | H19.4 | [expenses-test.tsx](../src/__tests__/expenses-test.tsx), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql) |
-| Bütçe ve kalan | [budget-form.tsx](../app/%28has-home%29/budget-form.tsx), [budget-saver.ts](../src/lib/budget-saver.ts) (yineleme), [expense-summary.tsx](../src/components/expense-summary.tsx), [use-expenses.ts](../src/hooks/use-expenses.ts) | `set_budget`, `remove_budget`, `write_budget`, `get_expenses` | H18, [butce.md](design/butce.md) | [budget-test.tsx](../src/__tests__/budget-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
+| Bütçe ve kalan | [budget-form.tsx](../app/%28has-home%29/budget-form.tsx), [budget-saver.ts](../src/lib/budget-saver.ts) ve [value-saver.ts](../src/lib/value-saver.ts) (yineleme), [expense-summary.tsx](../src/components/expense-summary.tsx), [use-expenses.ts](../src/hooks/use-expenses.ts) | `set_budget`, `remove_budget`, `write_budget`, `get_expenses` | H18, [butce.md](design/butce.md) | [budget-test.tsx](../src/__tests__/budget-test.tsx), [11_giderler_test.sql](../supabase/tests/11_giderler_test.sql) |
 | Canlı haber, öne gelince yenileme | [live-updates.ts](../src/lib/live-updates.ts), [use-expenses.ts](../src/hooks/use-expenses.ts), [use-app-return.ts](../src/hooks/use-app-return.ts), [use-new-day.ts](../src/hooks/use-new-day.ts) | `notify_expenses_changed` | H16.8, H19.1, H19.2 | [live-test.tsx](../src/__tests__/live-test.tsx), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 
 ### Ayın özeti ve oyunlaştırma
@@ -661,9 +692,9 @@ Sözleşme: [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md). Bakılan ay, "Gi
 | Ayın biten işleri, yarış ya da ortak görünüm | [month-chores.ts](../src/lib/month-chores.ts), [use-month-chores.ts](../src/hooks/use-month-chores.ts), [chores-card.tsx](../src/components/chores-card.tsx), [use-chore-texts.ts](../src/i18n/use-chore-texts.ts) | `get_month_chores` | H23, [katki-ve-butce.md](specs/katki-ve-butce.md), [ayin-ozeti.md](design/ayin-ozeti.md) | [month-summary-test.tsx](../src/__tests__/month-summary-test.tsx), [month-chores-test.ts](../src/lib/__tests__/month-chores-test.ts), [13_is_sayisi_test.sql](../supabase/tests/13_is_sayisi_test.sql) |
 | Puanlı yarış | [month-chores.ts](../src/lib/month-chores.ts), [chores-card.tsx](../src/components/chores-card.tsx), [use-points.ts](../src/i18n/use-points.ts) | `get_month_chores` (`points`, `place`, `includes_thanks`), `point_events` | H27, [puanli-oyun.md](specs/puanli-oyun.md), [ayin-ozeti.md](design/ayin-ozeti.md) | [month-summary-test.tsx](../src/__tests__/month-summary-test.tsx), [month-chores-test.ts](../src/lib/__tests__/month-chores-test.ts), [15_puan_test.sql](../supabase/tests/15_puan_test.sql) |
 | Oyunlaştırma ayarı | [settings.tsx](../app/settings.tsx), [game-setting.tsx](../src/components/game-setting.tsx), [use-game-setting.ts](../src/hooks/use-game-setting.ts) | `get_game_setting`, `set_game_enabled`, `notify_game_changed` | H25, [ayarlar.md](design/ayarlar.md) | [game-setting-test.tsx](../src/__tests__/game-setting-test.tsx), [14_oyunlastirma_test.sql](../supabase/tests/14_oyunlastirma_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
-| Haftalık hedef, pazartesi planı | Ekranı henüz yok | `get_home_week`, `home_week_json`, `ensure_week`, `planned_days`, `trim_week_plan`, `refresh_week`, `week_points`, `week_goal` | H29, H32, [puanli-oyun.md](specs/puanli-oyun.md), [evin-haftasi.md](design/evin-haftasi.md), [hafta-fonksiyonlari.md](api/hafta-fonksiyonlari.md) | [16_hafta_test.sql](../supabase/tests/16_hafta_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh) |
-| Ödül, "Yaptık" | Ekranı henüz yok | `set_reward`, `remove_reward`, `write_reward`, `finish_reward`, `delete_rewards_of_left_home` | H30, H32.5, [evin-haftasi.md](design/evin-haftasi.md) | [16_hafta_test.sql](../supabase/tests/16_hafta_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
-| Ev sağlığı | Ekranı henüz yok | `health_json`, `is_waiting` | H31, [evin-haftasi.md](design/evin-haftasi.md) | [16_hafta_test.sql](../supabase/tests/16_hafta_test.sql) |
+| Haftalık hedef, pazartesi planı | [week-strip.tsx](../src/components/week-strip.tsx), [week.tsx](../app/%28has-home%29/week.tsx), [week-cards.tsx](../src/components/week-cards.tsx), [week.ts](../src/lib/week.ts), [use-week.ts](../src/hooks/use-week.ts), [use-week-texts.ts](../src/i18n/use-week-texts.ts) | `get_home_week`, `home_week_json`, `ensure_week`, `planned_days`, `trim_week_plan`, `refresh_week`, `week_points`, `week_goal` | H29, H32, [puanli-oyun.md](specs/puanli-oyun.md), [evin-haftasi.md](design/evin-haftasi.md), [hafta-fonksiyonlari.md](api/hafta-fonksiyonlari.md) | [week-test.tsx](../src/__tests__/week-test.tsx), [16_hafta_test.sql](../supabase/tests/16_hafta_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh) |
+| Ödül, "Yaptık" | [reward-form.tsx](../app/%28has-home%29/reward-form.tsx), [reward-card.tsx](../src/components/reward-card.tsx), [reward-saver.ts](../src/lib/reward-saver.ts), [value-saver.ts](../src/lib/value-saver.ts) (yineleme), [manage-home-card.tsx](../src/components/manage-home-card.tsx) (ayrılma onayı) | `set_reward`, `remove_reward`, `write_reward`, `finish_reward`, `delete_rewards_of_left_home` | H30, H32.5, [evin-haftasi.md](design/evin-haftasi.md) | [week-test.tsx](../src/__tests__/week-test.tsx), [16_hafta_test.sql](../supabase/tests/16_hafta_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
+| Ev sağlığı | [week-cards.tsx](../src/components/week-cards.tsx) | `health_json`, `is_waiting` | H31, [evin-haftasi.md](design/evin-haftasi.md) | [week-test.tsx](../src/__tests__/week-test.tsx), [16_hafta_test.sql](../supabase/tests/16_hafta_test.sql) |
 
 ### Her yeri ilgilendirenler
 
@@ -677,7 +708,7 @@ Sözleşme: [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md). Bakılan ay, "Gi
 | Bağlantı hatası, bekleme süresi | [call-function.ts](../src/lib/call-function.ts), [fetch-with-timeout.ts](../src/lib/fetch-with-timeout.ts) | E8 ve E9, [hesap-ve-ev.md](specs/hesap-ve-ev.md) | [fetch-with-timeout-test.ts](../src/lib/__tests__/fetch-with-timeout-test.ts) |
 | Kim neyi görebilir (RLS, yetkiler) | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql), [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql), [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql), [20270101120000_oyunlastirma_ve_is_sayilari.sql](../supabase/migrations/20270101120000_oyunlastirma_ve_is_sayilari.sql), [20270101130000_puan_ve_tesekkur.sql](../supabase/migrations/20270101130000_puan_ve_tesekkur.sql), [20270101140000_hedef_odul_saglik.sql](../supabase/migrations/20270101140000_hedef_odul_saglik.sql) | G.3, G.7, G.10, H32.7 | [01_sema_test.sql](../supabase/tests/01_sema_test.sql), [03_yalitim_test.sql](../supabase/tests/03_yalitim_test.sql), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql), [14_oyunlastirma_test.sql](../supabase/tests/14_oyunlastirma_test.sql), [15_puan_test.sql](../supabase/tests/15_puan_test.sql), [16_hafta_test.sql](../supabase/tests/16_hafta_test.sql) |
 | PR'da çalışan kontroller | [ci.yml](../.github/workflows/ci.yml), [veritabani.yml](../.github/workflows/veritabani.yml) | [CLAUDE.md](../CLAUDE.md) | - |
-| Simülatörde baştan sona deneme | [ev-akisi.yaml](../e2e/ev-akisi.yaml), [gorev-akisi.yaml](../e2e/gorev-akisi.yaml), [gider-akisi.yaml](../e2e/gider-akisi.yaml), [butce-akisi.yaml](../e2e/butce-akisi.yaml), [ayrilma-akisi.yaml](../e2e/ayrilma-akisi.yaml), [ev-arkadasi-akisi.yaml](../e2e/ev-arkadasi-akisi.yaml), [ozet-akisi.yaml](../e2e/ozet-akisi.yaml) | [e2e/README.md](../e2e/README.md) | - |
+| Simülatörde baştan sona deneme | [ev-akisi.yaml](../e2e/ev-akisi.yaml), [gorev-akisi.yaml](../e2e/gorev-akisi.yaml), [gider-akisi.yaml](../e2e/gider-akisi.yaml), [butce-akisi.yaml](../e2e/butce-akisi.yaml), [ayrilma-akisi.yaml](../e2e/ayrilma-akisi.yaml), [ev-arkadasi-akisi.yaml](../e2e/ev-arkadasi-akisi.yaml), [ozet-akisi.yaml](../e2e/ozet-akisi.yaml), [puan-akisi.yaml](../e2e/puan-akisi.yaml), [hafta-akisi.yaml](../e2e/hafta-akisi.yaml) | [e2e/README.md](../e2e/README.md) | - |
 
 ### Aynı kural birden çok yerde
 
@@ -695,7 +726,7 @@ Bunlardan biri değişirse hepsi birlikte değişir; ekrandaki yazıda sayı ge�
 | Geri alma 24 saat | Yalnızca yazılar | `undo_completion`, `completion_json` |
 | Teşekkür 24 saat | Yok; düğmeyi sunucunun yanıtı gösterir | `thanks_obstacle` |
 | Kolay 5, orta 10, zor 20 puan | `DIFFICULTY_POINTS`, [tasks.ts](../src/lib/tasks.ts); yalnızca formda yazar | `difficulty_points` |
-| Ödül en çok 50 karakter | Ekranı henüz yok (ödül formu denetleyecek) | `rewards_title_length` |
+| Ödül en çok 50 karakter | [validation.ts](../src/lib/validation.ts) | `rewards_title_length` |
 | Hedef, planın %80'i | Sunucudan gelir | `week_goal` |
 | Teşekkür 2 puan | Yalnızca yazı: `summary.race.thanks` | `thanks_points` |
 | Gider 0,01 - 1.000.000,00 TL | [money.ts](../src/lib/money.ts) | `expenses_amount_range` |

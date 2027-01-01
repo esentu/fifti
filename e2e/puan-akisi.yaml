@@ -81,10 +81,32 @@ name: Puan ve teşekkür akışı
 - assertNotVisible: 'Teşekkür et: Yerleri sil'
 - takeScreenshot: 05-tesekkur-edildi
 
+# Teşekkür edilen iş geri alınınca puanı da teşekkürü de kendiliğinden gider
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: is-geri-al }
+- extendedWaitUntil:
+    visible: 'Tamamla: Yerleri sil'
+    timeout: 5000
+- assertNotVisible: '.*22 puan.*'
+- assertNotVisible: 'Teşekkür ettin'
+
+# Uygulama arka plandayken yapılan işin teşekkür düğmesi, öne gelince sekme değişmeden görünür
+- pressKey: Home
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: is, GOREV: 'Yerleri sil' }
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: 'Teşekkür et: Yerleri sil'
+    timeout: 10000
+- assertVisible: 'Yerleri sil, Ortak yaptı, 20 puan'
+
 # "Gerektiğinde": günde iki kez puanlı, üçüncüsü puansız (H26.3). Eşin teşekkürü satırda görünür
 - runScript:
     file: parcalar/es.js
-    env: { ISLEM: is, GOREV: 'Çiçekleri sula' }
+    env: { ISLEM: is, GOREV: 'Çiçekleri sula', SAKLA: ilkCicek }
 - runScript:
     file: parcalar/es.js
     env: { ISLEM: is, GOREV: 'Çiçekleri sula', BIRLIKTE: 'evet' }
@@ -107,6 +129,16 @@ name: Puan ve teşekkür akışı
     visible: 'Teşekkür aldın.*Bugünlük puan sınırı doldu'
     timeout: 5000
 - takeScreenshot: 06-gunluk-sinir
+
+# Günün ilk kaydı geri alınınca üçüncü iş sınırın içine girer ve puanını alır
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: is-geri-al, KAYIT: ilkCicek }
+- extendedWaitUntil:
+    notVisible: '.*Bugünlük puan sınırı doldu.*'
+    timeout: 5000
+- assertVisible: '.*Teşekkür aldın, 12 puan'
+- assertNotVisible: 'Ortak yaptı, 10 puan'
 
 # Görev formu: zorlukların puanı ve son tamamlama
 - tapOn: 'Görevler'
