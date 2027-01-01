@@ -64,7 +64,7 @@ Kısa seçenekler için yan yana tek seçim.
 - Kapsayıcı `radiogroup`, kutular `radio`, `accessibilityState={{ checked }}`.
 
 ## Ay satırı
-"Giderler"de ve gider formunun "Başka gün" bölümünde aylar arasında gezdirir.
+"Giderler"de, "Ayın özeti"nde ve gider formunun "Başka gün" bölümünde aylar arasında gezdirir.
 - Solda "‹", ortada ay adı (`heading`, ortalı): "Aralık 2026" / "December 2026", sağda "›". Düğmeler 44x44, `link` renginde.
 - Gidilecek ay yoksa düğme yerinde kalır, `textMuted` olur ve kapanır.
 - Ay adı düğmelerin arasında iki satıra inebilir, kelime bölünmez.
@@ -109,6 +109,7 @@ Bir görevle ne yapılacağını seçmek için ("Bugün"). `Modal` ile yapılır
 | E14 (gider) | Gider formunda ödeyen listesinin altında | - |
 | Tarih sınırı (gider) | Gider formunda tarih bölümünün altında | - |
 | E8, E9 (gider ve bütçe) | Formun alt çubuğunda; silmede silme düğmesinin üstünde | Yok; aynı düğmeyle yeniden denenir |
+| E8, E9 (oyunlaştırma ayarı) | "Fifti ayarları"nda listenin altında | `common.retry` |
 | E8, E9 (ekran açılırken) | Açılış ekranı | `common.retry` |
 
 Hiçbir hatada formdaki bilgiler silinmez; şifre de alanda kalır.
@@ -116,7 +117,7 @@ Hiçbir hatada formdaki bilgiler silinmez; şifre de alanda kalır.
 ## Logo ve ev rozeti
 - **Logo:** Yan yana, düz kenarları birbirine bakan iki yarım daire; aralarında çapın %4'ü kadar boşluk. Sol mercan, sağ mavi. Yanında ya da altında `start.title`.
 - **Ev rozeti:** Aynı işaretin üyelikle değişen hâli. Tek üyede sol yarım dolu, sağ yarım kesikli `outline` çizgi. İki üyede iki yarım da dolu.
-- **Üye işareti:** Üye satırında 24px'lik tek yarım daire: evi kuran mercan, sonradan katılan mavi. Renkler iki telefonda da aynıdır.
+- **Üye işareti:** Üye satırında 24px'lik tek yarım daire: evi kuran mercan, sonradan katılan mavi. Renkler iki telefonda da aynıdır. "Ayın özeti"ndeki yarışta pistin ucunda da durur (`ayin-ozeti.md`).
 - Hepsi süstür ve ekran okuyucudan gizlenir. Görüntü dosyası gerekmez, köşe yuvarlama ile çizilir.
 
 ## Hareket
