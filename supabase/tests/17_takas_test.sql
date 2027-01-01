@@ -4,7 +4,7 @@
 -- Aynı anda gelen istekler supabase/scripts/api-ve-yaris-testi.sh içinde.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(148);
+select plan(153);
 
 insert into auth.users (id, email, raw_user_meta_data)
 select ('00000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid,
@@ -183,7 +183,7 @@ rollback to kabul;
 rollback to temel;
 select is(pg_temp.ac(1, 'Bulaşık', 'Çöp', 't1') || pg_temp.yanitla(2, 'accept', 't1') || ' ' || pg_temp.sefer('Bulaşık') || ' ; ' || pg_temp.sefer('Çöp'), 'tamamtamam 01-04 Kisi2 takas (Kisi1) swapped ; 01-04 Kisi1 takas (Kisi2) swapped', 'Günlük görevde bugünkü sefer');
 select is(pg_temp.yap(2, 'Bulaşık', 'b1') || ' ' || pg_temp.sefer('Bulaşık'), 'tamam 01-05 Kisi1 (Kisi1)', 'Yapılınca yarınki sefer eski sorumluda ve takas edilebilir');
-select is(pg_temp.ac(1, 'Bulaşık', 'Banyo', 't2') || ' ' || pg_temp.takaslar(1), 'tamam 0 | gelen - | giden Bulaşık>Banyo 01-05 | olmayan 0', 'Yarınki sefer için istek');
+select is(pg_temp.ac(1, 'Bulaşık', 'Banyo', 't2') || ' ' || pg_temp.takaslar(1), 'tamam 0 | gelen - | giden Bulaşık>Banyo 01-05 | olmayan 0 kabul', 'Yarınki sefer için istek');
 select is(pg_temp.gerial(2, 'b1') || ' ' || pg_temp.sefer('Bulaşık') || ' ' || pg_temp.takaslar(2), 'tamam 01-04 Kisi2 takas (Kisi1) pending 2 | gelen Banyo>Bulaşık 01-05 | giden - | olmayan 0', 'Bugünkünü geri almak yarının isteğini etkilemez');
 select is(pg_temp.yap(1, 'Bulaşık', 'b2') || pg_temp.yanitla(2, 'accept', 't2') || ' ' || pg_temp.sefer('Bulaşık'), 'tamamtamam 01-05 Kisi2 takas (Kisi1) swapped', 'Bugünkünü yapmak da etkilemez, kabul edilir');
 select pg_temp.an('2027-01-05 10:00+03');
@@ -196,7 +196,7 @@ select pg_temp.ekle('Ay sonu', 'easy', 'monthly', 31, 2);
 select is(pg_temp.ac(1, 'Fatura', 'Ay sonu', 't1') || pg_temp.yanitla(2, 'accept', 't1') || ' ' || pg_temp.sefer('Fatura') || ' ; ' || pg_temp.sefer('Ay sonu'), 'tamamtamam 01-20 Kisi2 takas (Kisi1) swapped ; 01-31 Kisi1 takas (Kisi2) swapped', 'Aylık görevler');
 select pg_temp.an('2027-02-27 10:00+03');
 select is(pg_temp.sefer('Ay sonu'), '01-31 Kisi1 takas (Kisi2) overdue', 'Aylık gecikme de onda kalır');
-select is(pg_temp.yap(2, 'Çöp', 'c1') || ' ' || pg_temp.satirlar(), 'tamam 0 istek 1 sefer', 'Eski istek silinse de süren sefer kalır');
+select is(pg_temp.gordum(1, 't1') || pg_temp.yap(2, 'Çöp', 'c1') || ' ' || pg_temp.satirlar(), 'tamamtamam 0 istek 1 sefer', 'Eski istek silinse de süren sefer kalır');
 select pg_temp.an('2027-02-28 10:00+03');
 select is(pg_temp.sefer('Ay sonu') || ' ; ' || pg_temp.sefer('Fatura'), '02-28 Kisi2 (Kisi2) ; 02-20 Kisi1 (Kisi1) overdue', 'Kısa ayın son gününde eski sorumlu');
 rollback to temel;
@@ -214,7 +214,7 @@ select is(pg_temp.sil('Banyo') || ' ' || pg_temp.ac(1, 'Süpürme', 'Banyo', 'x'
 select is(pg_temp.sonuc(pg_temp.cagir(1, c)), 'invalid_input', 'Eksik girdi') from unnest(array[
   format('public.open_swap(%L, null, null, null, null, null, null, gen_random_uuid())', pg_temp.ev()),
   format('public.open_swap(%L, gen_random_uuid(), current_date, null, gen_random_uuid(), current_date, null, gen_random_uuid())', pg_temp.ev()),
-  format('public.open_swap(%L, gen_random_uuid(), current_date, 'easy', gen_random_uuid(), current_date, 'easy', null)', pg_temp.ev())]) c;
+  format('public.open_swap(%L, gen_random_uuid(), current_date, $$easy$$, gen_random_uuid(), current_date, $$easy$$, null)', pg_temp.ev())]) c;
 select is(pg_temp.takaslar(1) || ' ' || pg_temp.satirlar(), '2 | gelen - | giden - | olmayan 0 0 istek 0 sefer', 'Oluşmayan istek sayılmaz (H33.4)');
 select pg_temp.an('2027-01-05 10:00+03');
 select is(pg_temp.sefer('Cam') || ' ' || pg_temp.ac(1, 'Süpürme', 'Cam', 'x'), '01-04 Kisi2 (Kisi2) overdue swap_unavailable', 'Gecikmiş iş takas edilmez');
@@ -329,7 +329,7 @@ rollback to bekleyen;
 -- Kabul edilmiş takas
 select pg_temp.yanitla(2, 'accept', 't1');
 savepoint kabul;
-select is(pg_temp.olay('kendi silinir') || ' ' || pg_temp.sefer('Banyo') || ' ' || pg_temp.takaslar(1), 'tamam 01-08 Kisi1 takas (Kisi2) swapped 1 | gelen - | giden - | olmayan 0', 'Silinen görevinki biter, öbürü sürer');
+select is(pg_temp.olay('kendi silinir') || ' ' || pg_temp.sefer('Banyo') || ' ' || pg_temp.takaslar(1), 'tamam 01-08 Kisi1 takas (Kisi2) swapped 1 | gelen - | giden - | olmayan 0 kabul', 'Silinen görevinki biter, öbürü sürer');
 rollback to kabul;
 select is(pg_temp.olay('sorumlu') || ' ' || pg_temp.sefer('Süpürme') || ' ; ' || pg_temp.sefer('Banyo'), 'tamam 01-07 Kisi2 (Kisi2) ; 01-08 Kisi1 takas (Kisi2) swapped', 'Sorumlusu değişen: son düzenleme geçerli');
 rollback to kabul;
@@ -354,7 +354,7 @@ select pg_temp.yap(1, 'Cam', 'c1');
 select is((select string_agg(right(user_id::text, 1) || '=' || points, ',') from private.point_events where household_id = pg_temp.ev()), '1=20', 'Puan işi yapana, işin zorluğuyla');
 select pg_temp.cagir(1, format('public.set_game_enabled(%L, false, gen_random_uuid())', pg_temp.ev()));
 select is(pg_temp.sefer('Bulaşık') || ' ' || pg_temp.ac(2, 'Çöp', 'Fatura', 't2'), '01-11 Kisi2 takas (Kisi1) swapped tamam', 'Ayar değişince takas sürer; kapalıyken de açılır');
-select is(pg_temp.cagir(1, format('public.set_game_enabled(%L, true, gen_random_uuid())', pg_temp.ev())) ->> 'ok' || ' ' || pg_temp.takaslar(1), 'true 1 | gelen Fatura>Çöp 01-11 | giden - | olmayan 0', 'Bekleyen istek de sürer');
+select is(pg_temp.cagir(1, format('public.set_game_enabled(%L, true, gen_random_uuid())', pg_temp.ev())) ->> 'ok' || ' ' || pg_temp.takaslar(1), 'true 1 | gelen Fatura>Çöp 01-11 | giden - | olmayan 0 kabul', 'Bekleyen istek de sürer');
 rollback to temel;
 
 -- H34.7: aynı görevler için karşılıklı istek ----------------------------------------------------------------
@@ -394,7 +394,7 @@ select is(pg_temp.sefer('Süpürme') || ' ; ' || pg_temp.takaslar(1), '01-07 Kis
 select is(pg_temp.sonuc(pg_temp.cagir(1, format('public.delete_household(%L)', pg_temp.ev()))) || ' ' || pg_temp.satirlar(), 'tamam 0 istek 0 sefer', 'Ev silinince takas kaydı kalmaz');
 rollback to iki;
 -- Gerektiği kadar tutma: bu ve geçen haftanın istekleri, görülmemiş sonuç
-select pg_temp.yanitla(2, 'reject', 't2');
+select pg_temp.yanitla(2, 'reject', 't2'), pg_temp.gordum(1, 't1');
 select pg_temp.an('2027-01-17 10:00+03');
 select is(pg_temp.yap(2, 'Çöp', 'c1') || ' ' || pg_temp.satirlar(), 'tamam 2 istek 0 sefer', 'Geçen haftanın istekleri yineleme için durur');
 select pg_temp.an('2027-01-18 10:00+03');
