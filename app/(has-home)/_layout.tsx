@@ -8,7 +8,7 @@ import { useColors } from '@/theme';
 // Form doğrudan açılsa da altında sekmeler olur.
 export const unstable_settings = { anchor: '(tabs)' };
 
-/** Evi olan kişinin ekranları: dört sekme ve alt menüsü olmayan formlar */
+/** Evi olan kişinin ekranları: dört sekme, alt menüsü olmayan formlar ve "Ayın özeti" */
 export default function HasHomeLayout() {
   const colors = useColors();
   const home = useHomeState();
@@ -27,6 +27,7 @@ export default function HasHomeLayout() {
             <Stack.Screen name="task-form" />
             <Stack.Screen name="expense-form" />
             <Stack.Screen name="budget-form" />
+            <Stack.Screen name="month-summary" />
           </Stack>
         </ExpensesContext>
       </TasksContext>

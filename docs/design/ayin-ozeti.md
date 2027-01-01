@@ -84,7 +84,7 @@ Ad iki telefonda da aynı yazar ("Deniz önde"); "sen" yalnızca kulvarda görü
 | İkisi de 0, evin toplamı 0 | Ortak görünümdeki `summary.noChores` |
 | İkisi de 0, toplam 0 değil (işleri ayrılan kişi yapmış) | Ortak görünüm, altında `summary.race.former`. Şerit ve kulvar yok |
 | Şu anki iki üyenin birlikte yaptığı iş var | `summary.race.together` |
-| Toplamda, ayrılan kişinin tek başına yaptığı iş var | `summary.race.former`; ad, sayı ve kulvar yok |
+| Toplamda, şu anki üyelerden hiçbirinin yapmadığı iş var (iki eski üyenin birlikte yaptığı da) | `summary.race.former`; ad, sayı ve kulvar yok |
 | Üye ayrıldı | Ev tek üyelidir: ortak görünüm |
 
 ## Durumlar

@@ -1,14 +1,15 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useTranslation } from '@/i18n';
 import type { ExpenseMonth } from '@/lib/expenses';
 import { formatAmount, type Kurus } from '@/lib/money';
-import { radius, size, spacing, typography, useColors } from '@/theme';
-import { shownWidth, wordsFit } from '@/theme/fit-words';
+import { radius, size, spacing, useColors } from '@/theme';
 
 import { AppText } from './app-text';
 import { Button } from './button';
-import { useContentWidth } from './use-content-width';
+import { ShareBar } from './share-bar';
+import { TotalText } from './total-text';
+import { ValueLine } from './value-line';
 
 type ExpenseSummaryProps = {
   list: ExpenseMonth;
@@ -22,18 +23,12 @@ type ExpenseSummaryProps = {
 export function ExpenseSummary({ list, onBudget, roommates }: ExpenseSummaryProps) {
   const { t, language } = useTranslation();
   const colors = useColors();
-  const cardWidth = useCardWidth();
-  const total = formatAmount(list.total, language);
-  // Normal boyda da sığmayan toplam küçük başlıkla yazılır; rakamın ortasından bölünmez.
-  const fits = wordsFit([{ text: total, fontSize: typography.title.fontSize }], cardWidth, 1);
   return (
     <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.divider }]}>
       <AppText variant="caption" color="textMuted">
         {t('expenses.total')}
       </AppText>
-      <AppText variant={fits ? 'title' : 'heading'} besideWidth={fits ? 2 * CARD_INSET : 0}>
-        {total}
-      </AppText>
+      <TotalText>{formatAmount(list.total, language)}</TotalText>
       {onBudget && list.budget !== null && <Budget budget={list.budget} total={list.total} />}
       {onBudget && (
         <View style={styles.button}>
@@ -57,24 +52,14 @@ export function ExpenseSummary({ list, onBudget, roommates }: ExpenseSummaryProp
 /** Bitince ve aşılınca hiçbir renk değişmez, uyarı çıkmaz (H18.6). */
 function Budget({ budget, total }: { budget: Kurus; total: Kurus }) {
   const { t, language } = useTranslation();
-  const colors = useColors();
   const left = budget - total;
   return (
     <>
-      {/* Süs: aynı bilgi altında yazar. */}
-      <View
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={[styles.bar, { backgroundColor: colors.divider }]}>
-        <View
-          style={[
-            styles.used,
-            { backgroundColor: colors.primary, width: `${Math.min(1, total / budget) * 100}%` },
-          ]}
-        />
+      <View style={styles.bar}>
+        <ShareBar share={Math.min(1, total / budget)} />
       </View>
       {left > 0 ? (
-        <AmountLine name={t('budget.left')} amount={formatAmount(left, language)} />
+        <ValueLine name={t('budget.left')} value={formatAmount(left, language)} />
       ) : (
         <AppText>
           {left === 0
@@ -82,31 +67,10 @@ function Budget({ budget, total }: { budget: Kurus; total: Kurus }) {
             : t('budget.over', { amount: formatAmount(-left, language) })}
         </AppText>
       )}
-      <AmountLine name={t('budget.amount')} amount={formatAmount(budget, language)} />
+      <ValueLine name={t('budget.amount')} value={formatAmount(budget, language)} />
     </>
   );
 }
-
-/** Solda ad, sağda tutar; yan yana sığmazlarsa alt alta. Ekran okuyucu ikisini birlikte okur. */
-function AmountLine({ name, amount }: { name: string; amount: string }) {
-  const { fontScale } = useWindowDimensions();
-  const cardWidth = useCardWidth();
-  const besideName = shownWidth(amount, typography.label.fontSize, fontScale) + spacing.md;
-  const stacked = !wordsFit(
-    [{ text: name, fontSize: typography.body.fontSize }],
-    cardWidth - besideName,
-    fontScale,
-  );
-  return (
-    <View accessible accessibilityLabel={`${name}, ${amount}`} style={!stacked && styles.line}>
-      <AppText color="textMuted">{name}</AppText>
-      <AppText variant="label">{amount}</AppText>
-    </View>
-  );
-}
-
-const CARD_INSET = spacing.md + size.outline;
-const useCardWidth = () => useContentWidth() - 2 * CARD_INSET;
 
 const styles = StyleSheet.create({
   card: {
@@ -115,13 +79,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: size.outline,
   },
-  bar: {
-    height: spacing.sm,
-    marginVertical: spacing.sm,
-    borderRadius: radius.pill,
-    overflow: 'hidden',
-  },
-  used: { height: '100%', borderRadius: radius.pill },
-  line: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  bar: { marginVertical: spacing.sm },
   button: { alignItems: 'flex-start' },
 });

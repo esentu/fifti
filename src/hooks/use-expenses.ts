@@ -45,6 +45,8 @@ type Stored = {
   latest: ExpenseMonth | null;
   /** Açılmış aylar; dönülünce hemen görünür, arkada yenilenir. */
   months: Record<LocalDate, ExpenseMonth>;
+  /** "Ayın özeti"nin öğrendiği gün; giderler okunamasa da ay değişince ekran ilerler (H21.4). */
+  learnedToday: LocalDate | null;
   error: RequestFailure | null;
   notice: ExpenseNotice | null;
 };
@@ -76,6 +78,10 @@ export function useExpensesTab(homeId: string | undefined): Expenses {
 /** Sunucunun izin verdiği en eski ay, içinde bulunulan aydan bu kadar geridedir (H15.7). */
 const MONTHS_BACK = 12;
 
+/** Bilinen tarihlerin en yenisi */
+const latestOf = (...dates: (LocalDate | undefined)[]) =>
+  dates.reduce((latest, date) => (date && (!latest || date > latest) ? date : latest), undefined);
+
 /**
  * Evin giderleri. Evi olan kişinin düzeninde bir kez kurulur; "Giderler" ile gider formu aynı bilgiyi
  * kullanır. İlk okuma sekme açılınca yapılır. Bilgi ait olduğu evle saklanır: ev değişince eskisi hiç
@@ -100,7 +106,15 @@ export function useExpensesState(
       const current: Stored =
         previous?.homeId === forHome
           ? previous
-          : { homeId: forHome, viewed: null, latest: null, months: {}, error: null, notice: null };
+          : {
+              homeId: forHome,
+              viewed: null,
+              latest: null,
+              months: {},
+              learnedToday: null,
+              error: null,
+              notice: null,
+            };
       return { ...current, ...change(current) };
     });
   };
@@ -108,14 +122,13 @@ export function useExpensesState(
   const current = stored?.homeId === homeId ? stored : null;
   const latest = current?.latest ?? null;
   const viewed = current?.viewed ?? null;
-  // Gün, görev listesinden daha önce öğrenilmiş olabilir.
-  const today =
-    latest && knownToday
-      ? latest.today > knownToday
-        ? latest.today
-        : knownToday
-      : (latest?.today ?? knownToday);
-  const currentMonth = latest?.current_month ?? (knownToday && monthOf(knownToday));
+  const learnedToday = current?.learnedToday ?? undefined;
+  // Gün, görev listesinden ya da özetten daha önce öğrenilmiş olabilir.
+  const today = latestOf(latest?.today, knownToday, learnedToday);
+  const currentMonth = latestOf(
+    latest?.current_month ?? (knownToday && monthOf(knownToday)),
+    learnedToday && monthOf(learnedToday),
+  );
   const firstMonth = latest?.first_month ?? (currentMonth && addMonths(currentMonth, -MONTHS_BACK));
   const month = viewed ?? currentMonth;
 
@@ -230,11 +243,21 @@ export function useExpensesState(
     void refreshQuietly.current();
   };
 
+  /** Yalnızca yeni ay öğrenilir; giderler okununca gün zaten oradan gelir. */
+  const learnToday = (day: LocalDate) => {
+    if (homeId && (!currentMonth || monthOf(day) > currentMonth)) {
+      update(homeId, () => ({ learnedToday: day }));
+    }
+  };
+
   const list = (month && current?.months[month]) || null;
 
   return {
     /** Bakılan ay; gün hiç öğrenilmediyse yoktur. */
     month,
+    /** Bakılan geçmiş ay; null: içinde bulunulan ay */
+    viewed,
+    learnToday,
     /** Bakılan ayın giderleri; henüz gelmediyse null. */
     list,
     /**

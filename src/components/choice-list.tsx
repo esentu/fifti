@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { radius, size, spacing, useColors } from '@/theme';
 
@@ -15,6 +15,8 @@ type ChoiceListProps<Value extends string> = {
   error?: string;
   announceError?: boolean;
   disabled?: boolean;
+  /** Seçim kaydedilirken verilir: seçili satırda dönen gösterge durur, ekran okuyucu bunu okur. */
+  savingLabel?: string;
   ref?: Ref<{ focus(): void }>;
 };
 
@@ -27,6 +29,7 @@ export function ChoiceList<Value extends string>({
   error,
   announceError,
   disabled,
+  savingLabel,
   ref,
 }: ChoiceListProps<Value>) {
   const colors = useColors();
@@ -42,6 +45,7 @@ export function ChoiceList<Value extends string>({
       <AppText variant="label">{label}</AppText>
       {options.map((option, index) => {
         const checked = option.value === value;
+        const saving = checked && !!savingLabel;
         const borderWidth = checked || error ? size.outlineStrong : size.outline;
         const borderColor = error ? colors.danger : checked ? colors.link : colors.outline;
         return (
@@ -49,10 +53,10 @@ export function ChoiceList<Value extends string>({
             key={option.value}
             ref={index === 0 ? first : undefined}
             accessibilityRole="radio"
-            accessibilityLabel={option.label}
+            accessibilityLabel={saving ? savingLabel : option.label}
             accessibilityHint={option.hint}
             accessibilityLanguage={option.language}
-            accessibilityState={{ checked, disabled: !!disabled }}
+            accessibilityState={{ checked, disabled: !!disabled, ...(saving && { busy: true }) }}
             disabled={disabled}
             onPress={() => onChange(option.value)}
             style={[
@@ -66,9 +70,14 @@ export function ChoiceList<Value extends string>({
                 paddingVertical: spacing.sm - borderWidth,
               },
             ]}>
-            <View style={[styles.circle, { borderColor: checked ? colors.link : colors.outline }]}>
-              {checked && <View style={[styles.dot, { backgroundColor: colors.link }]} />}
-            </View>
+            {saving ? (
+              <ActivityIndicator color={colors.link} style={styles.spinner} />
+            ) : (
+              <View
+                style={[styles.circle, { borderColor: checked ? colors.link : colors.outline }]}>
+                {checked && <View style={[styles.dot, { backgroundColor: colors.link }]} />}
+              </View>
+            )}
             <View style={styles.texts}>
               <AppText besideWidth={CIRCLE_SPACE}>{option.label}</AppText>
               {option.hint && (
@@ -113,6 +122,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  spinner: { width: CIRCLE, height: CIRCLE },
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2 },
   texts: { flex: 1 },
 });

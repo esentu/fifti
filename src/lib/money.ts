@@ -54,12 +54,16 @@ const split = (amount: Kurus) => {
   return { whole: digits.slice(0, -2), cents: digits.slice(-2) };
 };
 
+const group = (digits: string, language: 'tr' | 'en') =>
+  digits.replace(/\B(?=(\d{3})+$)/g, SEPARATORS[language].group);
+
+/** Adet: "1.250", "1,250" */
+export const formatCount = (count: number, language: 'tr' | 'en') => group(String(count), language);
+
 /** "1.250,50 TL", "1,250.50 TL"; aradaki boşluk bölünmez, "TL" alt satıra düşmez. */
 export function formatAmount(amount: Kurus, language: 'tr' | 'en'): string {
   const { whole, cents } = split(amount);
-  const separator = SEPARATORS[language];
-  const grouped = whole.replace(/\B(?=(\d{3})+$)/g, separator.group);
-  return `${grouped}${separator.cents}${cents}\u00a0${CURRENCY}`;
+  return `${group(whole, language)}${SEPARATORS[language].cents}${cents}\u00a0${CURRENCY}`;
 }
 
 /** Düzenlenecek tutarın alandaki yazımı, binlik ayracı olmadan: "1250,50", "1250.50" */

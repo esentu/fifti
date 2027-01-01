@@ -313,6 +313,19 @@
       "saving": "Saving",
       "saved": "Your name was saved."
     },
+    "home": {
+      "title": "Home setting",
+      "subtitle": "Shared by your home. If you change it, it changes for everyone at home."
+    },
+    "game": {
+      "label": "Game mode",
+      "on": "On",
+      "onHint": "The month summary shows how many chores each person completed, as a race.",
+      "off": "Off",
+      "offHint": "The month summary shows only your home's total number of chores.",
+      "single": "The race appears once the second person joins.",
+      "saving": "Saving game mode"
+    },
     "phone": "This phone",
     "subtitle": "These only change Fifti on this phone.",
     "sameAsPhone": "Same as phone",
@@ -368,6 +381,25 @@
       "title": "No expenses in this month"
     },
     "notSplit": "Expenses aren't split between people; only the home total is shown."
+  },
+  "summary": {
+    "title": "Month summary",
+    "chores": "Chores done at home",
+    "choresCount": {
+      "one": "%{count} chore",
+      "other": "%{count} chores"
+    },
+    "noChores": "No chores completed in this month",
+    "race": {
+      "title": "Chore race",
+      "leading": "%{name} is in the lead",
+      "finishedAhead": "%{name} finished the month ahead",
+      "tied": "It's a tie right now",
+      "finishedTied": "The month ended in a tie",
+      "together": "Chores you did together count for both of you.",
+      "former": "The home total also includes chores done by someone who left the home."
+    },
+    "notUpdated": "Couldn't update the summary. You're seeing the last information we received."
   },
   "expense": {
     "add": "Add expense",

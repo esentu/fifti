@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/app-text';
 import { BackButton } from '@/components/back-button';
 import { ChoiceList } from '@/components/choice-list';
+import { GameSetting } from '@/components/game-setting';
 import { NameForm } from '@/components/name-form';
 import { Screen } from '@/components/screen';
 import { ScreenTitle } from '@/components/screen-title';
@@ -26,6 +27,22 @@ export default function SettingsScreen() {
       <TopBar left={<BackButton onPress={() => router.dismissTo(household ? '/home' : '/home-choice')} />} />
       <ScreenTitle>{t('settings.title')}</ScreenTitle>
       <NameForm />
+      {household && (
+        <>
+          <View style={[styles.divider, { backgroundColor: colors.divider }]} />
+          <View style={styles.heading}>
+            <AppText variant="heading" accessibilityRole="header">
+              {t('settings.home.title')}
+            </AppText>
+            <AppText color="textMuted">{t('settings.home.subtitle')}</AppText>
+          </View>
+          <GameSetting
+            key={household.id}
+            homeId={household.id}
+            alone={household.members.length === 1}
+          />
+        </>
+      )}
       <View style={[styles.divider, { backgroundColor: colors.divider }]} />
       <View style={styles.heading}>
         <AppText variant="heading" accessibilityRole="header">

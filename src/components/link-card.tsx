@@ -5,7 +5,8 @@ import { radius, size, spacing, useColors } from '@/theme';
 import { AppText } from './app-text';
 import { ARROW_SPACE, RowSign } from './row-sign';
 
-type LinkCardProps = { title: string; body: string; onPress: () => void };
+/** `body` yoksa kart tek satırlıktır. */
+type LinkCardProps = { title: string; body?: string; onPress: () => void };
 
 /** Tamamı dokunulan, başka ekrana götüren kart */
 export function LinkCard({ title, body, onPress }: LinkCardProps) {
@@ -24,12 +25,14 @@ export function LinkCard({ title, body, onPress }: LinkCardProps) {
         },
       ]}>
       <View style={styles.texts}>
-        <AppText variant="heading" besideWidth={ARROW_SPACE}>
+        <AppText variant={body ? 'heading' : 'label'} besideWidth={ARROW_SPACE}>
           {title}
         </AppText>
-        <AppText color="textMuted" besideWidth={ARROW_SPACE}>
-          {body}
-        </AppText>
+        {body && (
+          <AppText color="textMuted" besideWidth={ARROW_SPACE}>
+            {body}
+          </AppText>
+        )}
       </View>
       <RowSign sign="›" />
     </Pressable>
@@ -38,6 +41,7 @@ export function LinkCard({ title, body, onPress }: LinkCardProps) {
 
 const styles = StyleSheet.create({
   card: {
+    minHeight: size.control,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,

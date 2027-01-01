@@ -1,15 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
 import { announceResult } from '@/components/announce';
-import { Button } from '@/components/button';
 import { EmptyCard } from '@/components/empty-card';
 import { ExpenseList } from '@/components/expense-list';
 import { ExpenseSummary } from '@/components/expense-summary';
 import { HomeRefreshControl } from '@/components/home-refresh';
+import { LinkCard } from '@/components/link-card';
 import { MessageBox } from '@/components/message-box';
-import { MonthSwitcher } from '@/components/month-switcher';
+import { MonthNavigation } from '@/components/month-navigation';
 import { NoticePlace } from '@/components/notice-place';
 import { Screen } from '@/components/screen';
 import { TabHeader } from '@/components/tab-header';
@@ -17,7 +17,7 @@ import { useExpensesTab, type ExpenseNotice } from '@/hooks/use-expenses';
 import { useHomeTab } from '@/hooks/use-home';
 import { useTranslation } from '@/i18n';
 import { useFormatPastDay } from '@/i18n/use-format-day';
-import { addMonths, formatMonth, type LocalDate } from '@/lib/local-date';
+import { formatMonth, type LocalDate } from '@/lib/local-date';
 import { formatAmount } from '@/lib/money';
 import { useColors } from '@/theme';
 
@@ -28,7 +28,7 @@ export default function ExpensesScreen() {
   const router = useRouter();
   const home = useHomeTab();
   const expenses = useExpensesTab(home.household?.id);
-  const { month, currentMonth, firstMonth, list, latest, today, notice, error } = expenses;
+  const { month, list, latest, today, notice, error } = expenses;
 
   /** Kişinin açtığı ay; bilgisi gelince toplamıyla birlikte bir kez okunur. */
   const toAnnounce = useRef<LocalDate | null>(null);
@@ -65,22 +65,7 @@ export default function ExpensesScreen() {
         title={t('tab.expenses')}
         action={!!latest?.has_expenses && { label: t('expense.add'), onPress: addExpense }}
       />
-      {month && currentMonth && firstMonth && (
-        <View>
-          <MonthSwitcher
-            month={month}
-            onPrevious={month > firstMonth ? () => show(addMonths(month, -1)) : undefined}
-            onNext={month < currentMonth ? () => show(addMonths(month, 1)) : undefined}
-          />
-          {month !== currentMonth && (
-            <Button
-              kind="text"
-              label={t('expenses.backToThisMonth')}
-              onPress={() => show(currentMonth)}
-            />
-          )}
-        </View>
-      )}
+      <MonthNavigation expenses={expenses} onShow={show} />
       {notice && today && (
         <NoticePlace notice={notice}>
           <NoticeBox notice={notice} today={today} />
@@ -98,6 +83,10 @@ export default function ExpensesScreen() {
           onBudget={expenses.showsBudget ? () => router.navigate('/budget-form') : undefined}
           roommates={home.household?.type === 'roommates'}
         />
+      )}
+      {/* Ay yüklenirken gizlenir; okunamadıysa iş sayısı yine açılabilsin diye görünür. */}
+      {today && (list || error) && (
+        <LinkCard title={t('summary.title')} onPress={() => router.navigate('/month-summary')} />
       )}
       {list && list.expenses.length > 0 && (
         <ExpenseList
