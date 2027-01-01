@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useIsFocused } from 'expo-router';
 import {
   createContext,
   use,
@@ -58,16 +58,23 @@ export function useTasks(): Tasks {
 /** Sekme açılınca liste yenilenir ve baştan dizilir, sekmeden çıkınca formun sonucu kalkar. */
 export function useTaskTab(place: TaskPlace): Tasks {
   const tasks = useTasks();
-  const { refreshQuietly, clearNotice, openTab, closeTab } = tasks;
+  const { refreshQuietly, clearNotice, openTab, showPlace } = tasks;
+  const focused = useIsFocused();
+  // Uygulamanın ilk ekranında `useFocusEffect` geç çalışabilir; ilk liste onu beklemez.
+  useLayoutEffect(() => {
+    if (!focused) return;
+    const leave = showPlace(place);
+    const clear = () => clearNotice.current(place);
+    return () => {
+      leave();
+      clear();
+    };
+  }, [focused, showPlace, clearNotice, place]);
   useFocusEffect(
     useCallback(() => {
       openTab(place);
       refreshQuietly.current();
-      return () => {
-        closeTab();
-        clearNotice.current(place);
-      };
-    }, [refreshQuietly, clearNotice, openTab, closeTab, place]),
+    }, [refreshQuietly, openTab, place]),
   );
   return tasks;
 }
@@ -99,9 +106,9 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
   /** Sekme açıldığından beri ekrana dokunuldu. */
   const touched = useRef(false);
   /** Sekme açıldı, kişi dokunmadı ve ilk liste henüz gelmedi: takas isteği o listeyle gelir. */
-  const opening = useRef(false);
+  const opening = useRef(true);
   /** Aynısı ev bilgisi için: eşin ayrıldığı o yanıttan öğrenilirse davet kartı hemen gelir. */
-  const awaitsHome = useRef(false);
+  const awaitsHome = useRef(true);
   const touch = useCallback(() => {
     touched.current = true;
     untouched.current = false;
@@ -120,15 +127,18 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
       awaitsGame.current = true;
       opening.current = true;
       awaitsHome.current = true;
-      openPlace.current = place;
       if (place !== 'today') return;
       reopen();
       if (shownList.current) showResults.current(shownList.current, true);
     },
     [rearrange, reopen],
   );
-  const closeTab = useCallback(() => {
-    openPlace.current = null;
+  const showPlace = useCallback((place: TaskPlace) => {
+    openPlace.current = place;
+    return () => {
+      // Yeni sekme eskisi kapanmadan açılmış olabilir.
+      if (openPlace.current === place) openPlace.current = null;
+    };
   }, []);
   const currentHome = useRef(homeId);
   // Yeni okuma ya da kaydedilen değişiklik, daha önce başlamış okumanın geç yanıtını geçersiz kılar.
@@ -296,7 +306,7 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
     /** Satırları ve kartları baştan dizer. */
     rearrange,
     openTab,
-    closeTab,
+    showPlace,
     onRead,
     /** Kişi "Bugün"e dokundu ya da kaydırdı; satırlar artık parmağın altından kaymaz. */
     touch,

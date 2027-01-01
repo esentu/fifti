@@ -67,6 +67,15 @@ flowchart TD
 
 ```mermaid
 flowchart TD
+  B["Bugün: görev paneli"] -->|Takas öner| S["Takas öner:<br/>karşı işi seç"]
+  F["Görev formu:<br/>Takas kartı"] -->|Takas öner| S
+  S --> O["Takasın özeti"]
+  O -->|gönderilir| X["Açıldığı yer"]
+  S -->|vazgeçilir| X
+```
+
+```mermaid
+flowchart TD
   B["Bugün"] <-->|hafta şeridi, oyun<br/>açıkken| H["Evin haftası"]
   H -->|seç ya da değiştir| O["Ödül formu"]
   O -->|biter ya da<br/>vazgeçilir| H
@@ -92,7 +101,7 @@ flowchart TD
   classDef bos fill:none,stroke:none
 ```
 
-Evde tek kişi varken "Bugün"de bir davet kartı durur; dokununca "Ev" sekmesi açılır.
+Evde tek kişi varken "Bugün"de bir davet kartı durur; dokununca "Ev" sekmesi açılır. Eş ekran açıkken ayrılırsa kart, satırlar kaymasın diye liste yeniden kurulunca gelir.
 
 "Fifti ayarları" iki yerde de aynı ekrandır; "Geri" açıldığı yere döner. Oyunlaştırma evin ayarı olduğu için evi olmayan kişide görünmez.
 
@@ -276,7 +285,7 @@ flowchart TD
 
 ### Takas
 
-Evde iki kişi varken, oyunlaştırma kapalıyken de. Sunucusu hazırdır; ekranları #128 ile gelir.
+Evde iki kişi varken, oyunlaştırma kapalıyken de.
 
 ```mermaid
 flowchart TD
@@ -288,6 +297,10 @@ flowchart TD
   D --> F["Sonraki sefer eski<br/>sorumlusundadır"]
 ```
 
+- İstek "Bugün"deki görev panelinden ya da görev formundaki "Takas" kartından açılır. Gönderilmeden önce özeti ve kalan hak görünür. Yapılamıyorsa düğme kapalıdır ve nedeni yazar.
+- Eş isteği "Bugün"ün üstündeki kartta tek dokunuşla yanıtlar; başka sekmedeyken "Bugün"de nokta görünür. Gönderenin isteği "Bugün"ün altında durur ve onaysız geri çekilir.
+- "Bugün" açıkken gelen istek ve sonuç, satırlar kaymasın diye alttaki haber çubuğunda yazar. Kart, liste yeniden kurulunca gelir; kapanan kart da o zaman kalkar. "Bugün" kapalıyken gelen sonuç, açılışta üstte bir kez yazar.
+- Takas edilen iş listelerde yeni sorumlusuyla, "Sen (takas)" diye görünür. Görev formu kalıcı sorumluyu gösterir.
 - Yalnızca iki görevin sıradaki seferi değişir. "Birlikte", "gerektiğinde" ve gecikmiş işler ile zaten takasta olanlar seçilemez.
 - Kişi haftada en çok 2 istek açar; ret, geri çekme ve düşme hakkı geri vermez. Ayrılıp dönmek sayıyı sıfırlamaz.
 - İstek, iki günden önce gelenin sonunda düşer. Görev silinir, yapılır ya da başlığı dışında değişirse hemen düşer.
@@ -308,7 +321,7 @@ flowchart TD
   E --> F["Yaptık: ödül<br/>ekrandan kalkar"]
 ```
 
-- "Bugün"deki şerit puanı, hedefi ve kalan günü yazar; dokununca "Evin haftası" açılır. Davet kartı varken ya da hiç görev yokken şerit en alttadır.
+- "Bugün"deki şerit puanı, hedefi ve kalan günü yazar; dokununca "Evin haftası" açılır. Davet kartı ya da takas isteği varken ya da hiç görev yokken şerit en alttadır; yeri yalnızca liste yeniden kurulunca değişir.
 - Hedef, o haftaya düşen tekrarlı görevlerin puanının %80'idir. Yeni evde ilk hedef pazartesi başlar.
 - Ödülü iki kişi de yazar, değiştirir ve kaldırır; son kaydedilen kalır. Hedefe ulaşılınca o haftanın ödülü değişmez, yenisi pazartesi seçilir. Ödülde tutar ya da bağlantı alanı yoktur.
 - İş geri alınınca hedefin altına inilirse ödül yeniden bekler. "Yaptık" onay sorar, geri alınamaz.
@@ -639,7 +652,7 @@ sequenceDiagram
 
 - Kilit sırası her yerde aynıdır: kişi, ev, evin satırları. Hesap silme bir fonksiyon değildir; aynı sırayı `profiles` tetikleyicisi `lock_homes_of_deleted_profile` sağlar. Hesaba bağlanan yeni bir tablo ya da sütun eklenirse onun evi de tetikleyiciye eklenir.
 - `public` fonksiyonlar yalnızca aynı adlı `private` fonksiyonu çağırır; kural `private`'takindedir.
-- Beklenen hatalar HTTP 200 ile `ok: false` ve `error` olarak döner. Hata adını ekrandaki metne [household.ts](../src/lib/household.ts), [tasks.ts](../src/lib/tasks.ts), [expenses.ts](../src/lib/expenses.ts) ve [month-chores.ts](../src/lib/month-chores.ts) çevirir.
+- Beklenen hatalar HTTP 200 ile `ok: false` ve `error` olarak döner. Hata adını ekrandaki metne [household.ts](../src/lib/household.ts), [tasks.ts](../src/lib/tasks.ts), [expenses.ts](../src/lib/expenses.ts), [month-chores.ts](../src/lib/month-chores.ts) ve [swaps.ts](../src/lib/swaps.ts) çevirir.
 - Sözleşme: [ev-fonksiyonlari.md](api/ev-fonksiyonlari.md), [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md), [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md), [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md), [hafta-fonksiyonlari.md](api/hafta-fonksiyonlari.md), [takas-fonksiyonlari.md](api/takas-fonksiyonlari.md).
 
 ### Canlı haber
@@ -720,7 +733,7 @@ Satırı bul, soldan sağa ilerle. "Sunucu" sütunundaki fonksiyonun güncel hâ
 | Tamamlama, dairenin hazır seçimi | [today-row.tsx](../src/components/today-row.tsx), [task-sheet.tsx](../src/components/task-sheet.tsx), [use-task-actions.ts](../src/hooks/use-task-actions.ts) | `complete_task` | H11, [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
 | Geri alma | [use-task-actions.ts](../src/hooks/use-task-actions.ts), [completion-line.tsx](../src/components/completion-line.tsx), [last-completion-card.tsx](../src/components/last-completion-card.tsx) | `undo_completion`, `completion_json` | H12, [bugun.md](design/bugun.md), [gorev-formu.md](design/gorev-formu.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [tasks-test.tsx](../src/__tests__/tasks-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
 | İşin puanı, günde 2 sınırı, teşekkür | [today-row.tsx](../src/components/today-row.tsx), [thanks-part.tsx](../src/components/thanks-part.tsx), [completion-line.tsx](../src/components/completion-line.tsx), [last-completion-card.tsx](../src/components/last-completion-card.tsx), [use-task-actions.ts](../src/hooks/use-task-actions.ts), [use-today-layout.ts](../src/hooks/use-today-layout.ts), [use-points.ts](../src/i18n/use-points.ts) | `chore_points`, `thanks_points`, `thank_completion`, `thanks_obstacle`, `completion_json`, `complete_task` (zorluğu yazar) | H26, H28, [puanli-oyun.md](specs/puanli-oyun.md), [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [tasks-test.tsx](../src/__tests__/tasks-test.tsx), [15_puan_test.sql](../supabase/tests/15_puan_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
-| Takas: istek, yanıt, seferin sorumlusu, haftalık hak | Ekranları #128 | `open_swap`, `answer_swap` (`accept_swap`, `reject_swap`, `withdraw_swap`), `dismiss_swap_result`, `task_turn`, `swaps_json`, `close_swap`, `settle_swaps`, `update_swaps_after_task`, `update_swaps_after_completion`, `end_swaps_of_left_home` | H33-H35, [gorev-takasi.md](specs/gorev-takasi.md), [takas-fonksiyonlari.md](api/takas-fonksiyonlari.md) | [17_takas_test.sql](../supabase/tests/17_takas_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
+| Takas: istek, yanıt, seferin sorumlusu, haftalık hak | [swap.tsx](../app/%28has-home%29/swap.tsx), [swap-card.tsx](../src/components/swap-card.tsx), [swap-pair.tsx](../src/components/swap-pair.tsx), [swap-form-card.tsx](../src/components/swap-form-card.tsx), [news-bar.tsx](../src/components/news-bar.tsx), [tab-bar.tsx](../src/components/tab-bar.tsx) (nokta), [swaps.ts](../src/lib/swaps.ts), [use-swap-actions.ts](../src/hooks/use-swap-actions.ts), [use-swap-results.ts](../src/hooks/use-swap-results.ts), [use-swap-reason.ts](../src/hooks/use-swap-reason.ts), [use-today-layout.ts](../src/hooks/use-today-layout.ts) | `open_swap`, `answer_swap` (`accept_swap`, `reject_swap`, `withdraw_swap`), `dismiss_swap_result`, `task_turn`, `swaps_json`, `close_swap`, `settle_swaps`, `update_swaps_after_task`, `update_swaps_after_completion`, `end_swaps_of_left_home` | H33-H35, [gorev-takasi.md](specs/gorev-takasi.md), [takas-fonksiyonlari.md](api/takas-fonksiyonlari.md) | [swap-test.tsx](../src/__tests__/swap-test.tsx), [17_takas_test.sql](../supabase/tests/17_takas_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 | "Sen yaptın", "Evden ayrılan kişi" | [use-done-by.ts](../src/i18n/use-done-by.ts) | `person_json` | H14.5, [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql) |
 | Canlı haber | [live-updates.ts](../src/lib/live-updates.ts), [use-live-connection.ts](../src/session/use-live-connection.ts), [use-tasks.ts](../src/hooks/use-tasks.ts) | `notify_users` ve 6. bölümdeki tablo | H12.5, [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md) | [live-test.tsx](../src/__tests__/live-test.tsx), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 

@@ -441,6 +441,7 @@ describe('satırlar kaymaz', () => {
     await openToday();
     for (const touches of [false, true]) {
       if (server.swaps.length) server.closeSwap(server.swaps[0], 'dropped');
+      await news();
       await appState('background');
       await wait(200);
       canAsks();
