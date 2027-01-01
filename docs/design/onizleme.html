@@ -909,7 +909,11 @@ const swapCard = ({ mine = 'floor', theirs = 'wash', state, game, name, date, in
   if (s && !inner) return `<div style="display:grid">${[swapCard({ mine, theirs, game, name, date }).replace('class="card swap"', 'class="card swap" style="grid-area:1/1;min-width:0;visibility:hidden"'), swapCard({ mine, theirs, state, game, name, date, inner: true }).replace('class="card swap"', 'class="card swap" style="grid-area:1/1;min-width:0"')].join('')}</div>`;
   return `<div class="card swap"><h5 class="t-heading">${t('swap.request')}</h5>${!s || state === 'accepted' ? duo(mine, theirs, { game, name }) : ''}${s ? `<p class="t-body say">${t(s)}</p>` : `<p class="t-cap ${error ? 'err' : 'muted'}">${error ? t(state) : `${t('swap.onceShort')}<br>${lastDay(date)}`}</p>
   <div class="stack8">${main('swap.accept', state === 'busy')}${state === 'busy' ? `<div class="btn off">${t('swap.decline')}</div>` : second('swap.decline')}</div>`}</div>`; };
-const pendingCard = ({ busy, error, game } = {}) => `<div class="card swap"><h5 class="t-heading">${t('swap.pending')}</h5>${duo('wash', 'floor', { game })}<p class="t-cap muted">${lastDay()} ${t('swap.lastDayHint')}</p>${error ? box(error) : ''}<div class="btn second">${busy ? spin : t('swap.withdraw')}</div></div>`;
+// state: 'withdrawn' | 'accepted' | 'failed' | 'closed'; kapanan kart açık hâlinin yüksekliğini korur
+const pendingCard = ({ busy, error, game, state } = {}) => { const at = (html, hidden) => html.replace('class="card swap"', `class="card swap" style="grid-area:1/1;min-width:0${hidden ? ';visibility:hidden' : ''}"`);
+  const head = `<div class="card swap"><h5 class="t-heading">${t('swap.pending')}</h5>`, pair = duo('wash', 'floor', { game });
+  const open = `${head}${pair}<p class="t-cap muted">${lastDay()} ${t('swap.lastDayHint')}</p>${error ? box(error) : ''}<div class="btn second">${busy ? spin : t('swap.withdraw')}</div></div>`;
+  return state ? `<div style="display:grid">${at(open, true)}${at(`${head.replace(t('swap.pending'), t('swap.form.title'))}${state === 'accepted' ? pair : ''}<p class="t-body say">${t(`swap.${state}`)}</p></div>`)}</div>` : open; };
 const news = (key, action = 'swap.ok') => `<div class="news"><span class="t-body">${t(key)}</span>${link(action)}</div>`;
 const dotted = (html) => html.replace('<span class="i-today"></span>', '<span class="i-today"></span><i class="dot"></i>');
 const swapSheet = ({ error, busy, full, game, left = 2, mine = 'wash', theirs = 'floor' } = {}) => `<div class="sheetveil"><div class="sheet stack16"><h5 class="t-heading">${t('swap.summary')}</h5>${duo(mine, theirs, { game })}<p class="t-body">${t('swap.once')}</p><p class="t-body">${t('swap.seen', { name: sample().b })} ${lastDay()} ${t('swap.lastDayHint')}</p>
@@ -1031,8 +1035,9 @@ const screens = () => {
       ['Gönderen: yanıt bekliyor', today({ count: 1, strip: weekStrip(), parts: section('due', mineRow) + pendingCard() })],
       ['Gönderildi', today({ count: 1, top: 'swap.sent', topKind: 'info', strip: weekStrip(), parts: section('due', mineRow) + pendingCard() })],
       ['Geri çekilemedi (E8)', today({ count: 1, parts: section('due', mineRow) + pendingCard({ error: 'error.offline', game: false }) })],
-      ['Geri çekildi', today({ count: 1, strip: weekStrip(), parts: section('due', mineRow), sheet: news('swap.withdrawn') })],
-      ['Sonuç: olmadı, ekran açıkken', today({ count: 1, strip: weekStrip(), parts: section('due', mineRow), sheet: news('swap.failed') })],
+      ['Geri çekildi', today({ count: 1, strip: weekStrip(), parts: section('due', mineRow) + pendingCard({ state: 'withdrawn' }) })],
+      ['Sonuç: olmadı, ekran açıkken', today({ count: 1, strip: weekStrip(), parts: section('due', mineRow) + pendingCard({ state: 'failed' }), sheet: news('swap.failed') })],
+      ['Sonuç: kabul edildi, ekran açıkken', today({ count: 1, strip: weekStrip(), parts: section('due', task(x.floor, { by: 'other', swapped: true })) + pendingCard({ state: 'accepted' }), sheet: news('swap.accepted') })],
       ['Sonuç: olmadı, sonra açınca', today({ count: 1, top: 'swap.failed', topKind: 'info', strip: weekStrip(), parts: section('due', mineRow) })],
       ['Sonuç: kabul edildi, sonra açınca', today({ count: 1, top: 'swap.accepted', topKind: 'info', strip: weekStrip(), parts: section('due', task(x.floor, { by: 'other', swapped: true })) })],
       ['Oyun kapalı: karşılama kartı', today({ count: 1, parts: swapCard({ game: false }) + section('due', task(x.floor, { by: 'other' })) })],
@@ -1155,6 +1160,8 @@ function fit() {
   const down = groups.filter((e) => spills(e) || [...e.children].some((c) => getComputedStyle(c).display !== 'inline' && spills(c)));
   document.body.classList.remove('measure');
   down.forEach((e) => e.classList.add('down'));
+  // Listenin dibinde haber çubuğu kadar boşluk
+  document.querySelectorAll('.news').forEach((e) => { e.parentElement.style.paddingBottom = `${e.offsetHeight + 116}px`; });
 }
 function draw() {
   const list = screens();

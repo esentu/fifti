@@ -117,7 +117,7 @@ Bir görevle ne yapılacağını seçmek için ("Bugün"). `Modal` ile yapılır
 | E8, E9 (takas isteği gönderme), E17 | Özet panelinde, düğmenin üstünde | Yok; aynı düğmeyle yeniden denenir |
 | E8, E9 (takasa yanıt) | Karşılama kartının yazı alanında | Yok; aynı düğmeyle yeniden denenir |
 | E8, E9 (takası geri çekme) | Bekleyen istek kartında, düğmenin üstünde | Yok; aynı düğmeyle yeniden denenir |
-| E18 | Yanıtlarken kartın içinde, geri çekerken haber çubuğunda, gönderirken ekranın üstünde (`gorev-takasi.md`) | - |
+| E18 | Yanıtlarken ve geri çekerken kartın içinde, gönderirken ekranın üstünde (`gorev-takasi.md`) | - |
 | E8, E9 (ekran açılırken) | Açılış ekranı | `common.retry` |
 
 Hiçbir hatada formdaki bilgiler silinmez; şifre de alanda kalır.

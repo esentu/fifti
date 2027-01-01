@@ -8,7 +8,7 @@ Ekran tek soruya cevap verir: bugün ne kaldı? Daireye bir dokunuş işi tamaml
 1. Başlık satırı: solda `tab.today` (`title`), sağda metin düğmesi `task.add`. Yan yana sığmazsa düğme alt satıra iner.
 2. Altında sunucunun verdiği gün (`textMuted`): "26 Aralık Cumartesi" / "Saturday, December 26". Onun altında, iş varsa `today.remaining` (`captionStrong`); gecikenleri ve bugünün işlerini sayar, "Gerektiğinde" sayılmaz.
 3. Mesaj kutusu yeri
-4. Davet kartı, yalnızca tek üyeliyken: `LinkCard`, `today.invite.title`, `today.invite.body`. Dokununca "Ev" sekmesi açılır (H8.1).
+4. Davet kartı, yalnızca tek üyeliyken: `LinkCard`, `today.invite.title`, `today.invite.body`. Dokununca "Ev" sekmesi açılır (H8.1). Ekranda takas kartı varken diğer kişi ayrılırsa liste yeniden kurulunca gelir.
    İki üyede bekleyen takas isteği varsa aynı yerde karşılama kartı (`gorev-takasi.md`).
 5. Durum kartı ya da bölümler. Sıra: `today.section.overdue`, `today.section.due`, `today.section.asNeeded`, `today.section.done`. Boş bölümün başlığı da görünmez.
 6. Kişinin kendi gönderdiği, yanıt bekleyen takas (`gorev-takasi.md`)

@@ -250,9 +250,9 @@ Diğer kişiden "diğer kişi" ya da adıyla söz edilir; "eşin" yazılmaz, ev 
 | `swap.decline` | Bu sefer olmasın | Not this time | H34.1 |
 | `swap.declining` | Yanıtın gönderiliyor | Sending your answer | Yalnızca ekran okuyucu |
 | `swap.buttonLabel` | %{action}: %{mine}, %{theirs} | %{action}: %{mine}, %{theirs} | Yalnızca ekran okuyucu; kabul, ret ve geri çekme |
-| `swap.accepted` | Takas tamam. İki iş bu seferlik yer değiştirdi. | It's a swap. The two chores have traded places, just this once. | İki kişide de |
+| `swap.accepted` | Takas tamam. İki iş bu seferlik yer değiştirdi. | It's a swap. The two chores have traded places, just this once. | İki kişide de; kartta, çubukta ve mesaj kutusunda |
 | `swap.declined` | Tamam, görevler olduğu gibi kaldı. | Okay, the chores stay as they were. | Yanıtlayan görür |
-| `swap.closed` | Bu istek kapandı. Görevler olduğu gibi kaldı. | This request is closed. The chores stay as they were. | Yanıtlamadan kapandıysa |
+| `swap.closed` | Bu istek kapandı. Görevler olduğu gibi kaldı. | This request is closed. The chores stay as they were. | Kişi yanıtlamadan kapandıysa ya da diğer kişi evden ayrıldıysa |
 | `swap.failed` | Takas bu sefer olmadı. | The swap didn't work out this time. | H34.4; gönderene bir kez |
 | `swap.arrived` | Takas isteği geldi | You have a swap request | Haber çubuğu |
 | `swap.show` | Göster | Show | Haber çubuğu |
@@ -261,9 +261,9 @@ Diğer kişiden "diğer kişi" ya da adıyla söz edilir; "eşin" yazılmaz, ev 
 | `swap.pending` | Yanıt bekleyen takas | Swap waiting for an answer | Gönderenin kartı |
 | `swap.withdraw` | İsteği geri çek | Take back request | H33.6 |
 | `swap.withdrawing` | İstek geri çekiliyor | Taking back your request | Yalnızca ekran okuyucu |
-| `swap.withdrawn` | İstek geri çekildi. | Request taken back. |  |
+| `swap.withdrawn` | İstek geri çekildi. | Request taken back. | Gönderenin kartında |
 | `task.assignee.swapped` | %{who} (takas) | %{who} (swap) | H34.3; "Sen (takas)" |
-| `swap.form.title` | Takas | Swap | Görev formundaki kart |
+| `swap.form.title` | Takas | Swap | Görev formundaki kart; gönderenin kapanan kartının başlığı |
 | `swap.form.body` | Bu sefer yapamayacaksan diğer kişinin bir işiyle değiştirebilirsin. | If you can't do it this time, you can trade it for one of the other person's chores. |  |
 | `swap.form.mine` | Bu seferi takasla sende. | It's yours this time, through a swap. |  |
 | `swap.form.theirs` | %{name} bu seferi takasla aldı. | %{name} has it this time, through a swap. |  |

@@ -95,7 +95,7 @@ Kart: `surface`, kenarlık `outline`, `radius.lg`, iç boşluk `md`, aralar 12px
 
 1. `swap.request` (`heading`)
 2. Takas ikilisi
-3. Yazı alanı (`caption`, `textMuted`): `swap.onceShort`, alt satırda `swap.lastDay`
+3. Yazı alanı (`caption`, `textMuted`): `swap.onceShort`, alt satırda `swap.lastDay`. Yüksekliği, hata metni de sığacak kadar baştan ayrılır
 4. Ana düğme `swap.accept`, `sm` altında ikincil düğme `swap.decline`. Hep alt alta durur, yerleri hiç değişmez
 
 Başka ekran açılmaz, onay ve gerekçe sorulmaz.
@@ -103,13 +103,16 @@ Başka ekran açılmaz, onay ve gerekçe sorulmaz.
 | Hâl | Kartta |
 | --- | --- |
 | Yanıt gönderiliyor | Basılan düğme yükleniyor, öbürü kapalı |
-| Kabul edildi | İkili kalır; düğmelerin yerinde `swap.accepted`. Görev satırlarının sorumlusu yerinde değişir |
-| "Bu sefer olmasın" | İkilinin ve düğmelerin yerinde `swap.declined` |
-| Geri çekildi, düştü ya da işlerden biri değişti | Aynı yerde `swap.closed` |
+| Kabul edildi | İkili kalır; yazı alanının ve düğmelerin yerinde `swap.accepted`. Görev satırlarının sorumlusu yerinde değişir |
+| "Bu sefer olmasın" | İkilinin, yazı alanının ve düğmelerin yerinde `swap.declined` |
+| Geri çekildi, düştü, işlerden biri değişti ya da gönderen evden ayrıldı | Aynı yerde `swap.closed` |
 | Yanıtlarken E18 | Aynı yerde E18 |
 | E8, E9 | 3. sıradaki yazı alanında, onun yerine `danger` renginde; aynı düğme yineler |
-| İşin yalnızca adı değişti | Yeni ad yerinde görünür |
+| İşin yalnızca adı değişti | Yeni ad yerinde görünür; kartı uzatacaksa liste yeniden kurulunca |
 
+- **Kapanan istekte metin, nasıl kapandığına göre seçilir:** Kişi kabul ettiyse `swap.accepted`, reddettiyse `swap.declined`, yalnızca öbür durumlarda `swap.closed`. Yanıtı kaybolup E8 ya da E9 görmüş olsa da, öbür telefonundan yanıtlamış olsa da böyledir.
+- **Kişinin isteği sürerken** gelen canlı haber kartı değiştirmez; isteğin yanıtı beklenir. Gönderenin geri çekmesinde de böyledir.
+- **Açık kart da büyümez ya da küçülmez:** İş adı uzarsa ya da oyunlaştırma açılıp puan eklenirse, kartı uzatan yazı liste yeniden kurulunca gelir. Yazı kısalırsa kartın yüksekliği korunur.
 - **Kapanan kart küçülmez ve kalkmaz:** yüksekliği, düğmeler varkenki hâlinde kilitlenir. Kart, liste yeniden kurulunca kalkar. Böylece düğmeye iki kez dokunan kişi alttaki işi tamamlamaz.
 - **Birden çok istek:** Her biri kendi kartında, son günü yakın olan üstte. Ana düğme her kartta aynıdır; "ekran başına bir ana düğme" kuralının istisnasıdır.
 
@@ -121,33 +124,40 @@ Başka ekran açılmaz, onay ve gerekçe sorulmaz.
 5. Bekleyen istek kartı
 6. Üstte yer bulamayan hafta şeridi
 
-- Davet kartı tek üyeyi, takas iki üyeyi gerektirir; ikisi birlikte görünmez. İkinci kişi ekran açıkken katılırsa davet kartı bugünkü gibi davranır, istek çubukla haber verilir.
+- Davet kartı tek üyeyi, takas iki üyeyi gerektirir; ikisi birlikte görünmez. Diğer kişi ekran açıkken ayrılırsa kapanan istek kartı yerinde kalır, davet kartı liste yeniden kurulunca onun yerine gelir. İkinci kişi ekran açıkken katılırsa davet kartı bugünkü gibi davranır, istek çubukla haber verilir.
 - Karşılama kartı varken şerit listenin altına iner: davet kartındaki kural. Yer değiştirme yalnızca liste yeniden kurulunca olur.
 
 **İşler parmağın altından kaymaz.** Kart ekran açıkken işlerin üstüne girmez. Liste yeniden kurulunca gelir (`bugun.md`, "Tamamlama"); kişi ekrana henüz dokunmadıysa ilk güncel veriyle de gelir. Öbür durumda **haber çubuğu** çıkar.
 
 ### Haber çubuğu
-Alt menünün `sm` üstünde sabit tek satır: `surface`, kenarlık `outline`, `radius.md`, iç boşluk yatay `md`, en az 52px, ekran kenarından `md` içeride. İçeriğin üstünde durur, hiçbir şeyi itmez; son satır altında kalmasın diye listenin dibine çubuk kadar boşluk eklenir.
+Alt menünün `sm` üstünde sabit tek satır: `surface`, kenarlık `outline`, `radius.md`, iç boşluk yatay `md`, en az 52px, ekran kenarından `md` içeride. İçeriğin üstünde durur, hiçbir şeyi itmez; son satır altında kalmasın diye listenin dibine çubuk kadar boşluk eklenir. Çubuk kalksa da bu boşluk liste yeniden kurulana kadar kalır: içerik kısalırsa dipteki kişinin satırları parmağının altından kayar.
 
 | Ne oldu | Metin | Düğme |
 | --- | --- | --- |
-| Gelen istek | `swap.arrived` | `swap.show`: liste yeniden kurulur, ekran başa kayar, kart görünür. Çubuğun tamamı dokunulur |
+| Gelen istek | `swap.arrived` | `swap.show`: liste yeniden kurulur, ekran başa kayar, kart görünür. |
 | Gönderdiği istek kabul edildi | `swap.accepted` | `swap.ok` |
 | Kabul edilmedi ya da düştü | `swap.failed` | `swap.ok` |
-| Geri çektiği istek kapandı | `swap.withdrawn` | `swap.ok` |
 
-Aynı anda bir çubuk vardır; gelen istek öndedir. Kendiliğinden kaybolmaz, liste yeniden kurulunca ya da istek kapanınca kalkar. Düğmesi işlerin üstüne denk gelse de yalnızca gösterir ya da kapatır; yanlış dokunuş bir şeyi değiştirmez. Çubuk yalnızca "Bugün"dedir.
+Aynı anda bir çubuk vardır; gelen istek öndedir. Kendiliğinden kaybolmaz, liste yeniden kurulunca ya da istek kapanınca kalkar. Yalnızca düğmesi dokunulur (en az 44x44). Çubuğun geri kalanına dokunmak bir şey yapmaz ve alttaki satıra da geçmez; art arda iş tamamlayan kişinin listesi kendiliğinden yeniden dizilmez. Çubuk yalnızca "Bugün"dedir.
 
 ## Gönderen
 **Bekleyen istek kartı:** Karşılama kartıyla aynı görünüm, işlerin **altında**: `swap.pending` (`heading`), takas ikilisi, `swap.lastDay` ve `swap.lastDayHint` (`caption`, `textMuted`), ikincil düğme `swap.withdraw`. İki istek varsa iki kart.
 
-- **Geri çekme:** Onay sorulmaz. Düğme yükleniyor (`swap.withdrawing`), sonra kart hemen kalkar ve çubukta `swap.withdrawn` yazar. E8, E9 düğmenin üstünde. Bu sırada yanıtlandıysa kart kalkar, çubukta E18 yazar, satırlar güncellenir.
-- Kart işlerin altında olduğu için kalkması işleri kaydırmaz.
+- **Geri çekme:** Onay sorulmaz. Düğme yükleniyor (`swap.withdrawing`), sonra sonuç kartın içinde yazar. E8, E9 düğmenin üstünde.
+- **Kapanan kart kalkmaz:** Karşılama kartı gibi yüksekliğini korur, sonucu kendi içinde yazar ve liste yeniden kurulunca kalkar. Başlığı `swap.form.title` olur, çünkü artık yanıt beklemez. Kart işlerin altındadır ama liste dipteyken içerik kısalırsa satırlar yine kayar. Hata kutusu kartı uzattıysa, kutu kalkınca da kart kısalmaz.
 
-**Sonuç, bir kez:** "Bugün" açıksa çubukta, değilse "Bugün" ilk açıldığında üstteki mesaj kutusunda (bilgi): kabulde `swap.accepted`, ret ve düşmede `swap.failed`. Ret ile düşme ayırt edilmez; ad ve neden yazmaz. Gösterilince görüldü sayılır, öbür telefonda ya da sonraki açılışta yinelenmez. Kutuda başka mesaj varsa sonuç sıradaki açılışı bekler. Birden çok aynı sonuç tek cümledir.
+| Nasıl kapandı | Kartta |
+| --- | --- |
+| Geri çekti (yanıtı kaybolsa ya da öbür telefonundan çekse de) | İkilinin, son günün ve düğmenin yerinde `swap.withdrawn` |
+| Kabul edildi | İkili kalır; son günün ve düğmenin yerinde `swap.accepted` |
+| Reddedildi, düştü ya da işlerden biri değişti | İkilinin, son günün ve düğmenin yerinde `swap.failed` |
+| Diğer kişi evden ayrıldı | Aynı yerde `swap.closed`; çubuk çıkmaz |
+| Geri çekerken E18 | Aynı yerde E18; görev satırları güncellenir, kabul edildiyse çubukta `swap.accepted` |
+
+**Sonuç, bir kez:** "Bugün" açıksa çubukta (kart ekranın dışında kalmış olabilir; kartta da yazması ikinci kez sayılmaz), değilse "Bugün" ilk açıldığında üstteki mesaj kutusunda (bilgi). Eldeki liste hemen görünür, sonuç sunucudan sonra gelir; kişi bu arada ekrana dokunduysa kutu değil çubuk çıkar. Metin: kabulde `swap.accepted`, ret ve düşmede `swap.failed`. Ret ile düşme ayırt edilmez; ad ve neden yazmaz. Gösterilince görüldü sayılır, öbür telefonda ya da sonraki açılışta yinelenmez. Kutuda başka mesaj varsa sonuç sıradaki açılışı bekler. Birden çok aynı sonuç tek cümledir.
 
 ## Takas edilmiş iş
-- **Satır ("Bugün", "Görevler"):** Sorumlu adının yerinde `task.assignee.swapped`: "Sen (takas)". İşaret yeni sorumlununkidir. Ayrı satır, renk ya da simge eklenmez, bu yüzden satır uzamaz. Ekran açıkken uzun ad yüzünden alt satıra taşacaksa o an yalnızca ad değişir, "(takas)" liste yeniden kurulunca gelir.
+- **Satır ("Bugün", "Görevler"):** Sorumlu adının yerinde `task.assignee.swapped`: "Sen (takas)". İşaret yeni sorumlununkidir. Ayrı satır, renk ya da simge eklenmez, bu yüzden satır uzamaz. Ekran açıkken uzun ad yüzünden alt satıra taşacaksa o an yalnızca ad değişir, "(takas)" liste yeniden kurulunca gelir. 320 genişlikte 20 karakterlik boşluksuz ad tek başına da taşabilir ("Sen" yerine gelince); bu, #121 ile aynı sorundur ve oradaki çözüm bu satırda da kullanılır: ekran açıkken satır uzamaz.
 - **Tamamlama:** Dairenin ön seçimi her zamanki gibi `task.choose.me`. Tamamlanınca satırda kimin yaptığı yazar, "(takas)" kalkar; satırın yüksekliği, puanın ve "Geri al"ın yeri `bugun.md`deki gibidir. Geri alınınca "(takas)" döner.
 - Gecikirse de yeni sorumlusunda ve işaretiyle kalır. Görevin yeni dönemi gelince işaret kalkar, mesaj çıkmaz.
 - Görev silinir ya da yeniden düzenlenirse o işin işareti kalkar, öbürününki kalır; ayrıca haber verilmez.
@@ -156,8 +166,8 @@ Aynı anda bir çubuk vardır; gelen istek öndedir. Kendiliğinden kaybolmaz, l
 - **Takas bilgisi alınamadı:** İş listesi onu beklemez ve hatasından etkilenmez. Kart, nokta ve çubuk çıkmaz, hata yazmaz; sonraki yenilemede yeniden istenir.
 - **Çevrimdışı:** Ekrandaki kartlar ve düğmeler kalır; istek başarısızsa E8 kendi yerinde. Yanıt sonraya saklanmaz.
 - **Gün değişti:** Liste yeniden kurulur; düşen istek kalkar, gönderen `swap.failed` görür.
-- **Oyunlaştırma değişti:** Takas sürer; yalnızca puan yazısı gelir ya da gider. Açık kartta yükseklik kilidi korunur.
-- **Diğer kişi evden ayrıldı:** İstek kartları kapanır, işaretler kalkar; ayrıca takas mesajı çıkmaz.
+- **Oyunlaştırma değişti:** Takas sürer; yalnızca puan yazısı gelir ya da gider. Kartın yüksekliği değişmez ("Karşılama kartı").
+- **Diğer kişi evden ayrıldı:** İki kişinin istek kartlarında da `swap.closed` yazar, işaretler kalkar; çubuk ya da mesaj kutusu çıkmaz. Kartların yerini liste yeniden kurulunca davet kartı alır.
 
 ## Büyük yazı ve dar telefon
 - İkili alt alta iner, düğme yazıları alt satıra geçer, panelin içi kayar. Hiçbir metin kesilmez.
@@ -166,7 +176,7 @@ Aynı anda bir çubuk vardır; gelen istek öndedir. Kendiliğinden kaybolmaz, l
 
 ## Ekran okuyucu
 - İkilinin her kutusu tek öğe: "Sen yapacaksın: Yerleri sil, bugün, zor, 20 puan".
-- Karşılama kartının başlığı başlık rolündedir. Düğmeler `swap.buttonLabel` ile okunur: "Kabul et: Yerleri sil, Çamaşırları yıka" (önce kendi yapacağı). Yanıttan sonra sonuç duyurulur, odak kartın başlığına gelir.
+- Karşılama kartının başlığı başlık rolündedir. Düğmeler `swap.buttonLabel` ile okunur: "Kabul et: Yerleri sil, Çamaşırları yıka" (önce kendi yapacağı). Yanıttan ve geri çekmeden sonra sonuç bir kez duyurulur, odak kartın başlığına gelir. Aynı sonuç hem kartta hem çubuktaysa bir kez duyurulur.
 - Çubuk çıkınca metni bir kez duyurulur, odak yerinden oynamaz; sırada mesaj kutusundan hemen sonradır. `swap.show` odağı kartın başlığına taşır. "Diğer telefondaki değişiklik duyurulmaz" kuralının istisnasıdır.
 - Kapalı `swap.action`: etiketi düğme, ipucu neden.
 - Özet açılınca odak başlığında, kapanınca açan satırdadır. Liste satırı: ad, gün, zorluk.
