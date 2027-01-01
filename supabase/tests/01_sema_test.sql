@@ -19,7 +19,8 @@ select columns_are('private', 'tasks',
     'assignee_member_id', 'create_request_id', 'created_at', 'deleted_at'], 'tasks sütunları (puan yok)');
 select columns_are('private', 'task_completions',
   array['id', 'task_id', 'request_id', 'period_start', 'completed_at', 'completed_on', 'together',
-    'done_by', 'done_with', 'undone_at'], 'task_completions sütunları (puan yok)');
+    'done_by', 'done_with', 'undone_at', 'difficulty', 'backfilled', 'thanked_at', 'thanked_by'],
+  'task_completions sütunları (puan saklanmaz)');
 select columns_are('private', 'expenses',
   array['id', 'household_id', 'create_request_id', 'amount', 'category', 'spent_on', 'note',
     'paid_from_shared', 'payer_user_id', 'created_at'], 'expenses sütunları (ekleyen tutulmaz)');
@@ -94,11 +95,11 @@ select results_eq(
       ('private.complete_task'), ('private.create_household'), ('private.create_task'),
       ('private.current_household_id'), ('private.delete_household'), ('private.delete_task'),
       ('private.get_my_household'), ('private.get_tasks'), ('private.join_household'), ('private.leave_household'),
-      ('private.renew_invite_code'), ('private.undo_completion'), ('private.update_display_name'), ('private.update_task'),
+      ('private.renew_invite_code'), ('private.thank_completion'), ('private.undo_completion'), ('private.update_display_name'), ('private.update_task'),
       ('public.complete_task'), ('public.create_household'), ('public.create_task'),
       ('public.delete_household'), ('public.delete_task'), ('public.get_my_household'),
       ('public.get_tasks'), ('public.join_household'), ('public.leave_household'), ('public.renew_invite_code'),
-      ('public.undo_completion'), ('public.update_display_name'), ('public.update_task'),
+      ('public.thank_completion'), ('public.undo_completion'), ('public.update_display_name'), ('public.update_task'),
       ('private.create_expense'), ('private.delete_expense'), ('private.get_expenses'),
       ('private.remove_budget'), ('private.set_budget'), ('private.update_expense'),
       ('public.create_expense'), ('public.delete_expense'), ('public.get_expenses'),

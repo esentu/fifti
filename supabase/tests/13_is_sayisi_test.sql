@@ -111,10 +111,10 @@ select ok(pg_temp.ozet(1)::text !~ 'Gizli|Çöp|Cam|Süpürge', 'Yanıtta görev
 
 -- Yanıtın alanları
 select is((select array_agg(k order by k) from jsonb_object_keys(pg_temp.ozet(1)) k),
-  array['current_month', 'day_ends_at', 'done_together', 'household_id', 'includes_former', 'members', 'month', 'ok', 'today', 'total', 'view'],
+  array['current_month', 'day_ends_at', 'done_together', 'household_id', 'includes_former', 'includes_thanks', 'members', 'month', 'ok', 'today', 'total', 'view'],
   'Yarış yanıtında fazladan alan yok');
 select is((select array_agg(k order by k) from jsonb_object_keys(pg_temp.ozet(1) #> '{members,0}') k),
-  array['count', 'display_name', 'is_me', 'member_id'], 'Üyede fazladan alan yok');
+  array['count', 'display_name', 'is_me', 'member_id', 'place', 'points'], 'Üyede fazladan alan yok');
 select is(jsonb_path_query_array(pg_temp.ozet(k), '$.members[*].is_me'), ben::jsonb, format('Kişi %s kendini tanır, sıra aynı', k))
 from (values (1, '[false, true]'), (2, '[true, false]')) v(k, ben);
 select pg_temp.ayar(false);
@@ -173,7 +173,7 @@ select is(pg_temp.ikisi('2027-03-01'), 'yarış 1: Kisi2 1, Kisi1 0 | ortak 1', 
 
 -- Katılma ayı (H23.1): 2 ekim 20'de katıldı
 select is(pg_temp.hal(1, '2026-10-01') || ' / ' || pg_temp.hal(1, '2026-09-30'), 'yarış 0: Kisi1 0, Kisi2 0 / ortak 0', 'Son katılanın ayında yarış, önceki ayda ortak');
-select ok(not pg_temp.ozet(k, '2026-09-01') ?| array['members', 'done_together', 'includes_former'], format('Katılma öncesi ayda kişi %s kişi sayısı almaz', k)) from (values (1), (2)) v(k);
+select ok(not pg_temp.ozet(k, '2026-09-01') ?| array['members', 'done_together', 'includes_former', 'includes_thanks'], format('Katılma öncesi ayda kişi %s kişi sayısı almaz', k)) from (values (1), (2)) v(k);
 -- Katılma ayı da evin saat dilimiyledir
 update public.household_members set joined_at = '2026-10-31 21:30+00' where user_id = '00000000-0000-0000-0000-000000000002';
 select is(pg_temp.hal(1, '2026-10-01') || ' / ' || pg_temp.hal(1, '2026-11-01'), 'ortak 0 / yarış 6: Kisi2 4, Kisi1 3 +birlikte', 'UTC''de ekim, evde kasım olan katılma kasımdır');
@@ -187,14 +187,14 @@ select is(pg_temp.hal(1), 'yarış 2: Kisi1 2, Kisi2 1 +birlikte', 'Ayrılmadan 
 select is(pg_temp.cagir(2, $$public.leave_household('11111111-0000-0000-0000-000000000002')$$) ->> 'ok', 'true', 'Kişi 2 ayrılır');
 select is(pg_temp.ikisi(), 'ortak 2 | ortak 2', 'Tek üyeli evde ayar açıkken de ortak, toplam aynı (H24.6)');
 select is(pg_temp.hal(1, '2026-12-01'), 'ortak 26', 'Geçmiş ay da ortak ve aynı toplam');
-select ok(not pg_temp.ozet(1) ?| array['members', 'done_together', 'includes_former'], 'Tek üyeli evde kişi sayısı yanıtta yok');
+select ok(not pg_temp.ozet(1) ?| array['members', 'done_together', 'includes_former', 'includes_thanks'], 'Tek üyeli evde kişi sayısı yanıtta yok');
 select is(pg_temp.hal(2), 'no_household', 'Ayrılan, eski evin sayısını okuyamaz');
 insert into public.household_members (id, household_id, user_id, slot, joined_at) values
   ('11111111-0000-0000-0000-000000000004', '00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-000000000004', 2, '2027-05-15 12:00+03');
 select is(pg_temp.ikisi(), 'yarış 2: Kisi1 2, Kisi4 0 | ortak 2', 'Ayrılanla birlikte yapılan: toplamda 1, yalnızca şu anki üyeye 1, iki cümle de çıkmaz');
 -- Ayrılanın tek başına yaptığı iş
-insert into private.task_completions (task_id, request_id, completed_at, completed_on, together, done_by)
-values (pg_temp.gorev('Çöp'), pg_temp.istek('ayrilanin'), '2027-05-09 12:00+03', '2027-05-09', false, '00000000-0000-0000-0000-000000000002');
+insert into private.task_completions (task_id, request_id, completed_at, completed_on, difficulty, together, done_by)
+values (pg_temp.gorev('Çöp'), pg_temp.istek('ayrilanin'), '2027-05-09 12:00+03', '2027-05-09', 'easy', false, '00000000-0000-0000-0000-000000000002');
 select is(pg_temp.ikisi(), 'yarış 3: Kisi1 2, Kisi4 0 +ayrılan | ortak 3', 'Ayrılanın tek başına yaptığı toplamda sayılır, kimseye yazılmaz');
 select ok(pg_temp.ozet(1)::text !~ 'Kisi2|000000000002', 'Yanıtın hiçbir yerinde ayrılan yok');
 select is(pg_temp.ozet(4) -> 'total', pg_temp.ozet(1) -> 'total', 'Sonradan katılan aynı toplamı görür (H24.7)');
@@ -222,8 +222,8 @@ update public.household_members set joined_at = '2027-06-01 00:00+03' where user
 select is(pg_temp.hal(6, '2027-05-01') || ' / ' || pg_temp.hal(6), 'ortak 5 / yarış 0: Kisi1 0, Kisi6 0', 'Son katılma geçerlidir: önceki ayda yalnızca toplam');
 
 -- İkisi de 0, toplam değil (H23.7). Kuran ayrılınca 2. koltuktaki önce katılandır.
-insert into private.task_completions (task_id, request_id, completed_at, completed_on, together)
-values (pg_temp.gorev('Çöp'), pg_temp.istek('bagsiz'), '2027-06-05 12:00+03', '2027-06-05', true);
+insert into private.task_completions (task_id, request_id, completed_at, completed_on, difficulty, together)
+values (pg_temp.gorev('Çöp'), pg_temp.istek('bagsiz'), '2027-06-05 12:00+03', '2027-06-05', 'easy', true);
 select is(pg_temp.hal(1), 'yarış 1: Kisi1 0, Kisi6 0 +ayrılan', 'Hiçbir şu anki üyenin yapmadığı iş, birlikte olsa da ayrılanındır');
 delete from public.household_members where user_id = '00000000-0000-0000-0000-000000000001';
 insert into public.household_members (household_id, user_id, slot, joined_at) values

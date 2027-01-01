@@ -263,7 +263,7 @@ sequenceDiagram
 
 - Haberin içinde görev adı ya da kişi bilgisi yoktur; yalnızca "yenile" der.
 - Uygulama kapalıysa ya da arka plandaysa haber gelmez; açılınca liste yenilenir. Telefon bildirimi henüz yoktur.
-- Ekleme, düzenleme, silme, geri alma, katılma, ayrılma ve ad değiştirme de aynı yolla duyurulur.
+- Ekleme, düzenleme, silme, geri alma, teşekkür, katılma, ayrılma ve ad değiştirme de aynı yolla duyurulur.
 
 ---
 
@@ -421,14 +421,20 @@ erDiagram
     uuid done_by
     uuid done_with
     timestamp undone_at
+    text difficulty
+    uuid thanked_by
+    timestamp thanked_at
   }
 ```
 
 - **Kim neyi okur:** `profiles`, `households` ve `household_members` `public` şemasındadır; RLS yalnızca kişinin kendi evini gösterir. Öbür tablolar `private` şemasındadır, API'den ulaşılmaz. Uygulama doğrudan yalnızca `profiles`'tan evi olmayan kişinin kendi adını okur; gerisini fonksiyonla alır.
 - `assignee_member_id` boşsa görev "Birlikte"dir; üyelik silinince kendiliğinden boşalır.
-- `done_by` ve `done_with` üyeliğe değil hesaba bağlıdır; kişi ayrılsa da kalır, hesap silinince boşalır.
+- `done_by`, `done_with` ve `thanked_by` üyeliğe değil hesaba bağlıdır; kişi ayrılsa da kalır, hesap silinince boşalır.
 - Silinen görev (`deleted_at`) ve geri alınan kayıt (`undone_at`) satır olarak durur. Ev silinince hepsi gider.
 - Ayın biten iş sayısı saklanmaz; `get_month_chores` kayıtlardan hesaplar. Kişi kişi sayı yalnızca yarış görünümünde döner: ayar açık, iki üye var ve bakılan ay ikisinin de katıldığı aydan önce değil. Yoksa yalnızca evin toplamı döner.
+- **Puan saklanmaz.** `chore_points` işin puanını kayıttaki `difficulty` ile hesaplar (tamamlandığı andaki zorluk) ve "gerektiğinde" günde 2 sınırını uygular; `thanks_points` teşekkürün 2 puanını verir. Kişi puanı yalnızca `point_events` görünümünden toplanır: geri alınmamış her iş için yapan kişi başına bir satır. Evin puanı `chore_points` toplamıdır, her iş bir kez.
+- Teşekkür kaydın üstündedir (`thanked_at`, `thanked_by`); bu yüzden iş başına en çok birdir ve geri almayla birlikte kalkar. `backfilled`, puandan önceki kayıttır: zorluğu görevden dolduruldu, teşekkür edilemez.
+- Oyunlaştırma kapalıyken `completion_json` puan ve teşekkür (`game`) döndürmez, `thank_completion` reddeder.
 - Görevin durumu (`overdue`, `due`, `done` ...) saklanmaz; `private.tasks_json` her okumada hesaplar.
 
 ### Gider ve bütçe
@@ -483,7 +489,7 @@ sequenceDiagram
   Note over U: listeyi günceller
 ```
 
-- Kilit sırası her yerde aynıdır: kişi, ev, evin satırları. Hesap silme bir fonksiyon değildir; aynı sırayı `profiles` tetikleyicisi `lock_homes_of_deleted_profile` sağlar. Hesaba bağlanan yeni bir tablo eklenirse o tablonun evi de tetikleyiciye eklenir.
+- Kilit sırası her yerde aynıdır: kişi, ev, evin satırları. Hesap silme bir fonksiyon değildir; aynı sırayı `profiles` tetikleyicisi `lock_homes_of_deleted_profile` sağlar. Hesaba bağlanan yeni bir tablo ya da sütun eklenirse onun evi de tetikleyiciye eklenir.
 - `public` fonksiyonlar yalnızca aynı adlı `private` fonksiyonu çağırır; kural `private`'takindedir.
 - Beklenen hatalar HTTP 200 ile `ok: false` ve `error` olarak döner. Hata adını ekrandaki metne [household.ts](../src/lib/household.ts), [tasks.ts](../src/lib/tasks.ts), [expenses.ts](../src/lib/expenses.ts) ve [month-chores.ts](../src/lib/month-chores.ts) çevirir.
 - Sözleşme: [ev-fonksiyonlari.md](api/ev-fonksiyonlari.md), [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md), [gider-fonksiyonlari.md](api/gider-fonksiyonlari.md), [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md).
@@ -509,7 +515,7 @@ Her kişinin kendi kanalı vardır (`user:` ve hesap kimliği). Alıcıları her
 | Ne değişince | Tetikleyicinin fonksiyonu | Haber | Kime |
 | --- | --- | --- | --- |
 | `tasks` ekleme, güncelleme | `notify_tasks_changed` | `tasks_changed` | Evdekiler |
-| `task_completions` ekleme, güncelleme | `notify_completions_changed` | `tasks_changed` | Evdekiler |
+| `task_completions` ekleme, güncelleme (teşekkür de) | `notify_completions_changed` | `tasks_changed` | Evdekiler |
 | `expenses`, `budgets` ekleme, güncelleme, silme | `notify_expenses_changed` | `expenses_changed` | Evdekiler |
 | `household_members` ekleme, silme | `notify_household_changed` | `household_changed` | Evdekiler ve çıkan kişi |
 | `profiles` içinde ad | `notify_name_changed` | `household_changed` | Kişi ve ev arkadaşı |
@@ -561,6 +567,7 @@ Satırı bul, soldan sağa ilerle. "Sunucu" sütunundaki fonksiyonun güncel hâ
 | Günün ne zaman değiştiği, saat dilimi | [home-create.tsx](../app/%28no-home%29/home-create.tsx), [use-tasks.ts](../src/hooks/use-tasks.ts) | `household_today`, `valid_timezone` | "Kavramlar", H11.9 | [today-test.tsx](../src/__tests__/today-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
 | Tamamlama, dairenin hazır seçimi | [today-row.tsx](../src/components/today-row.tsx), [task-sheet.tsx](../src/components/task-sheet.tsx), [use-task-actions.ts](../src/hooks/use-task-actions.ts) | `complete_task` | H11, [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
 | Geri alma | [use-task-actions.ts](../src/hooks/use-task-actions.ts), [completion-line.tsx](../src/components/completion-line.tsx), [last-completion-card.tsx](../src/components/last-completion-card.tsx) | `undo_completion`, `completion_json` | H12, [bugun.md](design/bugun.md), [gorev-formu.md](design/gorev-formu.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [tasks-test.tsx](../src/__tests__/tasks-test.tsx), [07_gorevler_test.sql](../supabase/tests/07_gorevler_test.sql) |
+| İşin puanı, günde 2 sınırı, teşekkür | Ekranı henüz yok | `chore_points`, `thanks_points`, `thank_completion`, `thanks_obstacle`, `completion_json`, `complete_task` (zorluğu yazar) | H26, H28, [puanli-oyun.md](specs/puanli-oyun.md), [bugun.md](design/bugun.md) | [15_puan_test.sql](../supabase/tests/15_puan_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 | "Sen yaptın", "Evden ayrılan kişi" | [use-done-by.ts](../src/i18n/use-done-by.ts) | `person_json` | H14.5, [bugun.md](design/bugun.md) | [today-test.tsx](../src/__tests__/today-test.tsx), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql) |
 | Canlı haber | [live-updates.ts](../src/lib/live-updates.ts), [use-live-connection.ts](../src/session/use-live-connection.ts), [use-tasks.ts](../src/hooks/use-tasks.ts) | `notify_users` ve 6. bölümdeki tablo | H12.5, [gorev-fonksiyonlari.md](api/gorev-fonksiyonlari.md) | [live-test.tsx](../src/__tests__/live-test.tsx), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 
@@ -588,6 +595,7 @@ Sözleşme: [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md). Bakılan ay, "Gi
 | Ekran, aylar, hata ve yüklenme | [month-summary.tsx](../app/%28has-home%29/month-summary.tsx), [month-navigation.tsx](../src/components/month-navigation.tsx), [summary-card.tsx](../src/components/summary-card.tsx) | - | H21, H24, [ayin-ozeti.md](design/ayin-ozeti.md) | [month-summary-test.tsx](../src/__tests__/month-summary-test.tsx) |
 | Kategori toplamları | [expenses.ts](../src/lib/expenses.ts) (`categoryTotals`), [money-card.tsx](../src/components/money-card.tsx) | `get_expenses` | H22, [ayin-ozeti.md](design/ayin-ozeti.md) | [month-chores-test.ts](../src/lib/__tests__/month-chores-test.ts), [summary-layout-test.tsx](../src/components/__tests__/summary-layout-test.tsx) |
 | Ayın biten işleri, yarış ya da ortak görünüm | [month-chores.ts](../src/lib/month-chores.ts), [use-month-chores.ts](../src/hooks/use-month-chores.ts), [chores-card.tsx](../src/components/chores-card.tsx), [use-chore-texts.ts](../src/i18n/use-chore-texts.ts) | `get_month_chores` | H23, [katki-ve-butce.md](specs/katki-ve-butce.md), [ayin-ozeti.md](design/ayin-ozeti.md) | [month-summary-test.tsx](../src/__tests__/month-summary-test.tsx), [month-chores-test.ts](../src/lib/__tests__/month-chores-test.ts), [13_is_sayisi_test.sql](../supabase/tests/13_is_sayisi_test.sql) |
+| Puanlı yarış | Ekranı henüz yok; eski ekran iş sayısıyla sürer | `get_month_chores` (`points`, `place`, `includes_thanks`), `point_events` | H27, [puanli-oyun.md](specs/puanli-oyun.md), [ayin-ozeti.md](design/ayin-ozeti.md) | [15_puan_test.sql](../supabase/tests/15_puan_test.sql) |
 | Oyunlaştırma ayarı | [settings.tsx](../app/settings.tsx), [game-setting.tsx](../src/components/game-setting.tsx), [use-game-setting.ts](../src/hooks/use-game-setting.ts) | `get_game_setting`, `set_game_enabled`, `notify_game_changed` | H25, [ayarlar.md](design/ayarlar.md) | [game-setting-test.tsx](../src/__tests__/game-setting-test.tsx), [14_oyunlastirma_test.sql](../supabase/tests/14_oyunlastirma_test.sql), [api-ve-yaris-testi.sh](../supabase/scripts/api-ve-yaris-testi.sh), [canli-baglanti-testi.mjs](../supabase/scripts/canli-baglanti-testi.mjs) |
 
 ### Her yeri ilgilendirenler
@@ -600,7 +608,7 @@ Sözleşme: [ozet-fonksiyonlari.md](api/ozet-fonksiyonlari.md). Bakılan ay, "Gi
 | Görünüm ve dil seçimi | [settings.tsx](../app/settings.tsx), [preferences.ts](../src/lib/preferences.ts), [appearance.ts](../src/theme/appearance.ts), [index.ts](../src/i18n/index.ts) | [ayarlar.md](design/ayarlar.md) | [settings-test.tsx](../src/__tests__/settings-test.tsx), [settings-cold-start-test.tsx](../src/__tests__/settings-cold-start-test.tsx) |
 | Tarih yazımı | [format-date.ts](../src/i18n/format-date.ts), [use-format-day.ts](../src/i18n/use-format-day.ts), [local-date.ts](../src/lib/local-date.ts) | [metinler.md](design/metinler.md) | [format-date-test.ts](../src/i18n/__tests__/format-date-test.ts), [local-date-test.ts](../src/lib/__tests__/local-date-test.ts) |
 | Bağlantı hatası, bekleme süresi | [call-function.ts](../src/lib/call-function.ts), [fetch-with-timeout.ts](../src/lib/fetch-with-timeout.ts) | E8 ve E9, [hesap-ve-ev.md](specs/hesap-ve-ev.md) | [fetch-with-timeout-test.ts](../src/lib/__tests__/fetch-with-timeout-test.ts) |
-| Kim neyi görebilir (RLS, yetkiler) | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql), [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql), [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql), [20270101120000_oyunlastirma_ve_is_sayilari.sql](../supabase/migrations/20270101120000_oyunlastirma_ve_is_sayilari.sql) | G.3, G.7, G.10 | [01_sema_test.sql](../supabase/tests/01_sema_test.sql), [03_yalitim_test.sql](../supabase/tests/03_yalitim_test.sql), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql), [14_oyunlastirma_test.sql](../supabase/tests/14_oyunlastirma_test.sql) |
+| Kim neyi görebilir (RLS, yetkiler) | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql), [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql), [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql), [20270101120000_oyunlastirma_ve_is_sayilari.sql](../supabase/migrations/20270101120000_oyunlastirma_ve_is_sayilari.sql), [20270101130000_puan_ve_tesekkur.sql](../supabase/migrations/20270101130000_puan_ve_tesekkur.sql) | G.3, G.7, G.10, H32.7 | [01_sema_test.sql](../supabase/tests/01_sema_test.sql), [03_yalitim_test.sql](../supabase/tests/03_yalitim_test.sql), [08_gorev_yalitim_test.sql](../supabase/tests/08_gorev_yalitim_test.sql), [12_gider_yalitim_test.sql](../supabase/tests/12_gider_yalitim_test.sql), [14_oyunlastirma_test.sql](../supabase/tests/14_oyunlastirma_test.sql), [15_puan_test.sql](../supabase/tests/15_puan_test.sql) |
 | PR'da çalışan kontroller | [ci.yml](../.github/workflows/ci.yml), [veritabani.yml](../.github/workflows/veritabani.yml) | [CLAUDE.md](../CLAUDE.md) | - |
 | Simülatörde baştan sona deneme | [ev-akisi.yaml](../e2e/ev-akisi.yaml), [gorev-akisi.yaml](../e2e/gorev-akisi.yaml), [gider-akisi.yaml](../e2e/gider-akisi.yaml), [butce-akisi.yaml](../e2e/butce-akisi.yaml), [ayrilma-akisi.yaml](../e2e/ayrilma-akisi.yaml), [ev-arkadasi-akisi.yaml](../e2e/ev-arkadasi-akisi.yaml), [ozet-akisi.yaml](../e2e/ozet-akisi.yaml) | [e2e/README.md](../e2e/README.md) | - |
 
@@ -618,6 +626,9 @@ Bunlardan biri değişirse hepsi birlikte değişir; ekrandaki yazıda sayı ge�
 | Adlarda kenar boşluğu ve görünmeyen karakter | [validation.ts](../src/lib/validation.ts) | `trim_text`; `profiles_display_name_trimmed`, `profiles_display_name_visible`, `households_name_trimmed`, `households_name_visible`, `tasks_title_trimmed`, `tasks_title_visible` |
 | Şifre en az 8 | [validation.ts](../src/lib/validation.ts) | [config.toml](../supabase/config.toml) (yerel); buluttaki değer Supabase panelinde |
 | Geri alma 24 saat | Yalnızca yazılar | `undo_completion`, `completion_json` |
+| Teşekkür 24 saat | Yok | `thanks_obstacle` |
+| Kolay 5, orta 10, zor 20 puan | Ekranı henüz yok (görev formu yazacak) | `chore_points` |
+| Teşekkür 2 puan | Ekranı henüz yok (`summary.race.thanks` yazacak) | `thanks_points` |
 | Gider 0,01 - 1.000.000,00 TL | [money.ts](../src/lib/money.ts) | `expenses_amount_range` |
 | Bütçe 0,01 - 10.000.000,00 TL | [money.ts](../src/lib/money.ts) | `budgets_amount_range` |
 | Gider notu en çok 50 karakter | [validation.ts](../src/lib/validation.ts) | `expenses_note_length`, `clean_note` |
@@ -635,17 +646,18 @@ Uygulanmış bir migration yeniden çalışmaz; değişiklik yeni bir dosyayla g
 | [20261226000000_profil_ev_uyelik.sql](../supabase/migrations/20261226000000_profil_ev_uyelik.sql) | `current_household_id`, `delete_empty_household` |
 | [20261226120000_ev_fonksiyonlari.sql](../supabase/migrations/20261226120000_ev_fonksiyonlari.sql) | `trim_text`, `normalize_invite_code`, `generate_invite_code`, `issue_invite_code`, `invite_json`, `household_result`, `client_ip`, `too_many_join_attempts`, `purge_join_attempts`, `require_plain_join_request`, `get_my_household`, `renew_invite_code`, `try_join_household`, `join_household` |
 | [20261226130000_ip_kayitlarini_silme.sql](../supabase/migrations/20261226130000_ip_kayitlarini_silme.sql) | `purge_cron_history` |
-| [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql) | `lock_caller`*, `create_household`*, `valid_timezone`, `lock_home`, `clock`, `household_today`, `day_in_month`, `occurrences`, `pending_due`, `person_json`, `completion_json`, `tasks_json`, `task_result`, `failure`, `get_tasks`, `valid_assignee`, `create_task`, `update_task`, `delete_task`, `complete_task`, `undo_completion` |
+| [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql) | `lock_caller`*, `create_household`*, `valid_timezone`, `lock_home`, `clock`, `household_today`, `day_in_month`, `occurrences`, `pending_due`, `person_json`, `tasks_json`, `task_result`, `failure`, `valid_assignee`, `create_task`, `update_task`, `delete_task`, `undo_completion` |
 | [20261226150000_canli_duyuru.sql](../supabase/migrations/20261226150000_canli_duyuru.sql) | `notify_users`, `notify_tasks_changed`, `notify_completions_changed`, `notify_household_changed` |
 | [20261226160000_evden_ayrilma.sql](../supabase/migrations/20261226160000_evden_ayrilma.sql) | `delete_household`*, `leave_household` |
 | [20261226170000_ad_degistirme.sql](../supabase/migrations/20261226170000_ad_degistirme.sql) | `handle_new_user`*, `update_display_name`, `notify_name_changed` |
 | [20261226180000_giderler.sql](../supabase/migrations/20261226180000_giderler.sql) | `month_start`, `earliest_expense_date`, `clean_note`, `resolve_payer`, `expense_json`, `get_expenses`, `create_expense`, `update_expense`, `delete_expense`, `write_budget`, `set_budget`, `remove_budget`, `notify_expenses_changed` |
-| [20261226190000_hesap_silme_kilit_sirasi.sql](../supabase/migrations/20261226190000_hesap_silme_kilit_sirasi.sql) | `lock_homes_of_deleted_profile` |
-| [20270101120000_oyunlastirma_ve_is_sayilari.sql](../supabase/migrations/20270101120000_oyunlastirma_ve_is_sayilari.sql) | `get_game_setting`, `set_game_enabled`, `get_month_chores`, `notify_game_changed` |
+| [20261226190000_hesap_silme_kilit_sirasi.sql](../supabase/migrations/20261226190000_hesap_silme_kilit_sirasi.sql) | Yalnızca tetikleyici `lock_homes_before_delete` |
+| [20270101120000_oyunlastirma_ve_is_sayilari.sql](../supabase/migrations/20270101120000_oyunlastirma_ve_is_sayilari.sql) | `get_game_setting`, `set_game_enabled`, `notify_game_changed` |
+| [20270101130000_puan_ve_tesekkur.sql](../supabase/migrations/20270101130000_puan_ve_tesekkur.sql) | `chore_points`, `thanks_points`, `thanks_obstacle`, `thank_completion`, `completion_json`*, `get_tasks`*, `complete_task`*, `get_month_chores`*, `lock_homes_of_deleted_profile`*; görünüm `point_events` |
 
 \* Daha eski bir dosyada da geçer; oradaki `private` hâli geçersizdir.
 
-Aynı adlı `public` fonksiyon, `private` olanla aynı dosyadadır. Ayrı olanlar: `public.delete_household`, [20261226120000_ev_fonksiyonlari.sql](../supabase/migrations/20261226120000_ev_fonksiyonlari.sql). Girdi değişirse ikisi de değişir.
+Aynı adlı `public` fonksiyon, `private` olanla aynı dosyadadır. Ayrı olanlar: `public.delete_household`, [20261226120000_ev_fonksiyonlari.sql](../supabase/migrations/20261226120000_ev_fonksiyonlari.sql); `public.get_tasks` ve `public.complete_task`, [20261226140000_gorevler.sql](../supabase/migrations/20261226140000_gorevler.sql); `public.get_month_chores`, [20270101120000_oyunlastirma_ve_is_sayilari.sql](../supabase/migrations/20270101120000_oyunlastirma_ve_is_sayilari.sql). Girdi değişirse ikisi de değişir.
 
 ---
 

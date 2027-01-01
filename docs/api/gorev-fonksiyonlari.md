@@ -1,17 +1,18 @@
 # Görev fonksiyonları ve canlı bağlantı
 
-Kaynak: #29, `supabase/migrations/20261226140000_gorevler.sql` ve `20261226150000_canli_duyuru.sql`. Kriterler: `docs/specs/gorevler-ve-bugun.md`. Metin anahtarları: `docs/design/metinler.md`.
+Kaynak: #29, `supabase/migrations/20261226140000_gorevler.sql` ve `20261226150000_canli_duyuru.sql`; puan ve teşekkür #111, `20270101130000_puan_ve_tesekkur.sql`. Kriterler: `docs/specs/gorevler-ve-bugun.md`, `docs/specs/puanli-oyun.md` (H26, H28). Metin anahtarları: `docs/design/metinler.md`.
 
 Hepsi `supabase.rpc()` ile ve oturum açıkken çağrılır. Beklenen hatalar da HTTP 200 ile gelir: önce `error` nesnesine, sonra `data.ok` değerine bakılır (`src/lib/call-function.ts` içindeki `callFunction` gibi). Görev tabloları API'den okunamaz.
 
 | Fonksiyon | Girdi | Başarı | Olası `error` |
 | --- | --- | --- | --- |
-| `get_tasks` | yok | `household_id`, `timezone`, `today`, `day_ends_at`, `tasks` | `no_household` |
+| `get_tasks` | yok | `household_id`, `timezone`, `game_enabled`, `today`, `day_ends_at`, `tasks` | `no_household` |
 | `create_task` | `p_household_id`, `p_title`, `p_difficulty`, `p_repeat`, `p_request_id`; isteğe bağlı `p_weekday`, `p_month_day`, `p_assignee_member_id` | `task` | `not_member`, `task_deleted`, `member_left`, `invalid_input` |
 | `update_task` | `p_task_id`, `p_title`, `p_difficulty`, `p_repeat`, `p_weekday`, `p_month_day`, `p_assignee_member_id` | `task` | `not_found`, `task_deleted`, `member_left`, `invalid_input` |
 | `delete_task` | `p_task_id` | yalnızca `ok` | `not_found` |
 | `complete_task` | `p_task_id`, `p_due_on`, `p_together`, `p_request_id` | `task`, `already_completed` | `not_found`, `task_deleted`, `period_changed`, `member_left`, `invalid_input` |
 | `undo_completion` | `p_completion_id` | `task` | `not_found`, `task_deleted`, `too_late` |
+| `thank_completion` | `p_completion_id` | `task` | `not_found`, `game_disabled`, `task_deleted`, `completion_undone`, `not_thankable`, `member_left`, `too_late` |
 
 `update_task` ve `complete_task` girdilerinin hepsi gönderilir, boş olanlar `null` olarak. Eksik girdi HTTP 404 verir.
 
@@ -32,6 +33,13 @@ type Completion = {
   together: boolean;
   people: Person[]; // together ise 2, değilse 1
   can_undo: boolean; // 24 saat dolmadı; sunucunun saatine göre
+  game?: CompletionGame; // yalnızca oyunlaştırma açıkken; kapalıyken alan hiç yoktur
+};
+
+type CompletionGame = {
+  points: number; // satırda yazan puan, teşekkürün 2 puanı dahil; 0: bugünlük sınır doldu
+  // available: çağıran teşekkür edebilir, sent: çağıran etti, received: çağıranın işine edildi
+  thanks: 'available' | 'sent' | 'received' | null;
 };
 
 type Task = {
@@ -54,6 +62,7 @@ type GetTasksResult =
       ok: true;
       household_id: string;
       timezone: string; // evin saat dilimi, IANA adı
+      game_enabled: boolean; // evin oyunlaştırma ayarı
       today: LocalDate;
       day_ends_at: string; // ISO 8601, UTC
       tasks: Task[];
@@ -85,6 +94,7 @@ Tek `get_tasks` yanıtı "Bugün" ve "Görevler" ekranlarının ikisine de yeter
   "ok": true,
   "household_id": "72cc8346-fb7e-45cf-be3a-bc667f1eb6af",
   "timezone": "Europe/Istanbul",
+  "game_enabled": true,
   "today": "2026-12-26",
   "day_ends_at": "2026-12-26T21:00:00+00:00",
   "tasks": [
@@ -123,7 +133,8 @@ Tek `get_tasks` yanıtı "Bugün" ve "Görevler" ekranlarının ikisine de yeter
             { "member_id": "e4dbd166-21a6-4dfa-96d8-ca70da68cb0d", "display_name": "Barış", "is_me": false },
             { "member_id": "f3b7fd26-bbc2-4cea-aa1b-e2de7d8826d0", "display_name": "Ayşe", "is_me": true }
           ],
-          "can_undo": true
+          "can_undo": true,
+          "game": { "points": 5, "thanks": null }
         }
       ],
       "last_completion": { "id": "a76b7c0f-afa5-4715-b35a-3f8dff693768", "…": "yukarıdakiyle aynı nesne" }
@@ -132,7 +143,7 @@ Tek `get_tasks` yanıtı "Bugün" ve "Görevler" ekranlarının ikisine de yeter
 }
 ```
 
-`create_task`, `update_task` ve `undo_completion`: `{ "ok": true, "task": { … } }`; `task` yukarıdaki `Task` nesnesidir.
+`create_task`, `update_task`, `undo_completion` ve `thank_completion`: `{ "ok": true, "task": { … } }`; `task` yukarıdaki `Task` nesnesidir.
 
 `complete_task`, diğer kişi önce tamamladıysa (H11.5): hata yok, geçerli kayıt döner.
 ```json
@@ -163,11 +174,27 @@ const { data, error } = await supabase.rpc('complete_task', {
 - `already_completed: true` ise `task` güncel hâldir. İş dün kapanmışsa `task.status` yeni günün durumunu gösterir.
 - Tek üyeli evde `p_together: false` gönderilir; `true` gönderilirse `member_left` döner.
 
+## Puan ve teşekkür (oyunlaştırma açıkken)
+```ts
+await supabase.rpc('thank_completion', { p_completion_id: completion.id });
+```
+- **Puanı sunucu hesaplar.** Kolay 5, orta 10, zor 20; tamamlandığı andaki zorlukla. Birlikte yapılan işte `points` işin puanıdır, bir kez yazar. Uygulama toplamaz; yalnızca formdaki zorluk kutularında bu üç sayıyı yazar.
+- **`points: 0`** yalnızca "gerektiğinde" görevde, günün üçüncü ve sonraki tamamlamasındadır (`task.points.limit`). Öndeki bir tamamlama geri alınınca öbürlerinin puanı değişebilir; `task` yanıtındaki bütün `completed_today` yeniden çizilir.
+- **`thanks: 'available'`** ise teşekkür düğmesi görünür. Diğer kişi tek başına yapmış, 24 saat dolmamış ve daha teşekkür edilmemiştir; uygulama koşulları ayrıca hesaplamaz. Edilince iki telefonda `sent` ve `received` olur ve 24 saatten sonra da kalır.
+- Puandan önce yapılmış işler puanlıdır ama onlara teşekkür edilemez (`null`, H26.7).
+- **Yineleme:** İstek kimliği yoktur. Kayıt başına tek teşekkür vardır; yinelenen istek başarı döner, süre dolduktan sonra da.
+- Puansız işe de teşekkür edilir: `thanks` değişir, `points` iş puanlı olana kadar 0 kalır (H28.2).
+- **Oyun kapalıyken** `game` alanı hiç gelmez ve `thank_completion` `game_disabled` döner. Ayar kapanınca eldeki eski yanıttaki `game` de gösterilmez.
+- `game_enabled` listeyle birlikte gelir ki satırlar, form ve ayar aynı andaki hâli göstersin. Ayarı değiştirmek için `ozet-fonksiyonlari.md`.
+
 ## Hata → metin
 | `error` | No | Metin anahtarı | Sonra |
 | --- | --- | --- | --- |
 | `task_deleted` | E12 | `error.taskDeleted` | `get_tasks` |
-| `too_late` | E13 | `error.undoExpired` | `get_tasks` |
+| `too_late` (geri alma) | E13 | `error.undoExpired` | `get_tasks` |
+| `too_late` (teşekkür) | - | `thanks.expired` | `get_tasks` |
+| `completion_undone`, `game_disabled` | - | metin yok | `get_tasks` |
+| `not_thankable` | E9 | `error.unexpected` | Kendi işi, birlikte yapılan iş ya da puandan önceki kayıt; düğme görünmediği için beklenmez |
 | `member_left` | E14 | `error.memberLeft` | `get_my_household` ve `get_tasks` |
 | `period_changed` | - | metin yok | `get_tasks` |
 | `not_found`, `not_member`, `no_household` | E9 | `error.unexpected` | `get_my_household`: kişi artık o evde olmayabilir |
@@ -188,7 +215,7 @@ Sunucu, bir şey değişince o anki üyelerin her birine kendi kanalından haber
 
 | Olay | Ne değişti | Çağrılacak |
 | --- | --- | --- |
-| `tasks_changed` | Görev ekleme, düzenleme, silme, tamamlama, geri alma | `get_tasks` |
+| `tasks_changed` | Görev ekleme, düzenleme, silme, tamamlama, geri alma, teşekkür | `get_tasks` |
 | `household_changed` | Üye katıldı ya da ayrıldı, bir üyenin adı ya da evin oyunlaştırma ayarı değişti, ev silindi | `get_my_household` ve `get_tasks` |
 
 ```ts

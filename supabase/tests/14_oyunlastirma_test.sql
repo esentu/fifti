@@ -95,8 +95,8 @@ select is(pg_temp.sakli() || ' ' || pg_temp.sakli('b'), 'true false', 'İki evin
 select is(pg_temp.haberler(), 'yok', 'Reddedilen istek haber üretmez');
 insert into private.tasks (id, household_id, title, difficulty, repeat, start_date, create_request_id)
 values ('22222222-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000a', 'İş', 'easy', 'as_needed', current_date, gen_random_uuid());
-insert into private.task_completions (task_id, request_id, completed_at, completed_on, together, done_by)
-select '22222222-0000-0000-0000-000000000001', gen_random_uuid(), now(), private.household_today('00000000-0000-0000-0000-00000000000a'), false, '00000000-0000-0000-0000-000000000001'
+insert into private.task_completions (task_id, request_id, completed_at, completed_on, difficulty, together, done_by)
+select '22222222-0000-0000-0000-000000000001', gen_random_uuid(), now(), private.household_today('00000000-0000-0000-0000-00000000000a'), 'easy', false, '00000000-0000-0000-0000-000000000001'
 from generate_series(1, 3);
 select is(pg_temp.cagir(3, 'public.get_month_chores()') - array['today', 'day_ends_at', 'current_month', 'month'],
   '{"ok": true, "household_id": "00000000-0000-0000-0000-00000000000b", "view": "shared", "total": 0}'::jsonb, 'B, A''nın sayısını görmez (G.7)');

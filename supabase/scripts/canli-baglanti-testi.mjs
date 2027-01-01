@@ -165,6 +165,16 @@ async function calistir() {
     [...new Set([A, B].flatMap((k) => k.gelen.flatMap((h) => Object.keys(h.veri))))]);
   esit('Baris haberden sonra yeni ayarı okur', true, (await B.cagir('get_game_setting')).game_enabled);
   await duyurulur('aynı ayar', () => ayarla(B, true), [], [A, B, C]);
+  const { task: kolay } = await ekle(A, ev.id, 'Teşekkürlük');
+  const { task: yapilan } = await tamamla(A, kolay, false);
+  const tesekkur = () => B.cagir('thank_completion', { p_completion_id: yapilan.last_completion.id });
+  await bekle(SESSIZLIK_MS);
+  await duyurulur('teşekkür (H32.8)', tesekkur, [A, B], [C]);
+  esit('teşekkür haberi kendi kimliğinden başka veri taşımaz', ['id'],
+    [...new Set([A, B].flatMap((k) => k.gelen.flatMap((h) => Object.keys(h.veri))))]);
+  esit('Ayse haberden sonra teşekkürü okur', { points: 7, thanks: 'received' },
+    (await A.cagir('get_tasks')).tasks.find((t) => t.id === kolay.id).last_completion.game);
+  await duyurulur('yinelenen teşekkür', tesekkur, [], [A, B, C]);
   await duyurulur('ayarı kapatma', () => ayarla(B, false), [A, B], [C], AYAR);
 
   console.log('# Sahte haber');
