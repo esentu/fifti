@@ -722,6 +722,16 @@ describe('gönderen', () => {
     await answer(tr.swap.withdraw, 'Banyo', 'Süpürme');
     await see(tr.swap.withdrawn);
   });
+
+  test('karttaki hata liste yeniden kurulunca kalkar', async () => {
+    await openToday({ before: () => void adaAsks() });
+    server.failures.set('withdraw_swap', { status: 500, body: {} });
+    await answer(tr.swap.withdraw, 'Banyo', 'Süpürme');
+    await see(tr.error.unexpected);
+    await pull();
+    expect(shown(tr.swap.pending)).toBe(true);
+    expect(shown(tr.error.unexpected)).toBe(false);
+  });
 });
 
 test('başka sekmedeyken "Bugün"de nokta; yalnızca gelen istekte', async () => {

@@ -25,6 +25,14 @@ export function useSwapActions(homeId: string | undefined) {
   const { t } = useTranslation();
   const tasks = useTasks();
   const [states, setStates] = useState<Record<string, SwapState | undefined>>({});
+  const [arrangement, setArrangement] = useState(tasks.arrangement);
+  if (tasks.arrangement !== arrangement) {
+    setArrangement(tasks.arrangement);
+    // Ulaşmayan yanıtın hatası, liste yeniden dizilince kalkar.
+    setStates((current) =>
+      Object.fromEntries(Object.entries(current).filter(([, state]) => state?.status !== 'failed')),
+    );
+  }
   // Yanıtı başka bir çizimde gelir; son çizimdeki işlevler çağrılır.
   const latest = useRef(tasks);
   useEffect(() => {
