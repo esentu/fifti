@@ -91,14 +91,15 @@ Her bölüm bir karttır (`Card`, başlığı bölüm adı); satırlar arasında
 - **Bağlantı yok, liste ekranda:** Liste kalır, üstte mesaj kutusu ve `common.retry`. Daireler açıktır; istek başarısızsa hata o satırda görünür. İşlem sonraya saklanmaz.
 - **Yenileme:** Aşağı çekme; mevcut liste ekranda kalır. Diğer telefondaki değişiklik kendiliğinden gelir (H12.5); canlı bağlantı yokken uygulama aynı çalışır, sekme açılınca ve uygulama öne gelince yenilenir.
 - **Gün değişti (H11.9):** Liste kendiliğinden yeni güne geçer, mesaj gösterilmez.
-- **Görev eklendikten sonra:** Mesaj kutusunda `task.added` ya da `task.addedAsNeeded`; ekrandan çıkınca kalkar.
+- **Görev eklendikten sonra:** Mesaj kutusunda `task.added` ya da `task.addedAsNeeded`; ekrandan çıkınca kalkar. Hazır görevlerden sonra `hazir-gorevler.md`, "Sonuç".
+- **Hazır görevler:** Evde görev varken bu ekranda düğmesi ya da kartı yoktur (H40.2); "Görevler"den açılır.
 
 ### Üç boş durum
 Hepsi boş durum kartıdır (`ortak-bilesenler.md`).
 
 | Ne zaman | Başlık | Açıklama | Düğme |
 | --- | --- | --- | --- |
-| Evde hiç görev yok | `today.empty.title` | `today.empty.body` | Ana düğme `today.empty.add`. Başlık satırındaki `task.add` bu durumda görünmez, aynı iş iki kez yazılmaz |
+| Evde hiç görev yok | `today.empty.title` | `today.empty.body` | Ana düğme `today.empty.packs` (`hazir-gorevler.md`), altında ikincil düğme `today.empty.add` (H40.1, #148). Başlık satırındaki `task.add` bu durumda görünmez, aynı iş iki kez yazılmaz |
 | Görev var, bugüne iş düşmüyor | `today.nothing.title` | `today.nothing.next`; sıradaki gün yoksa (hepsi "Gerektiğinde") açıklama yok | - |
 | Gecikenlerin ve bugünün işlerinin hepsi bitti | `today.allDone.title` | `today.allDone.body` | - |
 

@@ -12,7 +12,7 @@ Ekran tarifleri bu dosyadaki bileşenlere adıyla başvurur. Metin anahtarları:
 
 ## Klavye açıkken (bütün formlar)
 - Odaktaki alan, altındaki yardım ya da hata metniyle birlikte klavyenin üstünde görünür; ekran gerekirse kayar.
-- Gönderme düğmesi formun devamındadır, klavyenin üstüne yapışmaz; kaydırarak ulaşılır. İstisna görev, gider, bütçe ve ödül formları: düğme ekranın altında sabit çubuktadır, klavye açılınca onun üstüne çıkar (`gorev-formu.md`).
+- Gönderme düğmesi formun devamındadır, klavyenin üstüne yapışmaz; kaydırarak ulaşılır. İstisna görev, gider, bütçe ve ödül formları, hazır görevler ve kurulum: düğme ekranın altında sabit çubuktadır, klavye açılınca onun üstüne çıkar (`gorev-formu.md`).
 - Klavye açıkken düğmeye ilk dokunuş çalışır (`keyboardShouldPersistTaps="handled"`).
 - Klavyenin "ileri" tuşu sonraki alana geçer, son alandaki "git" tuşu formu gönderir.
 - Boş yere dokununca ya da kaydırınca klavye kapanır.
@@ -62,6 +62,12 @@ Kısa seçenekler için yan yana tek seçim.
 - Kategori ve tarihte sabit yazı katı yoktur: seçeneklerden birinin en uzun kelimesi kutuya sığmıyorsa bütün grup tek sütuna iner. Telefonun yazısı büyütülmemişse sütunlar 320 genişlikte de korunur; orada hepsi sığar.
 - Görev formunda yazı 1.3 kattan fazla büyükse metinli kutular tek sütuna iner, hafta günleri 2 sütuna. Ayın günlerinde sütun sayısı kutu en az 44px çarpı yazı katı olacak biçimde azalır.
 - Kapsayıcı `radiogroup`, kutular `radio`, `accessibilityState={{ checked }}`.
+- **Küçük yazılı hâl** (#146, yalnızca `hazir-gorevler.md`, "Kim yapacak?"): Kutuda yazı `caption`, seçilide `captionStrong`; dikey iç boşluk yok, `minHeight` 44; böylece iki satırlık ad (40px) 44px'e sığar. Yeni bileşen değil, `OptionGrid`in seçeneğidir: aynı ekranda en çok 23 görev alt alta durur ve kişinin adı gelince satır uzamamalıdır. Etiket yazmaz, ekran okuyucu okur.
+
+## İşaretli satır (hazır görev, kurulumda oyunlaştırma)
+Birden çok seçim ya da tek aç-kapa için. Yeni çizim yoktur: "Bugün"deki `CheckCircle` ve satır ölçüsü.
+- Satırın tamamı dokunulur, `checkbox`. Seçim, dolu daire ve onay işaretiyle görünür; yalnızca renkle anlatılmaz.
+- "Seçenek listesi"nden ayrı durur, çünkü orada tek seçenek seçilir ve dairenin içinde nokta vardır.
 
 ## Ay satırı
 "Giderler"de, "Ayın özeti"nde ve gider formunun "Başka gün" bölümünde aylar arasında gezdirir.
@@ -77,7 +83,7 @@ Bir görevle ne yapılacağını seçmek için ("Bugün"). `Modal` ile yapılır
 - Ekran okuyucu: `accessibilityViewIsModal`; odak panel başlığına gelir, kapanınca açan satıra döner.
 
 ## Boş durum kartı
-`surface` zemin, `divider` kenarlık, `radius.lg`, iç boşluk `lg`, içerik ortalı: 56px logo (süs), `heading` başlık, `textMuted` açıklama, varsa ana düğme. Aralar `md`, başlık ile açıklama arası `sm`.
+`surface` zemin, `divider` kenarlık, `radius.lg`, iç boşluk `lg`, içerik ortalı: 56px logo (süs), `heading` başlık, `textMuted` açıklama, varsa ana düğme ve altında ikincil düğme (hiç görev yokken, #146). Aralar `md`, başlık ile açıklama arası `sm`.
 
 ## Mesaj kutusu
 - `radius.md`, iç boşluk `md`, metin `body` ve `text` renginde. Altında gerekirse bir metin düğmesi (en az 44px).
@@ -118,6 +124,10 @@ Bir görevle ne yapılacağını seçmek için ("Bugün"). `Modal` ile yapılır
 | E8, E9 (takasa yanıt) | Karşılama kartının yazı alanında | Yok; aynı düğmeyle yeniden denenir |
 | E8, E9 (takası geri çekme) | Bekleyen istek kartında, düğmenin üstünde | Yok; aynı düğmeyle yeniden denenir |
 | E18 | Yanıtlarken ve geri çekerken kartın içinde, gönderirken ekranın üstünde (`gorev-takasi.md`) | - |
+| E8, E9 (hazır görevler açılırken) | Paketlerin yerinde mesaj kutusu (`hazir-gorevler.md`) | `common.retry` |
+| E8, E9 (toplu ekleme) | Alt çubukta; büyük yazıda kartın altında | Ana düğmenin yazısı `common.retry` olur |
+| E14 (toplu ekleme) | Aynı yerde; boşalan satırlarda `assign.pickAgain` | - |
+| E8, E9 (kurulumda oyunlaştırma) | Oyunlaştırma kartının içinde | `common.retry` |
 | E8, E9 (ekran açılırken) | Açılış ekranı | `common.retry` |
 
 Hiçbir hatada formdaki bilgiler silinmez; şifre de alanda kalır.
