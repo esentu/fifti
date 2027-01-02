@@ -1,0 +1,110 @@
+# Görev takası (docs/specs/gorev-takasi.md, H33-H35): önerme, geri çekme, haftalık hak, gelen istek,
+# kabul ve ret, takas işareti. Oyunlaştırma kapalıdır (H33.8). Eş parcalar/es.js ile yerel API'yi
+# kullanır; değişikliği açık ekranda 5 saniye içinde kendiliğinden görünmelidir. Gece yarısına
+# dakikalar kala çalıştırılmaz: bugünkü işin isteği gün bitince düşer.
+appId: host.exp.Exponent
+name: Görev takası akışı
+---
+- runFlow: parcalar/hesap-ve-ev.yaml
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: katil }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gorev, AD: 'Çöpü çıkar', ZORLUK: 'easy', TEKRAR: 'daily', SORUMLU: 'ev' }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gorev, AD: 'Yerleri sil', ZORLUK: 'hard', TEKRAR: 'daily', SORUMLU: 'es' }
+- extendedWaitUntil:
+    visible: 'Yerleri sil, Ortak'
+    timeout: 10000
+
+# Ekrandan önerme: özet, takastan sonrasını söyler
+- tapOn: 'Çöpü çıkar, Sen'
+- tapOn: 'Takas öner'
+- tapOn: 'Yerleri sil, bugün, zor'
+- extendedWaitUntil:
+    visible: 'Sen yapacaksın: Yerleri sil, bugün, zor'
+    timeout: 5000
+- assertVisible: 'Ortak yapacak: Çöpü çıkar, bugün, kolay'
+- assertVisible: 'Bu hafta 2 takas hakkın var'
+- takeScreenshot: 01-ozet
+- tapOn: 'İsteği gönder'
+- extendedWaitUntil:
+    visible: 'İstek gönderildi\..*'
+    timeout: 10000
+
+# Eş kabul etmez: sonuç bir kez yazar, görevler değişmez
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: takas-ret }
+- extendedWaitUntil:
+    visible: 'Takas bu sefer olmadı\.'
+    timeout: 5000
+- tapOn: 'Tamam'
+- tapOn: 'Görevler'
+- tapOn: 'Bugün'
+- extendedWaitUntil:
+    notVisible: 'Takas bu sefer olmadı\.'
+    timeout: 5000
+- assertVisible: 'Çöpü çıkar, Sen'
+
+# İkinci istek geri çekilir; hak geri gelmez
+- tapOn: 'Çöpü çıkar, Sen'
+- tapOn: 'Takas öner'
+- tapOn: 'Yerleri sil, bugün, zor'
+- extendedWaitUntil:
+    visible: 'Bu hafta 1 takas hakkın var'
+    timeout: 5000
+- tapOn: 'İsteği gönder'
+- extendedWaitUntil:
+    visible: 'İstek gönderildi\..*'
+    timeout: 10000
+- scrollUntilVisible:
+    element: 'İsteği geri çek: .*'
+- tapOn: 'İsteği geri çek: .*'
+- extendedWaitUntil:
+    visible: 'İstek geri çekildi\.'
+    timeout: 10000
+- tapOn: 'Görevler'
+- tapOn: 'Bugün'
+- scrollUntilVisible:
+    element: 'Çöpü çıkar, Sen'
+    direction: UP
+- tapOn: 'Çöpü çıkar, Sen'
+- assertVisible: 'Bu hafta 2 takas açtın\. Pazartesi yeniden açabilirsin\.'
+- takeScreenshot: 02-hak-bitti
+- tapOn: 'Vazgeç'
+
+# Eşin isteği listeyi itmez, çubukla haber verilir; kart tek dokunuşla yanıtlanır
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: takas-ac, BENIM: 'Yerleri sil', SENIN: 'Çöpü çıkar' }
+- extendedWaitUntil:
+    visible: 'Takas isteği geldi'
+    timeout: 5000
+- takeScreenshot: 03-cubuk
+- tapOn: 'Göster'
+- extendedWaitUntil:
+    visible: 'Sen yapacaksın: Yerleri sil, bugün, zor'
+    timeout: 5000
+- takeScreenshot: 04-kart
+- tapOn: 'Kabul et: .*'
+- extendedWaitUntil:
+    visible: 'Takas tamam\. İki iş bu seferlik yer değiştirdi\.'
+    timeout: 10000
+- tapOn: 'Görevler'
+- extendedWaitUntil:
+    visible: 'Yerleri sil, Her gün, Sen \(takas\), .*'
+    timeout: 5000
+- assertVisible: 'Çöpü çıkar, Her gün, Ortak \(takas\), .*'
+
+# Form takası söyler, kalıcı sorumlu değişmez
+- tapOn: 'Yerleri sil, Her gün, .*'
+- scrollUntilVisible:
+    element: 'Bu seferi takasla sende\.'
+- takeScreenshot: 05-form
+- tapOn: 'Kaydet'
+- extendedWaitUntil:
+    visible: 'Yerleri sil, Her gün, Sen \(takas\), .*'
+    timeout: 10000
