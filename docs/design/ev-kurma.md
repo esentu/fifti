@@ -17,8 +17,8 @@ Ev adı klavyesi: sözcük başları büyük, "bitti" (klavyeyi kapatır; sırad
 - **Alan hatası:** `field.homeName.required`, `field.homeName.tooLong`; `field.homeType.required` listenin altında görünür, seçim yapılınca kalkar.
 - **Yükleniyor:** Ana düğme, etiketi `homeCreate.submitting`. Liste de kapanır.
 - **Hata:** E6 mesaj kutusunda, düğmesi `common.goHome`. E8, E9 mesaj kutusunda.
-- **Yinelenen istek:** İlk istek sunucuda tamamlandıysa hata gösterilmez, "Bugün" açılır (E.4).
-- **Başarılı:** "Bugün" açılır (H8.1); davet kartı kod için "Ev" sekmesine götürür (`bugun.md`). Geri hareketi bu forma dönmez.
+- **Yinelenen istek:** İlk istek sunucuda tamamlandıysa hata gösterilmez, kurulum bir kez açılır (E.4, H36.8).
+- **Başarılı:** Kurulumun 1. adımı açılır (`kurulum.md`, H36.1; #149, öncesinde "Bugün"). Kişinin öbür telefonunda "Bugün" açılır. Geri hareketi bu forma dönmez.
 
 ## Klavye açıkken
 Ortak kurallar geçerli. Kaydırınca klavye kapanır, böylece liste ve düğme görünür.

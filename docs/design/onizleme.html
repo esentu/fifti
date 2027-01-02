@@ -112,7 +112,7 @@ section > h2 { font-size: 24px; margin: 0 0 16px; }
 .footer { margin: auto -24px 0; padding: 16px 24px 32px; border-top: 1px solid var(--divider); background: var(--background); }
 .manage { padding: 8px 0; }
 .empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; padding: 24px; }
-body.narrow .phone { width: 320px; min-height: 568px; }
+.narrow .phone { width: 320px; min-height: 568px; }
 .mid { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; }
 .kb { position: absolute; left: 0; right: 0; bottom: 0; height: 270px; background: var(--divider); display: flex; align-items: center; justify-content: center; color: var(--text); }
 .veil { position: absolute; z-index: 1; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 32px; }
@@ -121,17 +121,17 @@ body.narrow .phone { width: 320px; min-height: 568px; }
 .txt.err { color: var(--danger); }
 .txt.muted { color: var(--textMuted); }
 .phone { font-size: calc(16px * var(--f, 1)); }
-body.big .phone { --f: 2; --h: 1.3; --tab: 1.15; }
-body.big .chips:not(.words) { grid-template-columns: 1fr !important; }
-body.big .chips:has(> :nth-child(7):last-child) { grid-template-columns: 1fr 1fr !important; }
-body.big .chips:has(> :nth-child(20)) { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)) !important; }
-body.big .days { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)) !important; }
+.big .phone { --f: 2; --h: 1.3; --tab: 1.15; }
+.big .chips:not(.words) { grid-template-columns: 1fr !important; }
+.big .chips:has(> :nth-child(7):last-child) { grid-template-columns: 1fr 1fr !important; }
+.big .chips:has(> :nth-child(20)) { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)) !important; }
+.big .days { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)) !important; }
 body.mid .phone { --f: 1.235; --h: 1.235; --tab: 1.15; }
 .measure .xrow > div, .measure .words .chip, .measure .duo > div { overflow-wrap: normal; }
 .xrow.down, .kv.down { flex-direction: column; align-items: flex-start; gap: 0; }
 .words.down { grid-template-columns: 1fr !important; }
-body.big .xrow .t-label:last-child, body.big .kv .t-label { --f: 1.6; }
-body.big .head, body.big .bar { flex-wrap: wrap; }
+.big .xrow .t-label:last-child, .big .kv .t-label { --f: 1.6; }
+.big .head, .big .bar { flex-wrap: wrap; }
 .i-expenses { width: 16px; height: 20px; border: 2px solid currentColor; border-radius: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 .i-expenses i { width: 8px; height: 2px; background: currentColor; }
 .months { display: flex; align-items: center; justify-content: space-between; }
@@ -180,10 +180,10 @@ footer { padding: 32px 24px; }
 .sent { min-height: 44px; display: flex; align-items: center; }
 .prize { background: var(--highlightSurface); border-radius: 12px; padding: 16px; overflow-wrap: anywhere; }
 .chip .t-cap { font-weight: 400; }
-body.big .week .kv:not(.solo), body.big .sub { flex-direction: column; align-items: flex-start; gap: 0; }
-body.big .task .side { width: 100%; align-items: flex-start; padding-left: 44px; }
-body.big .task .hold { display: none; }
-body.big .sub .txt { white-space: nowrap; }
+.big .week .kv:not(.solo), .big .sub { flex-direction: column; align-items: flex-start; gap: 0; }
+.big .task .side { width: 100%; align-items: flex-start; padding-left: 44px; }
+.big .task .hold { display: none; }
+.big .sub .txt { white-space: nowrap; }
 .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .duo > div { min-width: 0; background: var(--background); border: 1px solid var(--divider); border-radius: 12px; padding: 12px; overflow-wrap: break-word; }
 .swap { border-color: var(--outline); display: flex; flex-direction: column; gap: 12px; }
@@ -191,7 +191,31 @@ body.big .sub .txt { white-space: nowrap; }
 .news { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 92px; min-height: 52px; padding: 4px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; background: var(--surface); border: 1px solid var(--outline); border-radius: 12px; }
 .tabs .pill { position: relative; }
 .tabs .dot { position: absolute; right: 11px; top: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--link); border: 2px solid var(--surface); }
-body.big .duo, .duo.down { grid-template-columns: 1fr; }
+.big .duo, .duo.down { grid-template-columns: 1fr; }
+.btn { text-align: center; }
+/* Hazır görevler ve kurulum (hazir-gorevler.md, kurulum.md) */
+.fold .phone { height: 740px; }
+.fold.narrow .phone { height: 568px; }
+.fold .phone > .stack { flex: 1; min-height: 0; overflow: hidden; margin-bottom: 0 !important; }
+.same { display: grid; align-items: center; }
+.same > * { grid-area: 1 / 1; min-width: 0; }
+.same > .ghost { visibility: hidden; }
+.namerow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+.packhead { display: flex; align-items: center; justify-content: space-between; gap: 0 16px; min-height: 44px; }
+.packhead > :first-child { flex: 1; min-width: 0; }
+.packhead > :last-child { flex: none; }
+.pick .t-cap { overflow-wrap: break-word; }
+.give { padding: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.give + .give { border-top: 1px solid var(--divider); }
+.cells { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cells > div { min-height: 44px; display: flex; align-items: center; justify-content: center; text-align: center; overflow-wrap: anywhere; }
+.cells .cell { border: 1px solid var(--outline); border-radius: 12px; background: var(--surface); }
+.cells .cell.on { background: var(--primary); border-color: var(--primary); color: var(--onPrimary); font-weight: 600; }
+.big .packhead { flex-direction: column; align-items: flex-start; }
+.big .packhead > :first-child { flex: none; }
+.big .cells { grid-template-columns: 1fr; }
+.big .cells > :empty { display: none; }
+.big .cells > div { justify-content: flex-start; padding: 8px 12px; text-align: left; }
 </style>
 </head>
 <body>
@@ -250,6 +274,81 @@ const COLORS = {
   }
 };
 const TEXTS = {
+  "today.empty.packs": ["Hazır görevlerden seç", "Choose from ready-made tasks"],
+  "pack.open": ["Hazır görevler", "Ready-made tasks"],
+  "pack.openHint": ["Listeden seçip birden ekle.", "Pick from a list and add them together."],
+  "pack.title": ["Görevleri seç", "Choose your tasks"],
+  "pack.subtitle": ["Evine uyanları işaretle. Adını, gününü, tekrarını ve zorluğunu sonra Görevler'den değiştirebilirsin.", "Pick what fits your home. You can change the name, day, repeat and difficulty later in Tasks."],
+  "pack.task.detail": ["%{repeat} · %{difficulty}", "%{repeat} · %{difficulty}"],
+  "pack.listed": ["Listede", "On your list"],
+  "pack.selectAll": ["Hepsini seç", "Select all"],
+  "pack.clearAll": ["Hepsini bırak", "Clear all"],
+  "pack.allListed": ["Hepsi listede", "All on your list"],
+  "pack.groupLabel": ["%{action}: %{pack}", "%{action}: %{pack}"],
+  "pack.selected.one": ["%{count} görev seçili", "%{count} task selected"],
+  "pack.selected.other": ["%{count} görev seçili", "%{count} tasks selected"],
+  "pack.continue.none": ["Devam et", "Continue"],
+  "pack.continue.one": ["%{count} görevle devam et", "Continue with %{count} task"],
+  "pack.continue.other": ["%{count} görevle devam et", "Continue with %{count} tasks"],
+  "pack.noneSelected": ["Devam etmek için en az bir görev seç.", "Choose at least one task to continue."],
+  "pack.nothingLeft": ["Hazır görevlerin hepsi zaten listende.", "All of these tasks are already on your list."],
+  "assign.subtitle": ["Dokunmazsan \"Birlikte\" kalır.", "Tasks stay \"Together\" unless you change them."],
+  "assign.later": ["İkinci kişi katılınca ona da görev verebilirsin.", "Once the second person joins, you can give them tasks too."],
+  "assign.groupLabel": ["Kim yapacak: %{task}", "Who will do it: %{task}"],
+  "assign.listed": ["Artık listede, yeniden eklenmeyecek.", "It's on your list now and won't be added again."],
+  "assign.pickAgain": ["Yeniden seç", "Choose again"],
+  "assign.add.none": ["Görevleri ekle", "Add tasks"],
+  "assign.add.one": ["%{count} görevi ekle", "Add %{count} task"],
+  "assign.add.other": ["%{count} görevi ekle", "Add %{count} tasks"],
+  "assign.adding": ["Görevler ekleniyor", "Adding your tasks"],
+  "assign.nothingLeft": ["Seçtiklerinin hepsi artık listede. Geri dönüp başka görev seçebilirsin.", "Everything you chose is on your list now. You can go back and choose other tasks."],
+  "assign.safeRetry": ["Görevler iki kez eklenmez.", "Your tasks won't be added twice."],
+  "pack.added.one": ["%{count} görev eklendi.", "%{count} task added."],
+  "pack.added.other": ["%{count} görev eklendi.", "%{count} tasks added."],
+  "pack.skipped.one": ["%{count} görev zaten listedeydi.", "%{count} was already on your list."],
+  "pack.skipped.other": ["%{count} görev zaten listedeydi.", "%{count} were already on your list."],
+  "pack.noneAdded.one": ["Yeni görev eklenmedi, seçtiğin görev zaten listede.", "Nothing new was added. The task you chose is already on your list."],
+  "pack.noneAdded.other": ["Yeni görev eklenmedi, seçtiklerin zaten listede.", "Nothing new was added. The tasks you chose are already on your list."],
+  "pack.basics.title": ["Temel ev işleri", "Everyday basics"],
+  "pack.task.dishes": ["Bulaşık", "Do the dishes"],
+  "pack.task.cooking": ["Yemek yapma", "Cook dinner"],
+  "pack.task.trash": ["Çöpü çıkarma", "Take out the trash"],
+  "pack.task.laundry": ["Çamaşır", "Do the laundry"],
+  "pack.task.groceries": ["Market alışverişi", "Grocery shopping"],
+  "pack.task.vacuum": ["Evi süpürme", "Vacuum the house"],
+  "pack.task.bathroom": ["Banyo temizliği", "Clean the bathroom"],
+  "pack.cleaning.title": ["Düzenli temizlik", "Regular cleaning"],
+  "pack.task.dusting": ["Toz alma", "Dust the house"],
+  "pack.task.ironing": ["Ütü", "Do the ironing"],
+  "pack.task.kitchen": ["Mutfak temizliği", "Clean the kitchen"],
+  "pack.task.floors": ["Yerleri silme", "Mop the floors"],
+  "pack.task.sheets": ["Çarşafları değiştirme", "Change the bed sheets"],
+  "pack.task.fridge": ["Buzdolabı temizliği", "Clean the fridge"],
+  "pack.task.windows": ["Camları silme", "Clean the windows"],
+  "pack.kids.title": ["Çocuklu ev", "Home with kids"],
+  "pack.task.toys": ["Oyuncakları toplama", "Tidy up the toys"],
+  "pack.task.bedtime": ["Çocuğu uykuya hazırlama", "Get the kids ready for bed"],
+  "pack.task.lunchBox": ["Beslenme hazırlama", "Pack the lunch box"],
+  "pack.task.kidsLaundry": ["Çocuk çamaşırı", "Do the kids' laundry"],
+  "pack.task.kidsRoom": ["Çocuk odasını toplama", "Tidy the kids' room"],
+  "pack.petsPlants.title": ["Evcil hayvan ve bitkiler", "Pets and plants"],
+  "pack.task.petFood": ["Mama ve su verme", "Feed the pet"],
+  "pack.task.dogWalk": ["Köpeği gezdirme", "Walk the dog"],
+  "pack.task.litter": ["Kedi kumunu temizleme", "Clean the litter box"],
+  "pack.task.plants": ["Çiçekleri sulama", "Water the plants"],
+  "setup.step": ["Adım %{step} / %{total}", "Step %{step} of %{total}"],
+  "setup.stepLabel": ["%{title}. Adım %{step}, toplam %{total}", "%{title}. Step %{step} of %{total}"],
+  "setup.skip": ["Şimdilik geç", "Skip for now"],
+  "setup.skipHint": ["Görev eklenmez, davet adımı açılır.", "No tasks are added. Opens the invite step."],
+  "setup.backHint": ["Bugün ekranını açar.", "Opens the Today screen."],
+  "setup.invite.complete": ["Artık iki kişisiniz", "Now there are two of you"],
+  "setup.invite.later": ["Kodu sonra Ev sekmesinden de paylaşabilirsin.", "You can also share the code later from the Home tab."],
+  "setup.invite.joined": ["%{name} eve katıldı. Koda gerek kalmadı.", "%{name} joined your home. You don't need the code anymore."],
+  "setup.invite.expiredHelp": ["Ev sekmesinden yeni bir kod alabilirsin.", "You can get a new code from the Home tab."],
+  "setup.game.on": ["Oyunlaştırmayı aç", "Turn on game mode"],
+  "setup.game.hint": ["Açarsan işler puan kazandırır; haftalık hedef, ödül ve ev sağlığı görünür.", "When it's on, chores earn points and you see a weekly goal, a reward and home health."],
+  "setup.game.shared": ["Evdeki herkes için geçerlidir. Sonra Fifti ayarlarından değiştirebilirsin.", "It applies to everyone at home. You can change it later in Fifti settings."],
+  "setup.done": ["Bugün'e geç", "Go to Today"],
   "swap.action": ["Takas öner","Suggest a swap"],
   "swap.title": ["Takas öner","Suggest a swap"],
   "swap.subtitle": ["Bu işi, diğer kişinin bir işiyle bir seferliğine değiştirebilirsin.","You can trade this chore for one of the other person's, just this once."],
@@ -444,7 +543,7 @@ const TEXTS = {
   "common.cancel": ["Vazgeç", "Cancel"],
   "date.today": ["bugün", "today"],
   "date.tomorrow": ["yarın", "tomorrow"],
-  "today.empty.add": ["İlk görevi ekle", "Add your first task"],
+  "today.empty.add": ["Kendin ekle","Add your own"],
   "today.remaining": ["Kalan iş: %{count}", "Left to do: %{count}"],
   "today.section.overdue": ["Gecikenler", "Overdue"],
   "today.section.due": ["Bugünün işleri", "Due today"],
@@ -787,7 +886,7 @@ const sheet = (single, { swap } = {}) => `<div class="sheetveil"><div class="she
 const list = (swapped) => { const x = taskText();
   const row = (name, repeat, by, day, mark) => `<div class="task" style="align-items:center"><div class="mid2" style="padding:4px 0"><p class="t-label">${name}</p><p class="t-cap muted">${repeat}</p><p>${who(by, mark)}</p>${day ? `<p class="t-cap">${day}</p>` : ''}</div><span class="t-heading muted">›</span></div>`;
   return `<div class="card">${row(x.floor, t('task.repeat.weeklyOn', { day: t('weekday.long.thu') }), 'both', t('task.overdue', { date: x.thu }))}${row(x.dish, t('task.repeat.daily'), 'me', t('task.next', { date: t('date.today') }), swapped)}${row(x.rent, t('task.repeat.monthlyOn', { day: 31 }), 'other', t('task.next', { date: x.next }))}${row(x.bulb, t('task.repeat.asNeeded'), 'both')}</div>`; };
-const tasksList = ({ top, topKind, topVars, swapped } = {}) => `<div class="stack"><div class="head">${title('tab.tasks')}${link('task.add')}</div>${top ? boxWith(top, topVars, topKind) : ''}${list(swapped)}</div>${tabs('tasks')}`;
+const tasksList = ({ top, topKind, topVars, swapped, result, rows } = {}) => `<div class="stack"><div class="head">${title('tab.tasks')}${link('task.add')}</div>${top ? boxWith(top, topVars, topKind) : ''}${result ? infoBox(result) : ''}<div class="stack16">${rows ?? list(swapped)}${packEntry()}</div></div>${tabs('tasks')}`;
 const chips = (label, items, on, cols, extra = '') => `<div class="stack8"><p class="t-label">${t(label)}</p><div class="chips" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${items.map((k, i) => `<div class="chip${i === on ? ' on' : ''}">${k}</div>`).join('')}</div>${extra}</div>`;
 const form = ({ name = '', repeat = 1, error, edit, single, last, busy, bottom, assigneeError, dialog, rule, game, gameLast, swap } = {}) => { const s = sample(), x = taskText();
   const opt = (label, on, help) => `<div class="opt${on ? ' on' : ''}" ${help ? 'style="padding-top:8px;padding-bottom:8px"' : ''}><i style="flex:none"></i><div><p>${label}</p>${help ? `<p class="t-cap muted">${help}</p>` : ''}</div></div>`;
@@ -927,6 +1026,56 @@ const swapForm = (kind) => { const off = (reason) => `<div class="stack8"><div c
   const body = kind === 'open' ? `<p class="t-body muted">${t('swap.form.body')}</p>${second('swap.action')}` : kind === 'sent' ? `${box('swap.sent', 'info')}${off('swap.reason.pending')}<p class="t-cap muted center">${t('swap.form.pendingHint')}</p>` : kind === 'mine' || kind === 'theirs' ? `<div><p class="t-body">${t(`swap.form.${kind}`, { name: sample().b })}</p><p class="t-cap muted">${t('swap.form.returns')}</p></div>` : off(kind);
   return `<div class="card stack16"><h5 class="t-heading">${t('swap.form.title')}</h5>${body}</div>`; };
 const reasons = () => `<div class="stack">${['swap.reason.single', 'swap.reason.together', 'swap.reason.asNeeded', 'swap.reason.swapped', 'swap.reason.pending', 'swap.reason.overdue', 'error.swapLimit', 'swap.reason.unknown', 'swap.reason.unsaved'].map((k) => `<div class="stack8"><div class="btn off">${t('swap.action')}</div><p class="t-cap muted center">${t(k)}</p></div>`).join('')}</div>`;
+// Hazır görevler ve kurulum (hazir-gorevler.md, kurulum.md)
+const PACKS = [["basics", [["dishes", "easy", "daily"], ["cooking", "medium", "daily"], ["trash", "easy", "asNeeded"], ["laundry", "medium", "wed"], ["groceries", "medium", "sat"], ["vacuum", "medium", "sat"], ["bathroom", "hard", "sun"]]], ["cleaning", [["dusting", "easy", "thu"], ["ironing", "medium", "thu"], ["kitchen", "medium", "fri"], ["floors", "medium", "sun"], ["sheets", "easy", "sun"], ["fridge", "medium", 1], ["windows", "hard", 15]]], ["kids", [["toys", "easy", "daily"], ["bedtime", "easy", "daily"], ["lunchBox", "easy", "asNeeded"], ["kidsLaundry", "medium", "tue"], ["kidsRoom", "easy", "fri"]]], ["petsPlants", [["petFood", "easy", "daily"], ["dogWalk", "medium", "daily"], ["litter", "easy", "daily"], ["plants", "easy", "mon"]]]];
+const many = (key, count, zero = 'other') => t(`${key}.${count === 1 ? 'one' : count ? 'other' : zero}`, { count });
+const packDetail = (level, when, game) => t('pack.task.detail', {
+  repeat: when === 'daily' || when === 'asNeeded' ? t(`task.repeat.${when}`) : typeof when === 'number' ? t('task.repeat.monthlyOn', { day: when }) : t('task.repeat.weeklyOn', { day: t(`weekday.long.${when}`) }),
+  difficulty: game ? t('swap.difficulty', { difficulty: t(`task.difficulty.${level}`), points: pts({ easy: 5, medium: 10, hard: 20 }[level]) }) : t(`task.difficulty.${level}`),
+});
+// Satır, "Listede" yazısı varkenki yüksekliğini baştan alır; eş görevi eklerse alttakiler kaymaz.
+const packRow = ([key, level, when], { on, listed, game }) => {
+  const text = (mark, ghost) => `<div class="${ghost ? 'ghost' : ''}"><div class="namerow"><span class="t-label${listed ? ' muted' : ''}">${t(`pack.task.${key}`)}</span>${mark ? `<span class="t-strong">${t('pack.listed')}</span>` : ''}</div><p class="t-cap muted">${packDetail(level, when, game)}</p></div>`;
+  return `<div class="task pick"><span class="hit">${listed ? '<span class="t-label muted">✓</span>' : `<span class="check${on ? ' on' : ''}"></span>`}</span><div class="mid2"><div class="same">${text(true, !listed)}${listed ? '' : text(false)}</div></div></div>`; };
+const setupTop = (step, { busy, from } = {}) => { const quiet = (key) => `<span class="txt${busy ? ' muted' : ''}">${t(key)}</span>`;
+  return `<div class="bar">${from && step === 1 ? quiet('common.cancel') : `<span class="txt${busy ? ' muted' : ''}">‹&nbsp;${t('common.back')}</span>`}${step === 3 || (from && step === 1) ? '' : quiet(from ? 'common.cancel' : 'setup.skip')}</div>`; };
+const setupTitle = (step, key, from) => `<div>${from ? '' : `<p class="t-cap muted">${t('setup.step', { step, total: 3 })}</p>`}${title(key)}</div>`;
+const BASICS = PACKS[0][1].map(([k]) => k);
+const choose = ({ on = BASICS, listed = [], game, from, family, state } = {}) => {
+  const order = family ? [0, 2, 1, 3] : [0, 1, 2, 3], all = PACKS.flatMap(([, rows]) => rows.map(([k]) => k));
+  const picked = on.filter((k) => !listed.includes(k)), free = all.filter((k) => !listed.includes(k));
+  const pack = ([key, rows]) => { const open = rows.filter(([k]) => !listed.includes(k)), full = open.every(([k]) => picked.includes(k));
+    return `<div class="card"><div class="packhead"><h5 class="t-heading">${t(`pack.${key}.title`)}</h5>${open.length ? link(full ? 'pack.clearAll' : 'pack.selectAll') : `<span class="t-cap muted">${t('pack.allListed')}</span>`}</div>${rows.map((r) => packRow(r, { on: picked.includes(r[0]), listed: listed.includes(r[0]), game })).join('')}</div>`; };
+  const body = state === 'loading' ? `<div style="display:flex;justify-content:center;padding:48px">${spin}</div>` : state ? box(state, 'bad', 'common.retry') : `<div class="stack16">${order.map((i) => pack(PACKS[i])).join('')}</div>`;
+  return `${setupTop(1, { from })}<div class="stack" style="margin-bottom:24px"><div class="stack8">${setupTitle(1, 'pack.title', from)}<p class="t-body muted">${t('pack.subtitle')}</p></div>${body}</div>
+  ${state ? '' : `<div class="footer stack8">${picked.length ? `<div class="btn main">${many('pack.continue', picked.length)}</div>` : `<div class="btn off">${t('pack.continue.none')}</div><p class="t-cap muted center">${t(free.length ? 'pack.noneSelected' : 'pack.nothingLeft')}</p>`}</div>`}`; };
+// by: görevin sorumlusu ('both' | 'me' | 'other' | 'gone'). listed: bu sırada diğer kişinin eklediği görevler
+const assign = ({ tasks = BASICS, by = {}, two, name = 'Deniz', listed = [], from, busy, error, left } = {}) => {
+  const count = tasks.filter((k) => !listed.includes(k)).length;
+  const row = (k) => { const who = by[k] ?? 'both', cell = (v, label) => `<div class="cell t-cap${who === v ? ' on' : ''}">${label}</div>`;
+    return `<div class="give"><p class="t-label${listed.includes(k) ? ' muted' : ''}">${t(`pack.task.${k}`)}</p>${listed.includes(k) ? `<div style="min-height:44px;display:flex;align-items:center"><p class="t-cap">${t('assign.listed')}</p></div>`
+      : `<div class="cells">${cell('both', t('task.assignee.together'))}${cell('me', t('task.assignee.me'))}${two ? cell('other', esc(name)) : who === 'gone' ? `<div class="t-cap err">${t('assign.pickAgain')}</div>` : '<div></div>'}</div>`}</div>`; };
+  const message = error ? `<div class="box bad t-body"><p>${t(error)}${left ? '' : ` ${t('assign.safeRetry')}`}</p></div>` : '';
+  return `${setupTop(2, { from, busy })}<div class="stack" style="margin-bottom:24px"><div class="stack8">${setupTitle(2, 'field.assignee.label', from)}<p class="t-body muted">${t('assign.subtitle')}${two || left ? '' : ` ${t('assign.later')}`}</p></div>
+  <div class="card" style="padding:4px 16px">${tasks.map(row).join('')}</div></div>
+  <div class="footer stack8">${message ? `<div style="margin-bottom:16px">${message}</div>` : ''}${count ? `<div class="btn main">${busy ? spin : error && !left ? t('common.retry') : many('assign.add', count)}</div>` : `<div class="btn off">${t('assign.add.none')}</div><p class="t-cap muted center">${t('assign.nothingLeft')}</p>`}</div>`; };
+const addedText = (added, skipped = 0) => added ? `${many('pack.added', added)}${skipped ? ` ${many('pack.skipped', skipped)}` : ''}` : many('pack.noneAdded', skipped);
+const infoBox = (text) => `<div class="box info t-body"><p>${text}</p></div>`;
+const invite = ({ result, game, gameState, joined, complete, expired } = {}) => { const s = sample(), busy = gameState === 'busy';
+  const open = `<div class="card stack16"><h5 class="t-heading">${t('home.invite.title')}</h5><p class="t-body muted">${t('home.invite.help')}</p><div><p class="codebig">K7M4PX</p><p class="t-cap muted center">${t('home.invite.validUntil', s)}</p></div><div class="stack8">${main('home.invite.share')}<p class="t-cap muted center">${t('setup.invite.later')}</p></div></div>`;
+  const done = `<div class="card stack8"><h5 class="t-heading">${t('home.invite.title')}</h5><p class="t-body">${t('setup.invite.joined', { name: 'Deniz' })}</p></div>`;
+  const late = done.replace('class="card stack8"', 'class="card" style="display:flex;flex-direction:column"').replace('class="t-body"', 'class="t-body center" style="margin:auto 0"');
+  const old = `<div class="card stack16"><h5 class="t-heading">${t('home.invite.title')}</h5><div><p class="t-label err center">${t('home.invite.expired')}</p><p class="codebig muted">K7M4PX</p></div><p class="t-body muted">${t('setup.invite.expiredHelp')}</p></div>`;
+  // Kişi ekran açıkken katıldıysa kart yüksekliğini korur.
+  const card3 = expired ? old : complete ? done : joined ? `<div class="same" style="align-items:stretch"><div class="ghost">${open}</div>${late}</div>` : open;
+  return `${setupTop(3)}<div class="stack" style="margin-bottom:24px">${setupTitle(3, complete ? 'setup.invite.complete' : 'today.invite.title')}${result ? infoBox(result) : ''}
+  <div class="stack16">${card3}<div class="card stack8" style="border-color:var(--outline)"><div class="task" style="padding:0;align-items:flex-start"><span class="hit">${busy ? spin : `<span class="check${game ? ' on' : ''}"></span>`}</span><div class="mid2"><p class="t-label" style="margin-top:11px">${t('setup.game.on')}</p><p class="t-cap">${t('setup.game.hint')}</p><p class="t-cap muted">${t('setup.game.shared')}</p></div></div>${gameState && !busy ? box(gameState, 'bad', 'common.retry') : ''}</div></div></div>
+  <div class="footer">${(joined || complete || expired ? main : second)('setup.done')}</div>`; };
+const packEntry = () => `<div class="card tap entry"><div><p class="t-label">${t('pack.open')}</p><p class="t-cap muted">${t('pack.openHint')}</p></div><span class="t-heading muted">›</span></div>`;
+const noTasks = (body) => card(t('today.empty.title'), t(body), 'today.empty.packs').replace(/<\/div>$/, `<div class="btn second">${t('today.empty.add')}</div></div>`);
+const PACKED = () => { const row = (k, repeat, day) => `<div class="task"><div class="mid2" style="padding:4px 0"><p class="t-label">${t(`pack.task.${k}`)}</p><p class="t-cap muted">${repeat}</p><p>${who('both')}</p>${day ? `<p class="t-cap">${t('task.next', { date: day })}</p>` : ''}</div><span class="t-heading muted">›</span></div>`;
+  const daily = t('task.repeat.daily'), now = t('date.today');
+  return `<div class="card">${row('dishes', daily, now)}${row('cooking', daily, now)}${row('trash', t('task.repeat.asNeeded'))}</div>`; };
 const screens = () => {
   const s = sample(), x = taskText(), e = spend(), total = 480000;
   const mineRow = task(x.floor, { by: 'me' }), washRow = task(x.dish, { by: 'other' });
@@ -953,6 +1102,45 @@ const screens = () => {
       ['Bağlantı yok (E8)', create({ name: s.home, type: 'couple', error: 'error.offline' })],
       ['Zaten evi var (E6)', create({ name: s.home, type: 'couple', error: 'error.alreadyInHome', action: 'common.goHome' })],
     ]],
+    ['kurulum', 'Kurulum', [
+      ['1. adım, ilk görünüm', choose(), 'fold'],
+      ['1. adım, bütün liste', choose()],
+      ['1. adım, ev tipi "aile": çocuklu ev ikinci sırada', choose({ family: true })],
+      ['1. adım, seçim yok', choose({ on: [] }), 'fold'],
+      ['1. adım, yükleniyor', choose({ state: 'loading' })],
+      ['1. adım, bağlantı yok (E8)', choose({ state: 'error.offline' })],
+      ['2. adım, tek üye', assign({ by: { cooking: 'me' } })],
+      ['2. adım, ekleniyor: seçim donmuş', assign({ by: { cooking: 'me' }, busy: true })],
+      ['2. adım, sonuç bilinmiyor (E8): seçim donmuş', assign({ by: { cooking: 'me' }, error: 'error.offline' })],
+      ['3. adım, görevler eklendi', invite({ result: addedText(7) })],
+      ['3. adım, bir kısmı zaten listede', invite({ result: addedText(5, 2) })],
+      ['3. adım, görev adımları atlandı', invite()],
+      ['3. adım, oyunlaştırma açıldı', invite({ result: addedText(7), game: true })],
+      ['3. adım, oyunlaştırma kaydediliyor', invite({ result: addedText(7), gameState: 'busy' })],
+      ['3. adım, oyunlaştırma kaydedilemedi (E8)', invite({ result: addedText(7), gameState: 'error.offline' })],
+      ['3. adım, ikinci kişi ekran açıkken katıldı', invite({ result: addedText(7), joined: true })],
+      ['3. adım, ikinci kişi önceden katılmış', invite({ result: addedText(7), complete: true })],
+      ['3. adım, kodun süresi dolmuş', invite({ expired: true })],
+      ['320 px: 1. adım', choose(), 'fold narrow'],
+      ['320 px: 2. adım, iki üye', assign({ two: true, by: { cooking: 'me', laundry: 'other' } }), 'fold narrow'],
+      ['320 px: 3. adım', invite({ result: addedText(7) }), 'narrow'],
+      ['Büyük yazı (2 kat): 1. adım', choose(), 'fold big'],
+      ['Büyük yazı (2 kat): 2. adım', assign({ tasks: ['dishes', 'bathroom'], by: { dishes: 'me' } }), 'big'],
+      ['Büyük yazı (2 kat): 3. adım', invite({ result: addedText(7) }), 'big'],
+    ]],
+    ['hazir-gorevler', 'Hazır görevler ("Görevler"den)', [
+      ['Seçme: listede olanlar', choose({ from: true, listed: ['dishes', 'laundry', 'bathroom'], on: ['dusting', 'floors'] })],
+      ['Seçme: oyun açık, puanlar', choose({ from: true, on: ['dusting'], game: true }), 'fold'],
+      ['Seçme: hepsi listede', choose({ from: true, on: [], listed: PACKS.flatMap(([, rows]) => rows.map(([k]) => k)) }), 'fold'],
+      ['Kim yapacak, iki üye', assign({ from: true, two: true, by: { cooking: 'me', laundry: 'other', bathroom: 'other' } })],
+      ['Bu sırada diğer kişi aynı görevi ekledi', assign({ from: true, two: true, by: { cooking: 'me' }, listed: ['dishes', 'vacuum'] })],
+      ['Eklenecek görev kalmadı', assign({ from: true, two: true, tasks: ['dishes', 'laundry'], listed: ['dishes', 'laundry'] })],
+      ['Seçilen kişi evden ayrıldı (E14)', assign({ from: true, left: true, by: { cooking: 'me', laundry: 'gone', bathroom: 'gone' }, error: 'error.memberLeft' })],
+      ['Uzun ad, 320 px', assign({ from: true, two: true, name: lang === 'tr' ? 'Abdurrahmangazioğluu' : 'Maximilianalexanders', by: { cooking: 'other' }, tasks: ['dishes', 'cooking', 'bedtime'] }), 'narrow'],
+      ['Sonuç: eklendi', tasksList({ result: addedText(3), rows: PACKED() })],
+      ['Sonuç: biri zaten listede', tasksList({ result: addedText(2, 1), rows: PACKED() })],
+      ['Sonuç: hepsi zaten listede', tasksList({ result: addedText(0, 3), rows: PACKED() })],
+    ]],
     ['kodla-katilma', 'Kodla katılma', [
       ['Boş, klavye açık', join({ keyboard: true })],
       ['Eksik kod', join({ code: 'K7M4', fieldError: 'field.code.length' })],
@@ -974,7 +1162,7 @@ const screens = () => {
       ['Oyun açık: bu hafta hedef yok', today({ strip: weekStrip({ points: 15, goal: 0, line: 'week.goal.startsMonday' }), count: 1, parts: section('due', task(x.dish, { by: 'me' })) })],
       ['Oyun açık: gelecek hafta da hedef yok', today({ strip: weekStrip({ points: 15, goal: 0, line: 'week.goal.none' }), count: 1, parts: section('due', task(x.dish, { by: 'me' })) })],
       ['Oyun açık: tek üye', today({ invite: true, low: true, strip: weekStrip({ points: 20 }), count: 1, parts: section('due', task(x.dish, { by: 'me' })) })],
-      ['Oyun açık: hiç görev yok', today({ noAdd: true, low: true, strip: weekStrip({ points: 0, goal: 0 }), parts: card(t('today.empty.title'), t('today.empty.body'), 'today.empty.add') })],
+      ['Oyun açık: hiç görev yok', today({ noAdd: true, low: true, strip: weekStrip({ points: 0, goal: 0 }), parts: noTasks('today.empty.body') })],
       ['Oyun açık: puan henüz gelmedi', today({ strip: weekStrip({ state: 'loading' }), count: 1, parts: section('due', task(x.dish, { by: 'me' })) })],
       ['Oyun açık: puan alınamadı', today({ strip: weekStrip({ state: 'error' }), count: 1, parts: section('due', task(x.dish, { by: 'me' })) })],
       ['Oyun bu sırada kapatıldı', today({ top: 'week.gameOff', topKind: 'info', count: 1, parts: section('due', task(x.dish, { by: 'me' })) })],
@@ -982,7 +1170,7 @@ const screens = () => {
       ['Seçenek paneli, tek üye', today({ count: 1, invite: true, parts: section('due', task(x.floor)), sheet: sheet(true) })],
       ['Tamamlanamadı (E8)', today({ count: 2, parts: section('due', task(x.dish, { by: 'me', error: 'error.offline' }) + task(x.wash, { by: 'other' })) })],
       ['Görev eklendi', today({ count: 1, top: 'task.added', topKind: 'info', topVars: { date: x.next }, parts: section('due', task(x.dish, { by: 'me' })) })],
-      ['Boş: hiç görev yok, tek üye', today({ noAdd: true, invite: true, parts: card(t('today.empty.title'), t('today.empty.body'), 'today.empty.add') })],
+      ['Boş: hiç görev yok, tek üye', today({ noAdd: true, invite: true, parts: noTasks('today.empty.body') })],
       ['Boş: bugüne iş düşmüyor', today({ parts: card(t('today.nothing.title'), t('today.nothing.next', { task: x.rent, date: x.next })) + section('asNeeded', task(x.bulb)) })],
       ['Boş: hepsi bitti', today({ parts: card(t('today.allDone.title'), t('today.allDone.body')) + section('done', task(x.dish, { done: 'me' }) + task(x.wash, { done: 'other' }) + task(x.bin, { done: 'left' })) })],
       ['Yükleniyor', today({ noDate: true, noAdd: true, parts: `<div class="center" style="display:flex;justify-content:center;padding:48px">${spin}</div>` })],
@@ -1020,7 +1208,7 @@ const screens = () => {
       ['Liste', tasksList()],
       ['Kaydedildi', tasksList({ top: 'task.saved', topKind: 'info', topVars: { date: x.next } })],
       ['Bu sırada silinmiş (E12)', tasksList({ top: 'error.taskDeleted' })],
-      ['Boş', `<div class="stack">${title('tab.tasks')}${card(t('today.empty.title'), t('tasks.empty.body'), 'today.empty.add')}</div>${tabs('tasks')}`],
+      ['Boş', `<div class="stack">${title('tab.tasks')}${noTasks('tasks.empty.body')}</div>${tabs('tasks')}`],
       ['Boş hâl (#25)', tasksEmpty()],
     ]],
     ['gorev-takasi', 'Görev takası', [
@@ -1169,7 +1357,7 @@ function draw() {
     .map(([id, name]) => `<a href="#${id}">${name}</a>`).join('');
   const phone = (theme, html) => `<div class="phone ${theme}${html.includes('class="tabs"') ? ' tabbed' : html.includes('class="footer') ? ' foot' : ''}" lang="${lang}">${html}</div>`;
   document.getElementById('main').innerHTML = list.map(([id, name, states]) => `<section id="${id}"><h2>${name}</h2><div class="states">${states
-    .map(([label, html]) => `<div class="state"><h3>${label}</h3><div class="pair">${phone('light', html)}${phone('dark', html)}</div></div>`).join('')}</div></section>`).join('')
+    .map(([label, html, size = '']) => `<div class="state"><h3>${label}</h3><div class="pair ${size}">${phone('light', html)}${phone('dark', html)}</div></div>`).join('')}</div></section>`).join('')
     + `<section id="renkler"><h2>Renkler</h2>${Object.entries(COLORS).map(([group, items]) => `<h3>${group}</h3><div class="swatches">${Object.entries(items)
       .map(([name, hex]) => `<div class="swatch"><i style="background:${hex}"></i><span>${name}<br>${hex}</span></div>`).join('')}</div>`).join('')}</section>`;
   document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));

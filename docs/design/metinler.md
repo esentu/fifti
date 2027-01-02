@@ -118,7 +118,8 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `today.empty.body` | Ev işleri, yapılacağı gün burada görünür. | Chores show up here on the day they need doing. |  |
 | `today.invite.title` | İkinci kişiyi davet et | Invite the second person | Yalnızca tek üyeliyken |
 | `today.invite.body` | Davet kodun Ev sekmesinde. | Your invite code is in the Home tab. |  |
-| `today.empty.add` | İlk görevi ekle | Add your first task | "Görevler"de de kullanılır (#31) |
+| `today.empty.packs` | Hazır görevlerden seç | Choose from ready-made tasks | H40.1; "Görevler"de de ana düğme |
+| `today.empty.add` | Kendin ekle | Add your own | İkinci düğme; "Görevler"de de kullanılır (#31). #146 ile değişti, öncesinde "İlk görevi ekle" / "Add your first task" |
 | `today.remaining` | Kalan iş: %{count} | Left to do: %{count} | Gecikenler ve bugünün işleri |
 | `today.section.overdue` | Gecikenler | Overdue |  |
 | `today.section.due` | Bugünün işleri | Due today |  |
@@ -175,6 +176,99 @@ Bütün ekranların metinleri. Anahtarlar öneridir; frontend, ekranı yapan iş
 | `task.addedAsNeeded` | Eklendi. Bugün ekranında, "Gerektiğinde" bölümünde. | Added. Find it on the Today screen, under "As needed". | H9.5 |
 | `task.saved` | Kaydedildi. Sıradaki gün: %{date}. | Saved. Next: %{date}. |  |
 | `task.savedAsNeeded` | Kaydedildi. | Saved. |  |
+
+## Hazır görevler
+
+Puan yalnızca oyunlaştırma açıkken, `swap.difficulty` ile satırın ayrıntısında yazar. Sayı 0 için ayrı anahtar vardır; 0 hiçbir düğmede ve sonuçta yazmaz.
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `pack.open` | Hazır görevler | Ready-made tasks | "Görevler"in altındaki giriş (H40.2) |
+| `pack.openHint` | Listeden seçip birden ekle. | Pick from a list and add them together. | Girişin açıklaması |
+| `pack.title` | Görevleri seç | Choose your tasks | Ekran başlığı; kurulumda ve "Görevler"den açılınca aynı |
+| `pack.subtitle` | Evine uyanları işaretle. Adını, gününü, tekrarını ve zorluğunu sonra Görevler'den değiştirebilirsin. | Pick what fits your home. You can change the name, day, repeat and difficulty later in Tasks. | H37.7 |
+| `pack.task.detail` | %{repeat} · %{difficulty} | %{repeat} · %{difficulty} | "Haftada bir, çarşamba · Orta". Oyunlaştırma açıkken `%{difficulty}` yerine `swap.difficulty`: "Orta, 10 puan" |
+| `pack.listed` | Listede | On your list | H37.5; seçilemeyen satırda, adın yanında |
+| `pack.selectAll` | Hepsini seç | Select all | H37.2; paket başlığında |
+| `pack.clearAll` | Hepsini bırak | Clear all | H37.2; pakette seçilebilen her görev seçiliyken |
+| `pack.allListed` | Hepsi listede | All on your list | Paketin bütün görevleri listedeyken düğmenin yerinde |
+| `pack.groupLabel` | %{action}: %{pack} | %{action}: %{pack} | Yalnızca ekran okuyucu; hepsini seç ve hepsini bırak |
+| `pack.selected.one` | %{count} görev seçili | %{count} task selected | Yalnızca ekran okuyucu; hepsini seçince ya da bırakınca duyurulur. Sayı 1 |
+| `pack.selected.other` | %{count} görev seçili | %{count} tasks selected | Aynı; sayı 0, 2 ve üstü |
+| `pack.continue.none` | Devam et | Continue | Seçim 0 iken; düğme kapalı |
+| `pack.continue.one` | %{count} görevle devam et | Continue with %{count} task | Sayı 1 |
+| `pack.continue.other` | %{count} görevle devam et | Continue with %{count} tasks | Sayı 2 ve üstü |
+| `pack.noneSelected` | Devam etmek için en az bir görev seç. | Choose at least one task to continue. | H37.2, G.8; kapalı düğmenin nedeni |
+| `pack.nothingLeft` | Hazır görevlerin hepsi zaten listende. | All of these tasks are already on your list. | Seçilebilecek görev kalmadıysa `pack.noneSelected` yerine |
+| `assign.subtitle` | Dokunmazsan "Birlikte" kalır. | Tasks stay "Together" unless you change them. | 2. adım; başlığı `field.assignee.label` |
+| `assign.later` | İkinci kişi katılınca ona da görev verebilirsin. | Once the second person joins, you can give them tasks too. | H38.2; yalnızca tek üyeliyken, `assign.subtitle` ardından |
+| `assign.groupLabel` | Kim yapacak: %{task} | Who will do it: %{task} | Yalnızca ekran okuyucu |
+| `assign.listed` | Artık listede, yeniden eklenmeyecek. | It's on your list now and won't be added again. | H37.6; sorumlu kutularının yerinde |
+| `assign.pickAgain` | Yeniden seç | Choose again | E14; ayrılan kişinin kutusunun yerinde |
+| `assign.add.none` | Görevleri ekle | Add tasks | Eklenecek görev kalmadıysa; düğme kapalı |
+| `assign.add.one` | %{count} görevi ekle | Add %{count} task | Sayı 1 |
+| `assign.add.other` | %{count} görevi ekle | Add %{count} tasks | Sayı 2 ve üstü |
+| `assign.adding` | Görevler ekleniyor | Adding your tasks | Yalnızca ekran okuyucu |
+| `assign.nothingLeft` | Seçtiklerinin hepsi artık listede. Geri dönüp başka görev seçebilirsin. | Everything you chose is on your list now. You can go back and choose other tasks. | H37.6, G.8; kapalı düğmenin nedeni |
+| `assign.safeRetry` | Görevler iki kez eklenmez. | Your tasks won't be added twice. | H38.8; E8 ve E9 metninin ardından |
+| `pack.added.one` | %{count} görev eklendi. | %{count} task added. | H38.10; sayı 1 |
+| `pack.added.other` | %{count} görev eklendi. | %{count} tasks added. | Sayı 2 ve üstü |
+| `pack.skipped.one` | %{count} görev zaten listedeydi. | %{count} was already on your list. | `pack.added.*` ardından; atlanan 1. Atlanan yoksa yazmaz |
+| `pack.skipped.other` | %{count} görev zaten listedeydi. | %{count} were already on your list. | Atlanan 2 ve üstü |
+| `pack.noneAdded.one` | Yeni görev eklenmedi, seçtiğin görev zaten listede. | Nothing new was added. The task you chose is already on your list. | Eklenen 0, atlanan 1; bilgi kutusu, hata değil |
+| `pack.noneAdded.other` | Yeni görev eklenmedi, seçtiklerin zaten listede. | Nothing new was added. The tasks you chose are already on your list. | Eklenen 0, atlanan 2 ve üstü |
+
+## Hazır görevlerin adları
+
+Zorluk, tekrar ve gün `docs/specs/hazir-paketler-ve-kurulum.md` içindedir. Ad, ekleyenin o anki dilinde kaydedilir (H38.11).
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `pack.basics.title` | Temel ev işleri | Everyday basics | Paket adı |
+| `pack.task.dishes` | Bulaşık | Do the dishes |  |
+| `pack.task.cooking` | Yemek yapma | Cook dinner |  |
+| `pack.task.trash` | Çöpü çıkarma | Take out the trash |  |
+| `pack.task.laundry` | Çamaşır | Do the laundry |  |
+| `pack.task.groceries` | Market alışverişi | Grocery shopping |  |
+| `pack.task.vacuum` | Evi süpürme | Vacuum the house |  |
+| `pack.task.bathroom` | Banyo temizliği | Clean the bathroom |  |
+| `pack.cleaning.title` | Düzenli temizlik | Regular cleaning | Paket adı |
+| `pack.task.dusting` | Toz alma | Dust the house |  |
+| `pack.task.ironing` | Ütü | Do the ironing |  |
+| `pack.task.kitchen` | Mutfak temizliği | Clean the kitchen |  |
+| `pack.task.floors` | Yerleri silme | Mop the floors |  |
+| `pack.task.sheets` | Çarşafları değiştirme | Change the bed sheets |  |
+| `pack.task.fridge` | Buzdolabı temizliği | Clean the fridge |  |
+| `pack.task.windows` | Camları silme | Clean the windows |  |
+| `pack.kids.title` | Çocuklu ev | Home with kids | Paket adı |
+| `pack.task.toys` | Oyuncakları toplama | Tidy up the toys |  |
+| `pack.task.bedtime` | Çocuğu uykuya hazırlama | Get the kids ready for bed |  |
+| `pack.task.lunchBox` | Beslenme hazırlama | Pack the lunch box |  |
+| `pack.task.kidsLaundry` | Çocuk çamaşırı | Do the kids' laundry |  |
+| `pack.task.kidsRoom` | Çocuk odasını toplama | Tidy the kids' room |  |
+| `pack.petsPlants.title` | Evcil hayvan ve bitkiler | Pets and plants | Paket adı |
+| `pack.task.petFood` | Mama ve su verme | Feed the pet |  |
+| `pack.task.dogWalk` | Köpeği gezdirme | Walk the dog |  |
+| `pack.task.litter` | Kedi kumunu temizleme | Clean the litter box |  |
+| `pack.task.plants` | Çiçekleri sulama | Water the plants |  |
+
+## Kurulum
+
+| Anahtar | TR | EN | Not |
+| --- | --- | --- | --- |
+| `setup.step` | Adım %{step} / %{total} | Step %{step} of %{total} | H36.2; başlığın üstünde |
+| `setup.stepLabel` | %{title}. Adım %{step}, toplam %{total} | %{title}. Step %{step} of %{total} | Yalnızca ekran okuyucu; başlığın etiketi |
+| `setup.skip` | Şimdilik geç | Skip for now | H36.2; 1. ve 2. adım |
+| `setup.skipHint` | Görev eklenmez, davet adımı açılır. | No tasks are added. Opens the invite step. | Yalnızca ekran okuyucu |
+| `setup.backHint` | Bugün ekranını açar. | Opens the Today screen. | Yalnızca ekran okuyucu; 1. ve 3. adımdaki "Geri" |
+| `setup.invite.complete` | Artık iki kişisiniz | Now there are two of you | 3. adım, kişi ekran açılmadan katıldıysa başlık; öbür hâlde `today.invite.title` |
+| `setup.invite.later` | Kodu sonra Ev sekmesinden de paylaşabilirsin. | You can also share the code later from the Home tab. | H36.6 |
+| `setup.invite.joined` | %{name} eve katıldı. Koda gerek kalmadı. | %{name} joined your home. You don't need the code anymore. | H36.6 |
+| `setup.invite.expiredHelp` | Ev sekmesinden yeni bir kod alabilirsin. | You can get a new code from the Home tab. | H36.6; kodun süresi dolduysa |
+| `setup.game.on` | Oyunlaştırmayı aç | Turn on game mode | H36.7; kapalı gelir |
+| `setup.game.hint` | Açarsan işler puan kazandırır; haftalık hedef, ödül ve ev sağlığı görünür. | When it's on, chores earn points and you see a weekly goal, a reward and home health. | H36.7 |
+| `setup.game.shared` | Evdeki herkes için geçerlidir. Sonra Fifti ayarlarından değiştirebilirsin. | It applies to everyone at home. You can change it later in Fifti settings. | H25.2 |
+| `setup.done` | Bugün'e geç | Go to Today | H36.3; 3. adım |
 
 ## Görev formu
 

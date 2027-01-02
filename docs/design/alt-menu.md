@@ -12,7 +12,7 @@ Hikâyeler: H8, H16.1. Evi olan kullanıcının dört ana ekranını birbirine b
 | 4 | `tab.home` | `ev-ekrani.md` | Çatılı ev |
 
 - Dört sekme eşit genişliktedir; yazı her zaman görünür, işaret tek başına kullanılmaz.
-- Menü dört ana ekranda sabittir, içerikle kaymaz. Açılış, giriş, ev seçimi ve formlarda yoktur.
+- Menü dört ana ekranda sabittir, içerikle kaymaz. Açılış, giriş, ev seçimi, kurulum, hazır görevler ve formlarda yoktur.
 - Sayı rozeti yoktur. Tek nokta, yanıt bekleyen takas isteğidir (#126): başka sekme seçiliyken "Bugün" işaretinin sağ üstünde 10px `link` renginde daire, çevresinde 2px `surface`. Yazıyı ve işareti kaydırmaz. "Bugün" seçiliyken görünmez; orada kart ya da haber çubuğu vardır (`gorev-takasi.md`). İstek yanıtlanınca ya da kapanınca kalkar. Gönderenin bekleyen isteği ve sonuçlar nokta göstermez.
 
 ## Görünüm
@@ -30,7 +30,7 @@ Hikâyeler: H8, H16.1. Evi olan kullanıcının dört ana ekranını birbirine b
   - Ev: 22 geniş, 10 yüksek dolu üçgen; altında 16x10 dolu gövde
 
 ## Davranış
-- Açılışta, girişte, ev kurunca ve eve katılınca "Bugün" seçilidir (H8.1).
+- Açılışta, girişte, kurulum bitince ve eve katılınca "Bugün" seçilidir (H8.1, H36.3).
 - Sekme değişince önceki ekranın kaydırma yeri korunur. Seçili sekmeye yeniden dokununca ekran başa kayar.
 - Android geri tuşu: "Görevler", "Giderler" ve "Ev" ekranından "Bugün"e döner, "Bugün"de uygulamadan çıkar.
 - Çıkış, ev silme ve evden ayrılma dört sekmeyi birlikte kapatır; geri hareketi bunlara dönmez (H8.5).

@@ -35,6 +35,7 @@ Evin ortak ayarıdır; iki telefonda aynıdır. Kendi başlığı ve açıklamas
 - **Kaydediliyor:** Dokunulan satır seçili görünür, dairesinin yerinde dönen gösterge vardır (`settings.game.saving`). İki satır da kapanır; ad, görünüm ve dil çalışır.
 - **Başarılı:** Gösterge kalkar, seçim kalır; mesaj yoktur.
 - **E8, E9, bağlantı yok:** Seçim sunucudaki hâline döner. Listenin altında mesaj kutusu ve `common.retry`; düğme aynı seçimi yeniden gönderir. Çevrimdışı seçim sonraya saklanmaz.
+- **Kurulum:** Aynı ayar, 3. adımda tek satırlık seçenek olarak da vardır (`kurulum.md`).
 - **Tek üyeli ev:** Aynı liste, değiştirilebilir. Altında `settings.game.single` (`caption`, `textMuted`).
 - **Diğer kişi değiştirdi:** Seçim kendiliğinden değişir; kimin değiştirdiği yazmaz, duyurulmaz. Ekrandaki hata kutusu kalkar.
 - **Ayar henüz okunmadı:** Liste kapalıdır ve hiçbir satır seçili görünmez; okunamazsa altında E8 ya da E9 ve `common.retry` (yeniden okur).
