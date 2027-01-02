@@ -299,7 +299,7 @@ flowchart TD
 
 - İstek "Bugün"deki görev panelinden ya da görev formundaki "Takas" kartından açılır. Gönderilmeden önce özeti ve kalan hak görünür. Yapılamıyorsa düğme kapalıdır ve nedeni yazar.
 - Eş isteği "Bugün"ün üstündeki kartta tek dokunuşla yanıtlar; başka sekmedeyken "Bugün"de nokta görünür. Gönderenin isteği "Bugün"ün altında durur ve onaysız geri çekilir.
-- "Bugün" açıkken gelen istek ve sonuç, satırlar kaymasın diye alttaki haber çubuğunda yazar. Kart, liste yeniden kurulunca gelir; kapanan kart da o zaman kalkar. "Bugün" kapalıyken gelen sonuç, açılışta üstte bir kez yazar.
+- "Bugün" açıkken gelen istek ve sonuç, satırlar kaymasın diye alttaki haber çubuğunda yazar. Kart, liste yeniden kurulunca gelir; kapanan kart da o zaman kalkar. "İstek gönderildi" kutusu istek kapanınca kalkar, yeri o zamana kadar boş durur (çok büyük yazıda yalnızca kutu ekranın üstünde kaldıysa). "Bugün" kapalıyken gelen sonuç, açılışta üstte bir kez yazar.
 - Takas edilen iş listelerde yeni sorumlusuyla, "Sen (takas)" diye görünür. Görev formu kalıcı sorumluyu gösterir.
 - Yalnızca iki görevin sıradaki seferi değişir. "Birlikte", "gerektiğinde" ve gecikmiş işler ile zaten takasta olanlar seçilemez.
 - Kişi haftada en çok 2 istek açar; ret, geri çekme ve düşme hakkı geri vermez. Ayrılıp dönmek sayıyı sıfırlamaz.

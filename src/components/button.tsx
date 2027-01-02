@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, useWindowDimensions, View } f
 import { LARGE_TEXT, size, spacing, useColors, type ThemeColors } from '@/theme';
 
 import { AppText } from './app-text';
+import { CARD_INSET } from './use-content-width';
 
 type ButtonProps = {
   label: string;
@@ -22,6 +23,8 @@ type ButtonProps = {
   detail?: string;
   /** Yazı satıra sığmayınca ortalanmaz, sola yaslanır. */
   alignLeft?: boolean;
+  /** Zeminli düğme bir kartın içindedir; yazıya kalan yer o kadar dardır, uzun kelime bölünmez. */
+  inCard?: boolean;
 };
 
 const labelColors = {
@@ -41,6 +44,7 @@ export function Button({
   disabled,
   detail,
   alignLeft,
+  inCard,
 }: ButtonProps) {
   const colors = useColors();
   const largeText = useWindowDimensions().fontScale > LARGE_TEXT;
@@ -67,7 +71,7 @@ export function Button({
       <AppText
         variant="label"
         color={labelColor}
-        besideWidth={filled ? FILLED_PADDING : 0}
+        besideWidth={filled ? FILLED_PADDING + (inCard ? 2 * CARD_INSET : 0) : 0}
         style={[!alignLeft && styles.centered, busy && styles.hidden]}>
         {label}
       </AppText>

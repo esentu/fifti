@@ -14,7 +14,7 @@ import { AppText } from './app-text';
 import { EmptyCard } from './empty-card';
 import { HomeRefreshControl } from './home-refresh';
 import { MessageBox } from './message-box';
-import { NoticePlace } from './notice-place';
+import { NoticePlace, NoticeSpace } from './notice-place';
 import { Screen } from './screen';
 import { TabHeader } from './tab-header';
 
@@ -69,6 +69,8 @@ export function TaskTab({
   const refreshError =
     tasks.error ? (`error.${tasks.error}` as const) : home.message?.retry && home.message.key;
 
+  const notice = tasks.notice?.place === place && list ? tasks.notice : null;
+
   return (
     <Screen
       onTouch={tasks.touch}
@@ -83,18 +85,20 @@ export function TaskTab({
         {showsDate && list && <AppText color="textMuted">{formatDay(list.today)}</AppText>}
         {hasTasks && summary}
       </View>
-      {tasks.notice?.place === place && list ? (
-        <NoticePlace notice={tasks.notice}>
-          <NoticeBox notice={tasks.notice} today={list.today} />
-        </NoticePlace>
-      ) : (
-        refreshError && (
-          <MessageBox
-            message={t(refreshError)}
-            action={{ label: t('common.retry'), onPress: refresh }}
-          />
-        )
-      )}
+      <NoticeSpace held={!!notice} arrangement={tasks.arrangement}>
+        {notice && list ? (
+          <NoticePlace notice={notice}>
+            <NoticeBox notice={notice} today={list.today} />
+          </NoticePlace>
+        ) : (
+          refreshError && (
+            <MessageBox
+              message={t(refreshError)}
+              action={{ label: t('common.retry'), onPress: refresh }}
+            />
+          )
+        )}
+      </NoticeSpace>
       {card}
       {hasTasks && children(list)}
       {list && !hasTasks && (

@@ -33,10 +33,18 @@ export type TaskNotice =
   /** "Evin haftası" ya da ödül formu açıkken oyunlaştırma kapatıldı */
   | { place: 'today'; kind: 'gameOff' }
   /** Takas isteği gönderildi ya da açılan iş bu sırada takasa uygun olmaktan çıktı */
-  | { place: NoticeSpot; kind: 'swapSent' }
+  | { place: NoticeSpot; kind: 'swapSent'; taskId: string }
   | { place: NoticeSpot; kind: 'swapChanged' }
   /** Gönderilen isteğin "Bugün" kapalıyken gelen sonucu */
   | { place: 'today'; kind: 'swapResult'; outcome: SwapOutcome };
+
+/** "İstek gönderildi", istek yanıt beklediği sürece doğrudur; kapanınca sonuçla çelişmesin diye kalkar. */
+const heldNotice = (notice: TaskNotice | null, { swaps }: TaskList) =>
+  notice?.kind === 'swapSent' &&
+  swaps &&
+  !swaps.outgoing.some(({ give }) => give.task_id === notice.taskId)
+    ? null
+    : notice;
 
 type Stored = {
   homeId: string;
@@ -177,7 +185,7 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
     if (result.ok && result.household_id === homeId) {
       const { ok: _ok, ...list } = result;
       const before = shownList.current;
-      update(homeId, () => ({ list, error: null }));
+      update(homeId, ({ notice }) => ({ list, error: null, notice: heldNotice(notice, list) }));
       const first = untouched.current || opening.current;
       const gameCame = awaitsGame.current && list.game_enabled && !shownGame.current;
       const swapCame =
@@ -243,7 +251,11 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
   /** Takas isteklerinin yanıtı listenin tamamıdır. */
   const replace = (forHome: string, list: TaskList, notice?: TaskNotice) => {
     if (list.household_id === forHome) {
-      update(forHome, (current) => ({ list, error: null, notice: notice ?? current.notice }));
+      update(forHome, (current) => ({
+        list,
+        error: null,
+        notice: heldNotice(notice ?? current.notice, list),
+      }));
     }
     refreshQuietly.current();
   };
@@ -283,7 +295,7 @@ export function useTasksState(home: ReturnType<typeof useHomeState>) {
       if (openPlace.current !== 'today') return;
       // Son okuma başarılıysa listenin eski hatası kalkmıştır.
       const taken =
-        current?.notice?.place === 'today' ||
+        heldNotice(current?.notice ?? null, fresh)?.place === 'today' ||
         !!home.message?.retry ||
         (fresh === list && !!current?.error);
       const outcome = collect(fresh, !first ? 'bar' : taken ? 'wait' : 'box');

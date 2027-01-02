@@ -8,6 +8,7 @@ import tr from '@/i18n/tr.json';
 import { getSupabase } from '@/lib/supabase';
 import { live } from '@/testing/fake-socket';
 import { fakeFetch, server, storeSession } from '@/testing/fake-supabase';
+import { textWidth } from '@/theme/fit-words';
 
 jest.mock('expo-localization', () => ({
   useLocales: jest.fn(),
@@ -332,6 +333,26 @@ describe('görev formu', () => {
     expect(button(tr.swap.action)).toBeDisabled();
   });
 
+  test.each(['accepted', 'declined'] as const)(
+    '#136: "İstek gönderildi" istek kapanınca kalkar: %s',
+    async (state) => {
+      await openToday();
+      await openForm('Süpürme');
+      await press(tr.swap.action);
+      await seeTitle(tr.swap.title);
+      await fireEvent.press(row('Banyo'));
+      await press(tr.swap.send);
+      await see(tr.swap.sent);
+      await news();
+      expect(shown(tr.swap.sent)).toBe(true);
+      server.closeSwap(server.swaps[0], state);
+      await news();
+      expect(shown(tr.swap.sent)).toBe(false);
+      const now = state === 'accepted' ? fill(tr.swap.form.theirs, { name: 'Can' }) : tr.swap.form.body;
+      expect(shown(now)).toBe(true);
+    },
+  );
+
   test('kaydedilmemiş değişiklik varken kapalıdır', async () => {
     await openToday();
     await openForm('Süpürme');
@@ -438,6 +459,77 @@ describe('karşılama kartı', () => {
 });
 
 describe('satırlar kaymaz', () => {
+  describe('"İstek gönderildi" kutusu (#136)', () => {
+    /** Ada isteği "Bugün"den gönderir ve ekranda kalır. */
+    const send = async (fontScale = 1) => {
+      await act(async () =>
+        Dimensions.set({ window: { width: 375, height: 667, scale: 2, fontScale } } as never),
+      );
+      await openToday();
+      await fireEvent.press(row('Süpürme'));
+      await press(tr.swap.action);
+      await seeTitle(tr.swap.title);
+      await fireEvent.press(row('Banyo'));
+      await press(tr.swap.send);
+      await see(tr.swap.sent);
+      await wait(1_000);
+      await layout('notice-place', 80);
+      await touch();
+    };
+    const place = () => screen.queryByTestId('notice-place');
+
+    test.each(['accepted', 'declined', 'dropped'] as const)(
+      'istek kapanınca kalkar, yeri liste yeniden kurulana kadar durur: %s',
+      async (state) => {
+        await send();
+        await news();
+        expect(shown(tr.swap.sent)).toBe(true);
+        server.closeSwap(server.swaps[0], state);
+        await news();
+        expect(shown(tr.swap.sent)).toBe(false);
+        expect(styleOf('notice-place').minHeight).toBe(80);
+        await pull();
+        expect(place()).toBeNull();
+      },
+    );
+
+    test('geri çekince de', async () => {
+      await send();
+      await answer(tr.swap.withdraw, 'Banyo', 'Süpürme');
+      await see(tr.swap.withdrawn);
+      expect(shown(tr.swap.sent)).toBe(false);
+      expect(styleOf('notice-place').minHeight).toBe(80);
+    });
+
+    // Ekranın üst boşluğu 24, kutu 80: 104 kaydırılınca kutu ekranın üstünde kalır.
+    test.each([
+      ['görünüyorsa yeri bırakılır', 0, null],
+      ['ucu görünüyorsa yeri bırakılır', 103, null],
+      ['ekranın üstünde kaldıysa yeri durur', 104, 80],
+    ])('#142: çok büyük yazıda kutu %s', async (_name, scrolledBy, height) => {
+      await send(3.1);
+      const [view] = screen.container.queryAll(({ type }) => type === 'RCTScrollView');
+      await fireEvent.scroll(view, { nativeEvent: { contentOffset: { x: 0, y: scrolledBy } } });
+      server.closeSwap(server.swaps[0], 'declined');
+      await news();
+      expect(shown(tr.swap.sent)).toBe(false);
+      expect(place() && styleOf('notice-place').minHeight).toBe(height);
+      await pull();
+      expect(place()).toBeNull();
+    });
+
+    test('uygulama arkadayken yanıtlandıysa kutuda sonuç yazar', async () => {
+      await send();
+      await appState('background');
+      server.closeSwap(server.swaps[0], 'accepted');
+      await appState('active');
+      await wait(1_000);
+      expect(shown(tr.swap.sent)).toBe(false);
+      expect(within(place()!).getByText(tr.swap.accepted)).toBeTruthy();
+      expect(bar()).toBeNull();
+    });
+  });
+
   test('ekran açıkken gelen istek çubukla haber verilir; "Göster" kartı getirir', async () => {
     await openToday();
     await arriveWhileOpen();
@@ -627,6 +719,86 @@ describe('satırlar kaymaz', () => {
     server.tasks[0].swapped = { day: '2026-12-26', to: CAN };
     await pull();
     expect(shown(swapped)).toBe(true);
+  });
+});
+
+describe('büyük yazı ve dar telefon (#136)', () => {
+  const resize = (fontScale: number, width = 320) =>
+    act(async () => Dimensions.set({ window: { width, height: 568, scale: 2, fontScale } } as never));
+  const flat = ({ props }: { props: { style?: object } }) => StyleSheet.flatten(props.style) as Record<string, unknown>;
+
+  test('çubuk: çok satırda dikey boşluk var, tek satırda yükseklik aynı', async () => {
+    await resize(1, 375);
+    await openToday();
+    await arriveWhileOpen();
+    const text = flat(within(bar()!).getByText(tr.swap.arrived)) as { paddingVertical: number; lineHeight: number };
+    expect(text.paddingVertical).toBe(8);
+    expect(text.lineHeight + 2 * text.paddingVertical).toBeLessThanOrEqual(44);
+    expect(flat(bar()!)).toMatchObject({ minHeight: 52 });
+    expect(flat(bar()!).paddingVertical).toBeUndefined();
+  });
+
+  test('çubuk: en büyük yazıda yüksekliği sınırlıdır, metin kayar, düğme dışarıda kalır', async () => {
+    setLanguage('en');
+    await resize(3.1);
+    await openToday({ texts: en, before: () => void adaAsks() });
+    await fireEvent(screen.getByRole('header', { name: en.tab.today }), 'touchStart');
+    server.closeSwap(server.swaps[0], 'accepted');
+    await news();
+    expect(flat(bar()!)).toMatchObject({ maxHeight: '50%', paddingVertical: 8 });
+    // Yüzde, güvenli alanın altından başlayan kapsayıcıya göredir.
+    expect(flat(bar()!.parent!)).toMatchObject({ position: 'absolute', top: expect.any(Number), bottom: 8 });
+    const [scroll] = bar()!.queryAll(({ type }) => type === 'RCTScrollView');
+    const text = within(scroll).getByText(en.swap.accepted);
+    expect(text.props.numberOfLines).toBeUndefined();
+    expect(within(scroll).queryByRole('button')).toBeNull();
+    expect(within(bar()!).getByRole('button', { name: en.swap.ok })).toBeTruthy();
+  });
+
+  test.each([
+    ['gelen istek', canAsks],
+    ['gönderilen istek', adaAsks],
+  ])('kart: kabul cümlesinin yeri açıkken de ayrılır (%s)', async (_name, ask) => {
+    await openToday({ before: () => void ask() });
+    const card = within(screen.getByTestId('swap-card'));
+    expect(card.queryByText(tr.swap.accepted)).toBeNull();
+    const layer = card.getByText(tr.swap.accepted, hidden).parent!;
+    expect(flat(layer)).toMatchObject({ width: '100%', flexShrink: 0, opacity: 0 });
+    // Düğmelerle yan yanadır: yükseklik ikisinden uzun olanınkidir.
+    expect(flat(layer.parent!).flexDirection).toBe('row');
+    const action = ask === canAsks ? tr.swap.accept : tr.swap.withdraw;
+    expect(within(layer.parent as typeof layer).getByText(action)).toBeTruthy();
+  });
+
+  test.each<[string, typeof tr]>([
+    ['tr', tr],
+    ['en', en],
+  ])('kart: düğmelerde kelime bölünmez (%s)', async (language, texts) => {
+    setLanguage(language);
+    await resize(3.1);
+    await openToday({ texts, before: () => void [canAsks(), adaAsks()] });
+    // 320'den ekranın, kartın ve düğmenin iki yanındaki boşluk ve kenarlıklar çıkar.
+    const room = 320 - 2 * 24 - 2 * 17 - 2 * 25;
+    for (const label of [texts.swap.accept, texts.swap.decline, texts.swap.withdraw]) {
+      const scale = screen.getByText(label).props.maxFontSizeMultiplier;
+      const widest = Math.max(...label.split(' ').map((word) => textWidth(word, 16)));
+      expect(widest * scale).toBeLessThanOrEqual(room + 0.01);
+    }
+  });
+
+  test.each<[string, typeof tr]>([
+    ['tr', tr],
+    ['en', en],
+  ])('form: takas düğmesinde kelime bölünmez (%s)', async (language, texts) => {
+    setLanguage(language);
+    await resize(3.1);
+    await openToday({ texts });
+    await pressTab(texts.tab.tasks);
+    await fireEvent.press(row('Süpürme'));
+    await seeTitle(texts.taskForm.editTitle);
+    const label = within(button(texts.swap.action)).getByText(texts.swap.action);
+    const widest = Math.max(...texts.swap.action.split(' ').map((word) => textWidth(word, 16)));
+    expect(widest * label.props.maxFontSizeMultiplier).toBeLessThanOrEqual(188.01);
   });
 });
 

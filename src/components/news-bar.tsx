@@ -1,6 +1,6 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { LARGE_TEXT, radius, size, spacing, useColors } from '@/theme';
 
@@ -18,7 +18,8 @@ type NewsBarProps = {
 
 /**
  * "Bugün" açıkken gelen takas haberi (docs/design/gorev-takasi.md, "Haber çubuğu"). İçeriğin üstünde
- * sabit durur, hiçbir şeyi itmez. Yalnızca düğmesi çalışır.
+ * sabit durur, hiçbir şeyi itmez. Yalnızca düğmesi çalışır. Büyük yazıda ekranın en çok yarısını
+ * kaplar; sığmayan metin çubuğun içinde kayar, düğme hep görünür.
  */
 export function NewsBar({ message, action, onShown, onHeight }: NewsBarProps) {
   const colors = useColors();
@@ -42,10 +43,19 @@ export function NewsBar({ message, action, onShown, onHeight }: NewsBarProps) {
       onLayout={({ nativeEvent }) => onHeight(nativeEvent.layout.height)}
       style={[
         styles.bar,
-        !stacked && styles.sideBySide,
+        stacked ? styles.stacked : styles.sideBySide,
         { backgroundColor: colors.surface, borderColor: colors.outline },
       ]}>
-      <AppText style={!stacked && styles.text}>{message}</AppText>
+      {stacked ? (
+        <ScrollView scrollsToTop={false} style={styles.scroll}>
+          {/* Dokunuşu çubuk değil bu alır; yoksa Android'de metin kaymaz. */}
+          <View onStartShouldSetResponder={() => true}>
+            <AppText>{message}</AppText>
+          </View>
+        </ScrollView>
+      ) : (
+        <AppText style={styles.text}>{message}</AppText>
+      )}
       <Button kind="text" label={action.label} onPress={action.onPress} />
     </View>
   );
@@ -62,11 +72,15 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     justifyContent: 'center',
   },
+  // Yüzde, güvenli alanın altından başlayan kapsayıcıya göredir (screen.tsx, `overlay`).
+  stacked: { maxHeight: '50%', paddingVertical: spacing.sm },
+  scroll: { alignSelf: 'stretch', flexGrow: 0 },
   sideBySide: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-start',
     gap: spacing.md,
   },
-  text: { flex: 1 },
+  // Tek satırda düğmeden kısadır, çubuk uzamaz.
+  text: { flex: 1, paddingVertical: spacing.sm },
 });

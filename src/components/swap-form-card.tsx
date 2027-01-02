@@ -69,6 +69,7 @@ export function SwapFormCard({ task, unsaved, disabled }: SwapFormCardProps) {
       {!reason && <AppText color="textMuted">{t('swap.form.body')}</AppText>}
       <View style={{ gap: spacing.sm }}>
         <Button
+          inCard
           kind="secondary"
           label={t('swap.action')}
           hint={reason ?? undefined}

@@ -142,7 +142,11 @@ function SwapForm({ homeId, opened, place }: SwapFormProps) {
     setFailure(null);
     const result = await openSwap(homeId, request);
     if (result.ok) {
-      tasks.replace(homeId, result.list, open.current ? { place, kind: 'swapSent' } : undefined);
+      tasks.replace(
+        homeId,
+        result.list,
+        open.current ? { place, kind: 'swapSent', taskId: request.mine.id } : undefined,
+      );
       close();
       return;
     }

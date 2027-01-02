@@ -35,6 +35,8 @@ type Reveal = {
   unfollow: (field: Field) => void;
   /** Ekranı başa kaydırır. */
   toStart: () => void;
+  /** İçerikte bu noktada biten bölüm, yukarı kaydırılıp ekrandan tümüyle çıkmış mı? */
+  isAbove: (bottom: number) => boolean;
 };
 
 const RevealContext = createContext<Reveal>({
@@ -42,12 +44,15 @@ const RevealContext = createContext<Reveal>({
   follow: () => {},
   unfollow: () => {},
   toStart: () => {},
+  isAbove: () => false,
 });
 
 /** Verilen bölümü bir kez ekranın görünen kısmına kaydırır. */
 export const useRevealField = () => use(RevealContext).reveal;
 
 export const useScrollToStart = () => use(RevealContext).toStart;
+
+export const useIsAbove = () => use(RevealContext).isAbove;
 
 /**
  * Odaktaki alanı yardım ya da hata metniyle birlikte görünür tutar: klavye sonradan açılınca yeniden
@@ -126,6 +131,7 @@ export function Screen({
         if (followed.current === field) followed.current = null;
       },
       toStart: () => scroll.current?.scrollTo({ y: 0 }),
+      isAbove: (bottom) => scrollY.current >= spacing.lg + bottom,
     }),
     [reveal],
   );
@@ -172,7 +178,11 @@ export function Screen({
           pointerEvents="box-none"
           style={[
             styles.overlay,
-            { paddingLeft: insets.left + spacing.md, paddingRight: insets.right + spacing.md },
+            {
+              top: insets.top + spacing.sm,
+              paddingLeft: insets.left + spacing.md,
+              paddingRight: insets.right + spacing.md,
+            },
           ]}>
           <RevealContext value={revealing}>{overlay}</RevealContext>
         </View>
@@ -223,6 +233,14 @@ const styles = StyleSheet.create({
   centered: { justifyContent: 'center' },
   footer: { alignItems: 'center', paddingTop: spacing.md, borderTopWidth: size.outline },
   footerColumn: { width: '100%', maxWidth: size.contentMaxWidth, gap: spacing.md },
-  overlay: { position: 'absolute', left: 0, right: 0, bottom: spacing.sm, alignItems: 'center' },
+  // Üstten de sınırlıdır: uzun çubuk saatin altına girmez.
+  overlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
   column: { width: '100%', maxWidth: size.contentMaxWidth, gap: spacing.lg },
 });
