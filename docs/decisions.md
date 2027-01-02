@@ -136,3 +136,7 @@
 | 2027-01-01 | CTO kararı: Ulaşılmış hedefin planı 0'a inerse, evin o hafta puanı kaldığı sürece ulaşılmış sayılır | Görev silmek ulaşılanı geri almaz; hiç iş kalmamış haftada ise "ulaşıldı" yazmaz (#112) |
 | 2027-01-01 | Teknik: Takas görevin sorumlusunu değiştirmez; görevin tek bir gününe ayrı sorumlu yazar (`swap_turns`). Takaslar ayrı bir okumayla değil `get_tasks` ile döner | Gün geçince geri çevirecek bir iş gerekmez, görevi düzenlemek takası kalıcı yapmaz. Kart ile liste aynı andan okunur (#127) |
 | 2027-01-01 | Teknik: Kapanan takas isteğinin görevleri hemen silinir; satırı, açıldığı haftadan sonraki haftanın sonuna ve sonucu gönderene gösterilene kadar durur | Haftalık sınır ve pazar gecesi açılıp pazartesi yinelenen istek için gerekli en az bilgi kalır (#127) |
+| 2027-01-02 | Sprint 6 kapsamı: ev kurulunca atlanabilen üç adım (görevleri seç, kim yapacak, eşini çağır) ve dört hazır paket, 23 görev | Yeni ev boş listeyle başlamasın (kurucu onayı, #145) |
+| 2027-01-02 | Oyunlaştırma, kurulumun son adımında kapalı gelen bir seçenek olarak görünür | Oyun fark edilir, kararı ev verir; kapalı başlama kuralı değişmez (AS-17, kurucu onayı, #145) |
+| 2027-01-02 | Hazır görevler tek istekte ekleyen yeni bir sunucu fonksiyonuyla eklenir; migration'ı kurucu merge eder | Ya hepsi eklenir ya hiçbiri; iki kişi aynı anda kurunca çift görev oluşması sunucuda engellenir (AS-18, kurucu onayı, #145) |
+| 2027-01-02 | Gider paketi Sprint 6'da yok; tekrarlayan giderlerle birlikte gelir | Sprint küçük, kurulum kısa kalır (AS-19, kurucu onayı, #145) |

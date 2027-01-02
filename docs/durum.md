@@ -10,7 +10,7 @@ Son güncelleme: 2027-01-02. CTO, sohbeti kapatmadan önce bu dosyayı güncelle
 - **Sprint 5'in görev takası `main`'de:** sunucu, ekranlar. qa'nın uçtan uca denemesi geçti (#129). Kurallar: `docs/specs/gorev-takasi.md`, sunucu: `docs/api/takas-fonksiyonlari.md`.
 
 ## Sıradaki işler
-1. Sprint 6 seçimi: kurucularla. Adaylar `CLAUDE.md` "Yapım sırası" 6. ve 7. adımda (hazır paketler ve iki dakikalık kurulum, bildirimler).
+1. Sprint 6 (hazır paketler ve hızlı kurulum) sürüyor. Kapsam onaylandı: `docs/specs/hazir-paketler-ve-kurulum.md`. Sıra: #146 tasarım, #147 sunucu (migration), #148 ve #149 ekranlar, #150 qa. Tasarımı kurucu onaylamadan kod başlamaz; kurucuların telefon denemeleri bu sırada sürer, kullanımı bozan hata öne geçer.
 2. Küçük düzeltme: #143 (ara yazı boyunda 3 px kayma, önceliği düşük).
 3. Ev arkadaşı bölüşümü ayrı bir sprintte yapılacak; sırası kurucularla seçilir.
 
