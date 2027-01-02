@@ -60,6 +60,7 @@ export function TodayRow({ task, members, actions, game = null, swapKnown = true
   const partner = members.find(({ is_me }) => !is_me);
   // Tamamlanınca satır kısalmaz; alttaki satırlar parmağın altından kaymaz.
   const [pendingHeight, setPendingHeight] = useState(0);
+  const [undoHeight, setUndoHeight] = useState(0);
 
   const done = task.status === 'done';
   const completion = done ? (task.completed_today.at(-1) ?? task.last_completion) : null;
@@ -106,6 +107,27 @@ export function TodayRow({ task, members, actions, game = null, swapKnown = true
         </AppText>
       )}
     </>
+  );
+
+  // "Gerektiğinde" görevde tamamlamalar satırın altına eklenir; yer ayrılmaz.
+  const staysInPlace = task.repeat !== 'as_needed';
+  // Kimin yaptığı iki satıra inebilir; yeri önceden ayrılır. Normal yazıda yalnızca eşin adı uzundur.
+  const doneTexts = staysInPlace
+    ? [
+        partner && t('task.done.other', { name: partner.display_name }),
+        largeText && t('task.done.me'),
+        largeText && partner && t('task.done.together'),
+        largeText && partner && game && t('thanks.received'),
+      ].filter((text) => typeof text === 'string')
+    : [];
+  const completeError = (
+    <RowError
+      state={state}
+      onRetry={() => {
+        if (state?.status !== 'failed' || !state.attempt) return;
+        actions.complete(task, state.attempt.together);
+      }}
+    />
   );
 
   return (
@@ -184,10 +206,9 @@ export function TodayRow({ task, members, actions, game = null, swapKnown = true
                   </AppText>
                 )}
               </View>
-              {/* Uzun adlı eş işi yapınca yazısı iki satıra inebilir; yeri önceden ayrılır. "Gerektiğinde"
-                  görevde yazı satırın altındadır, yer gerekmez. */}
-              {partner && task.repeat !== 'as_needed' && (
+              {doneTexts.map((text) => (
                 <View
+                  key={text}
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                   style={[styles.detail, styles.hidden]}>
@@ -195,10 +216,10 @@ export function TodayRow({ task, members, actions, game = null, swapKnown = true
                     variant="caption"
                     besideWidth={besideTitle}
                     maxFontSizeMultiplier={detailScale}>
-                    {t('task.done.other', { name: partner.display_name })}
+                    {text}
                   </AppText>
                 </View>
-              )}
+              ))}
               {swapped && !showsSwap && (
                 <View
                   testID="row-swap-trial"
@@ -254,19 +275,33 @@ export function TodayRow({ task, members, actions, game = null, swapKnown = true
         )}
       </View>
       <View style={styles.below}>
-        {largeText && completion && <View style={styles.undoBelow}>{undo}</View>}
-        {completion ? (
+        {largeText && staysInPlace ? (
+          // "Geri al" ve puan satırın altına iner; yerleri yapılacak satırda da ayrılır.
+          <View
+            testID="row-undo-place"
+            onLayout={({ nativeEvent }) => {
+              if (!completion) setUndoHeight(nativeEvent.layout.height);
+            }}
+            style={[styles.details, !!completion && { minHeight: undoHeight }]}>
+            <View style={[styles.detail, styles.undoBelow]}>{completion ? undo : completeError}</View>
+            {!completion && (
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                pointerEvents="none"
+                style={[styles.detail, styles.undoBelow, styles.undoReserve, styles.hidden]}>
+                <AppText variant="label">{t('task.undo')}</AppText>
+                {game && <AppText variant="caption">{widePoints}</AppText>}
+              </View>
+            )}
+          </View>
+        ) : (
+          !completion && completeError
+        )}
+        {completion && (
           <RowError
             state={actions.undoState(completion)}
             onRetry={() => actions.undo(task, completion)}
-          />
-        ) : (
-          <RowError
-            state={state}
-            onRetry={() => {
-              if (state?.status !== 'failed' || !state.attempt) return;
-              actions.complete(task, state.attempt.together);
-            }}
           />
         )}
         {completion && earned && game?.known.has(completion.id) && (
@@ -328,6 +363,8 @@ const styles = StyleSheet.create({
   },
   side: { alignItems: 'flex-end', justifyContent: 'center' },
   undoBelow: { alignItems: 'flex-start' },
+  // "Geri al" düğmesiyle aynı ölçüdedir; düğmede yazı ile puan bitişiktir.
+  undoReserve: { minHeight: size.touchTarget, justifyContent: 'center', gap: 0 },
   reserved: { height: 0, opacity: 0 },
   below: { paddingLeft: CIRCLE_SPACE },
   pressed: { opacity: 0.6 },

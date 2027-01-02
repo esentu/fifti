@@ -832,6 +832,64 @@ describe('puan ve teşekkür', () => {
     expect(screen.queryAllByText('22 puan', { includeHiddenElements: true })).toEqual([]);
   });
 
+  describe('#135: büyük yazıda iş tamamlanınca alttakiler kaymaz', () => {
+    const hidden = { includeHiddenElements: true };
+    const place = () => screen.queryByTestId('row-undo-place', hidden);
+    const layoutPlace = (height: number) =>
+      fireEvent(place()!, 'layout', { nativeEvent: { layout: { height } } });
+    const heightOf = ({ props }: NonNullable<ReturnType<typeof place>>) =>
+      StyleSheet.flatten(props.style).minHeight;
+
+    test.each([true, false])('"Geri al" ve puanın yeri yapılacak satırda ayrılır (oyun: %s)', async (game) => {
+      await textScale(3.1);
+      await openToday([{ title: 'Çöp', assignee: ADA }], { before: () => void (game && gameOn()) });
+      const reserved = within(place()!);
+      expect(reserved.queryByText(tr.task.undo)).toBeNull();
+      expect(reserved.getByText(tr.task.undo, hidden)).toBeTruthy();
+      expect(reserved.queryAllByText('22 puan', hidden)).toHaveLength(game ? 1 : 0);
+      await layoutPlace(150);
+      await canCompletes(0);
+      await see('Can yaptı');
+      expect(heightOf(place()!)).toBe(150);
+      expect(within(place()!).getByRole('button', { name: undoLabel('Çöp') })).toBeTruthy();
+      await press(undoLabel('Çöp'));
+      await waitFor(() => expect(within(place()!).getByText(tr.task.undo, hidden)).toBeTruthy());
+      await wait(50);
+      expect(within(place()!).queryByText(tr.task.undo)).toBeNull();
+    });
+
+    test('tamamlama hatası aynı yerde yazar', async () => {
+      await textScale(3.1);
+      await openGame([{ title: 'Çöp' }]);
+      server.failures.set('complete_task', { status: 500, body: {} });
+      await complete('Çöp');
+      await waitFor(() => expect(within(place()!).getByText(tr.error.unexpected)).toBeTruthy());
+    });
+
+    test('kimin yaptığını söyleyen her yazının yeri ayrılır', async () => {
+      await textScale(3.1);
+      await openGame([{ title: 'Çöp', assignee: ADA }]);
+      const details = () => within(screen.getByTestId('row-details'));
+      for (const text of [tr.task.done.me, tr.task.done.together, 'Can yaptı', tr.thanks.received]) {
+        expect(details().getAllByText(text, hidden)).toHaveLength(1);
+        expect(details().queryByText(text)).toBeNull();
+      }
+      await textScale(1);
+      expect(details().getAllByText('Can yaptı', hidden)).toHaveLength(1);
+      expect(details().queryByText(tr.task.done.me, hidden)).toBeNull();
+    });
+
+    test.each([
+      ['normal yazıda', 1.235, {}],
+      ['"Gerektiğinde" görevde', 3.1, { repeat: 'as_needed' as const }],
+    ])('%s yer ayrılmaz', async (_name, scale, options) => {
+      await textScale(scale);
+      await openGame([{ title: 'Çöp', ...options }]);
+      expect(place()).toBeNull();
+      expect(screen.queryByText(tr.task.done.me, hidden)).toBeNull();
+    });
+  });
+
   test('H26.1: geri alınırken puan yerinde kalır, sonra kalkar', async () => {
     await openGame([{ title: 'Çöp' }], [[ADA]]);
     const release = hold();
