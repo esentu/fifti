@@ -1,7 +1,8 @@
-# Görev takası (docs/specs/gorev-takasi.md, H33-H35): önerme, geri çekme, haftalık hak, gelen istek,
-# kabul ve ret, takas işareti. Oyunlaştırma kapalıdır (H33.8). Eş parcalar/es.js ile yerel API'yi
-# kullanır; değişikliği açık ekranda 5 saniye içinde kendiliğinden görünmelidir. Gece yarısına
-# dakikalar kala çalıştırılmaz: bugünkü işin isteği gün bitince düşer.
+# Görev takası (docs/specs/gorev-takasi.md, H33-H35): önerme, eşin reddi, geri çekme, haftalık hak,
+# gelen istek, kabul, takas işareti. Eşin kabulü takas-kabul-akisi.yaml'dadır. Oyunlaştırma
+# kapalıdır (H33.8). Eş parcalar/es.js ile yerel API'yi kullanır; değişikliği açık ekranda 5 saniye
+# içinde kendiliğinden görünmelidir. Gece yarısına dakikalar kala çalıştırılmaz: bugünkü işin isteği
+# gün bitince düşer.
 appId: host.exp.Exponent
 name: Görev takası akışı
 ---
@@ -42,6 +43,15 @@ name: Görev takası akışı
     visible: 'Takas bu sefer olmadı\.'
     timeout: 5000
 - tapOn: 'Tamam'
+# Eşin eklediği iş ekrana gelince liste sunucudan yeniden okunmuştur; çubuk o okumadan sonra da
+# çıkmaz. Yazı, liste yeniden dizilene kadar "Takas" kartında kalabilir; çubuğu düğmesi gösterir.
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gorev, AD: 'Toz al', ZORLUK: 'easy', TEKRAR: 'daily', SORUMLU: 'es' }
+- extendedWaitUntil:
+    visible: 'Toz al, Ortak'
+    timeout: 10000
+- assertNotVisible: 'Tamam'
 - tapOn: 'Görevler'
 - tapOn: 'Bugün'
 - extendedWaitUntil:

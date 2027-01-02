@@ -15,7 +15,8 @@ yalnızca **yerel Supabase** ile çalışır; `.env` okunmaz.
 | `ozet-akisi.yaml` | Ayın özeti: kategori toplamları ve sıraları, ortak iş sayısı, puan yarışı, geçmiş ay; oyunlaştırma iki kişiden de değişir, eş ayrılır (Türkçe). Eş yerel API'yi kullanır |
 | `puan-akisi.yaml` | Puan ve teşekkür: tamamlanan satır, sonradan gelen iş, günlük sınır, görev formu, oyunun kapanması (Türkçe). Eş yerel API'yi kullanır |
 | `hafta-akisi.yaml` | Evin haftası: şerit, hedefsiz ilk hafta, ödül yazma, değiştirme, kaldırma, "Ayın özeti"ne geçiş, oyunun kapanması, ayrılma onayı (Türkçe). Hedefe ulaşma yoktur: yeni evde hedef pazartesi başlar. Eş yerel API'yi kullanır |
-| `takas-akisi.yaml` | Görev takası: öner, geri çek, hak bitince kapanma; gelen isteği çubuktan açıp kabul et, "(takas)" işareti, formda kalıcı sorumlu, sonucun bir kez çıkması (Türkçe). Eş yerel API'yi kullanır |
+| `takas-akisi.yaml` | Görev takası: öner, eş reddetsin (sonuç bir kez çıkar), geri çek, hak bitince kapanma; gelen isteği çubuktan açıp kabul et, "(takas)" işareti, formda kalıcı sorumlu (Türkçe). Eş yerel API'yi kullanır |
+| `takas-kabul-akisi.yaml` | Eş isteği kabul eder: "Takas tamam" çubuğu bir kez çıkar, işler yer değiştirir (Türkçe). Eş yerel API'yi kullanır |
 | `parcalar/` | Akışların ortak adımları; tek başına çalıştırılmaz |
 | `kur.sh` | Araçları indirir, `fifti-qa` simülatörünü oluşturur (bir kez) |
 | `calistir.sh` | Yerel Supabase, simülatör ve Expo'yu açar, akışı çalıştırır, Expo'yu kapatır |
