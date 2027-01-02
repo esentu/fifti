@@ -247,6 +247,8 @@ export function useExpensesState(
   const learnToday = (day: LocalDate) => {
     if (homeId && (!currentMonth || monthOf(day) > currentMonth)) {
       update(homeId, () => ({ learnedToday: day }));
+      // Ekran yeni aya geçer; telefonun saati geriyse giderlerin kendi sayacı daha sonra dolar.
+      if (currentMonth && !viewed) void refreshQuietly.current();
     }
   };
 

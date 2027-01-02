@@ -280,6 +280,46 @@ describe('açma ve aylar', () => {
     expect(shown(named(tr.summary.race.finishedAhead, 'Ada'))).toBe(true);
   });
 
+  /** Telefonun saati geri: sunucuda yeni ay başladı, telefonun gün sayacı henüz dolmadı. */
+  const newMonthFromPartner = async (homeId: string) => {
+    server.today = '2027-01-01';
+    addWork(homeId, [CAN], 1, '2027-01-01');
+    live.announce([ADA], 'tasks_changed');
+    await wait(1_000);
+  };
+
+  test('#105: yeni ay biten işlerden öğrenilince giderler de okunur', async () => {
+    const { home } = await openSummary({ expenses: [{}] });
+    server.addExpense(home.id, { spent_on: '2027-01-01', amount: 4200 });
+    const before = server.count('get_expenses');
+    await newMonthFromPartner(home.id);
+    expect(shown('Ocak 2027')).toBe(true);
+    expect(shown('1 iş')).toBe(true);
+    expect(label(`${tr.expenses.total}, ${tl('42,00')}`)).toBe(true);
+    expect(screen.queryByLabelText(tr.common.loading)).toBeNull();
+    expect(server.count('get_expenses')).toBe(before + 1);
+  });
+
+  test('#105: giderler okunamıyorsa yeni ayda bir kez denenir', async () => {
+    const { home } = await openSummary();
+    server.failures.set('get_expenses', OFFLINE_BODY);
+    const before = server.count('get_expenses');
+    await newMonthFromPartner(home.id);
+    await wait(10_000);
+    expect(server.count('get_expenses')).toBe(before + 1);
+    expect(shown(tr.error.unexpected)).toBe(true);
+  });
+
+  test('#105: geçmiş aya bakarken yeni ay öğrenilince giderler okunmaz', async () => {
+    const { home } = await openSummary();
+    await press(tr.expenses.previousMonth);
+    await wait(50);
+    const before = server.count('get_expenses');
+    await newMonthFromPartner(home.id);
+    expect(shown('Kasım 2026')).toBe(true);
+    expect(server.count('get_expenses')).toBe(before);
+  });
+
   test('H21.4: geçmiş aya bakan özet yerinde kalır', async () => {
     await openSummary();
     await press(tr.expenses.previousMonth);
@@ -466,6 +506,22 @@ describe('güncel kalma', () => {
     server.setGame(home.id, true);
     live.announce([ADA], 'household_changed');
     await see(named(tr.summary.race.leading, 'Ada'));
+  });
+
+  test('#105: kapatma haberi kaçtıysa eski aydan dönünce kişi sayıları görünmez', async () => {
+    const { home } = await openSummary({ game: true, work: [...RACE!, [[CAN], 2, NOV]] });
+    expect(shown(tr.summary.race.title)).toBe(true);
+    server.setGame(home.id, false);
+    await press(tr.expenses.previousMonth);
+    await see('2 iş');
+    await wait(50);
+    const release = hold();
+    await press(tr.expenses.nextMonth);
+    expect(shown('Aralık 2026')).toBe(true);
+    expect(shown('Can')).toBe(false);
+    expect(shown(tr.summary.race.title)).toBe(false);
+    await release();
+    await see('22 iş');
   });
 
   test('H24.6: eş ayrılınca toplam değişmez, ortak görünüm açılır', async () => {
