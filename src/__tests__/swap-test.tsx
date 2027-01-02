@@ -333,6 +333,26 @@ describe('görev formu', () => {
     expect(button(tr.swap.action)).toBeDisabled();
   });
 
+  test.each(['accepted', 'declined'] as const)(
+    '#136: "İstek gönderildi" istek kapanınca kalkar: %s',
+    async (state) => {
+      await openToday();
+      await openForm('Süpürme');
+      await press(tr.swap.action);
+      await seeTitle(tr.swap.title);
+      await fireEvent.press(row('Banyo'));
+      await press(tr.swap.send);
+      await see(tr.swap.sent);
+      await news();
+      expect(shown(tr.swap.sent)).toBe(true);
+      server.closeSwap(server.swaps[0], state);
+      await news();
+      expect(shown(tr.swap.sent)).toBe(false);
+      const now = state === 'accepted' ? fill(tr.swap.form.theirs, { name: 'Can' }) : tr.swap.form.body;
+      expect(shown(now)).toBe(true);
+    },
+  );
+
   test('kaydedilmemiş değişiklik varken kapalıdır', async () => {
     await openToday();
     await openForm('Süpürme');
@@ -744,6 +764,21 @@ describe('büyük yazı ve dar telefon (#136)', () => {
       const widest = Math.max(...label.split(' ').map((word) => textWidth(word, 16)));
       expect(widest * scale).toBeLessThanOrEqual(room + 0.01);
     }
+  });
+
+  test.each<[string, typeof tr]>([
+    ['tr', tr],
+    ['en', en],
+  ])('form: takas düğmesinde kelime bölünmez (%s)', async (language, texts) => {
+    setLanguage(language);
+    await resize(3.1);
+    await openToday({ texts });
+    await pressTab(texts.tab.tasks);
+    await fireEvent.press(row('Süpürme'));
+    await seeTitle(texts.taskForm.editTitle);
+    const label = within(button(texts.swap.action)).getByText(texts.swap.action);
+    const widest = Math.max(...texts.swap.action.split(' ').map((word) => textWidth(word, 16)));
+    expect(widest * label.props.maxFontSizeMultiplier).toBeLessThanOrEqual(188.01);
   });
 });
 
