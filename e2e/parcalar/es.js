@@ -66,13 +66,48 @@ if (ISLEM === 'gider-kategori' || ISLEM === 'gider-onceki-ay') {
   });
 }
 if (ISLEM === 'gider-sil') cagir('delete_expense', { p_expense_id: output.es.gider });
+// SORUMLU 'es' ya da 'ev' (ev sahibi); verilmezse "Birlikte"
 if (ISLEM === 'gorev') {
+  var sorumlu = null;
+  if (typeof SORUMLU !== 'undefined') {
+    sorumlu = cagir('get_my_household', {}).household.members.filter(function (uye) {
+      return uye.is_me === (SORUMLU === 'es');
+    })[0].member_id;
+  }
   cagir('create_task', {
     p_household_id: output.es.ev,
     p_title: AD,
     p_difficulty: ZORLUK,
     p_repeat: TEKRAR,
+    p_assignee_member_id: sorumlu,
     p_request_id: kimlik(),
+  });
+}
+// Eş, kendi BENIM adlı işini ev sahibinin SENIN adlı işiyle değiştirmeyi önerir.
+if (ISLEM === 'takas-ac') {
+  var isler = cagir('get_tasks', {}).tasks;
+  var bul = function (ad) {
+    return isler.filter(function (is) {
+      return is.title === ad;
+    })[0];
+  };
+  var benim = bul(BENIM);
+  var senin = bul(SENIN);
+  cagir('open_swap', {
+    p_household_id: output.es.ev,
+    p_my_task_id: benim.id,
+    p_my_day: benim.turn.day,
+    p_my_difficulty: benim.difficulty,
+    p_their_task_id: senin.id,
+    p_their_day: senin.turn.day,
+    p_their_difficulty: senin.difficulty,
+    p_request_id: kimlik(),
+  });
+}
+// Eş, ev sahibinden gelen ilk isteği yanıtlar.
+if (ISLEM === 'takas-kabul' || ISLEM === 'takas-ret') {
+  cagir(ISLEM === 'takas-kabul' ? 'accept_swap' : 'reject_swap', {
+    p_swap_id: cagir('get_tasks', {}).swaps.incoming[0].id,
   });
 }
 // GOREV adlı görevi, verilmezse ilk "Gerektiğinde" görevi yapar; BIRLIKTE 'evet' ise iki kişi adına.
