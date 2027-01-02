@@ -10,9 +10,8 @@ Son güncelleme: 2027-01-02. CTO, sohbeti kapatmadan önce bu dosyayı güncelle
 - **Sprint 5'in görev takası `main`'de:** sunucu, ekranlar. qa'nın uçtan uca denemesi geçti (#129). Kurallar: `docs/specs/gorev-takasi.md`, sunucu: `docs/api/takas-fonksiyonlari.md`.
 
 ## Sıradaki işler
-1. Takasın otomatik simülatör akışı: PR #137. Merge edilince #129 kapanır.
-2. Küçük düzeltmeler: #136 (takas ekranlarında beş küçük kusur), #135 (en büyük yazıda satır kayması, tasarım kararı ister), #105 (özetin nadir durumlarda geç yenilenmesi).
-3. Ev arkadaşı bölüşümü ayrı bir sprintte yapılacak; sırası kurucularla seçilir.
+1. Küçük düzeltmeler: #136 (takas ekranlarında beş küçük kusur), #135 (en büyük yazıda satır kayması, tasarım kararı ister), #105 (özetin nadir durumlarda geç yenilenmesi).
+2. Ev arkadaşı bölüşümü ayrı bir sprintte yapılacak; sırası kurucularla seçilir.
 
 Haftalık kullanım sınırlı: aynı anda az ajan çalışır.
 
