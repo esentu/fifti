@@ -116,7 +116,7 @@ Evi kuran biri olarak bize uyan görevleri işaretlemek istiyorum ki tek tek yaz
 - **H37.3** Evde hiç görev yoksa "Temel ev işleri" seçili gelir, öbür paketler seçilmemiştir. Evde görev varsa hiçbir şey seçili gelmez.
 - **H37.4** Ev tipi "aile" ise "Çocuklu ev" ikinci sırada durur, yine seçilmemiş gelir. Ev tipinin başka etkisi yoktur.
 - **H37.5** Evde aynı adlı görev varsa satırda listede olduğu yazar ve seçilemez. Ad, hazır görevin Türkçe ve İngilizce adlarının ikisiyle de karşılaştırılır; büyük/küçük harf (Türkçe İ/ı dahil) ve kenar boşluğu fark etmez. Silinmiş görev sayılmaz. Aynı adla ikinci görev görev formundan eklenebilir (H9.3).
-- **H37.6** Ekran açıkken eş aynı görevi eklerse satır yerinde kalır, seçimi kalkar, sayı güncellenir.
+- **H37.6** Ekran açıkken eş aynı görevi eklerse satır yerinde kalır, seçimi kalkar, sayı güncellenir. 2. adımda da satır yerinde kalır, listede olduğu yazar, sorumlusu seçilemez ve görev eklenecek sayıdan düşer; eklenecek görev kalmazsa ekleme kapanır ve nedeni yazar. Bu kural ekleme düğmesine basılana kadar geçerlidir; sonrası H38.9'dadır.
 - **H37.7** Ad, zorluk, tekrar ve gün kurulumda değiştirilmez; ekran bunların sonra "Görevler"den değişeceğini söyler. Paketler elle görev yazma alanı içermez.
 - **H37.8** Evin görevleri okunamadıysa seçim yerine E8 ya da E9 ve yeniden deneme görünür. Atlama çalışır.
 
@@ -126,15 +126,24 @@ Evi kuran biri olarak kimin ne yapacağını seçip hepsini birden eklemek istiy
 - **H38.1** 2. adımda seçilen her görev "Birlikte" ile gelir ve sorumlusu satırda değiştirilir. Hiçbirine dokunmadan eklenebilir.
 - **H38.2** Tek üyeli evde seçenekler kişinin kendisi ve "Birlikte"dir. Ekran, eş katılınca görevlerin ona da verilebileceğini söyler (H9.7 ile aynı ilke). Eş katılınca "Birlikte" görevler ikisinin olur; kendiliğinden eşe görev verilmez.
 - **H38.3** Ekran açıkken eş katılırsa adı 5 saniye içinde seçenek olarak gelir, yapılmış seçimler değişmez. Seçilen kişi ayrılırsa ekleme E14 verir, hiçbir görev eklenmez, öbür seçimler durur.
-- **H38.4** *(AS-18, öneri B)* Görevler tek istekte eklenir: ya hepsi eklenir ya hiçbiri. Yarım liste oluşmaz.
+- **H38.4** *(AS-18, öneri B)* Görevler tek istekte eklenir: ya hepsi eklenir ya hiçbiri. Yarım liste oluşmaz. H38.5-H38.10 ve H38.13'teki istek kuralları da bu seçeneğe göre yazıldı; A seçilirse yeniden yazılır.
 - **H38.5** Bir istekte en az 1, en çok 30 görev eklenir; sunucu da denetler. Paketlerin toplamı 23 olduğu için ekranda bu sınıra ulaşılmaz. Evin toplam görev sayısına sınır gelmez.
-- **H38.6** Sunucu eklerken evde o anda aynı adlı görev olup olmadığına bakar, varsa o görevi atlar ve eskisini değiştirmez. Karşılaştırma gönderilen adladır ve H37.5'teki harf kuralına uyar.
+- **H38.6** Sunucu eklerken evde o anda aynı adlı görev olup olmadığına bakar, varsa o görevi atlar ve eskisini değiştirmez. Karşılaştırma gönderilen adladır ve H37.5'teki harf kuralına uyar. Aynı istekte aynı ad iki kez gelirse ilki eklenir, ikincisi atlanır.
 - **H38.7** İki kişi aynı anda aynı görevleri eklerse tek takım oluşur; ikinciye ulaşan istekte yalnızca evde olmayanlar eklenir. **Bilinen risk:** iki telefon farklı dildeyse ve istekler aynı anda giderse aynı iş iki dilde eklenebilir; biri silinir.
 - **H38.8** Çift dokunuş ya da yanıtı kaybolan isteğin yinelenmesi ikinci takım oluşturmaz ve ilk sonucu döndürür. Arada silinen görev yinelemeyle geri gelmez. Kişi bu arada başka eve geçtiyse görev eklenmez.
-- **H38.9** İstek başarısızsa seçim ve sorumlular ekranda kalır, E8 ya da E9 ve yeniden deneme görünür. Çevrimdışı ekleme sonraya saklanmaz. Yanıtı kaybolan istekten sonra kişi seçimi değiştirip yeniden eklerse evde olanlar atlanır; artık istemediği görev eklenmiş olabilir, "Görevler"den silinir.
+- **H38.9** Ekleme düğmesine basılınca gönderilen görevler ve sorumlular **donar**: istek sürerken ve sonucu bilinmezken gelen haber ya da yenilenen liste seçimi, satırları ve sayıyı değiştirmez. Yoksa kaydedilmiş ama yanıtı kaybolmuş ekleme, kişinin kendi görevlerini "listede" gösterip yeniden denemeyi kapatırdı.
+
+| İstek nasıl bitti | Ekranda |
+| --- | --- |
+| Başarılı | Sonuç yazar, ekran ilerler (H38.10) |
+| Reddedildi (ör. E14); hiçbir şey yazılmadı | Donma kalkar, seçim durur, liste güncellenir ve H37.6 yeniden geçerli olur |
+| Sonuç bilinmiyor (E8, E9) | Seçim ve sorumlular donmuş hâliyle kalır, yeniden deneme görünür. Kişi isterse kendisi değiştirebilir |
+
+  Çevrimdışı ekleme sonraya saklanmaz.
 - **H38.10** Sonuçta kaç görevin eklendiği yazar; atlanan varsa zaten listede olduğu da yazar. Hepsi atlandıysa hata değil bu bilgi görünür. Metinler 0, 1 ve daha büyük sayılarda iki dilde doğru okunur.
 - **H38.11** Görev adı, ekleyenin o anki dilinde kaydedilir; dil değişince çevrilmez, çünkü elle yazılan görev de çevrilmez. Eş görevleri aynı adla görür.
 - **H38.12** Eklenen görevler eşin açık telefonunda 5 saniye içinde, tek yenilemeyle görünür (H12.5).
+- **H38.13** İstek kimliği, bütçe ve ödüldeki kurala uyar: **aynı içerik aynı kimlikle** yinelenir, **değişen içerik** (görev ya da sorumlu) yeni kimlikle gider. Böylece kayıp yanıttan sonra yeni seçilen görev de eklenir. İlk istek kaydedilmişse evde olan görevler atlanır ve değişmez: çıkarılan görev eklenmiş, sorumlusu değiştirilen görev ilk sorumlusuyla kalmış olabilir. İkisi de "Görevler"den düzeltilir.
 
 ### H39. Hafta, hedef, sağlık ve takas
 Evin bir üyesi olarak topluca görev eklemenin oyunu bozmamasını istiyorum ki sayılara güvenebileyim.
@@ -170,7 +179,7 @@ Kurucu olarak kurulumun gerçekten kısa olduğunu bilmek istiyorum ki sözümü
 
 - **H41.1** Süre elle, kronometreyle ölçülür. **Başlangıç:** ev seçiminde "Ev kur"a dokunma. **Bitiş:** "Bugün"ün eklenen görevlerle görünmesi. Hesap açma ve eşin katılması süreye girmez. Koda sayaç ya da ölçüm eklenmez.
 - **H41.2** En kısa yol: ev adını yazıp tipini seçtikten sonra en çok **4 dokunuş** ("Ev kur", devam, ekle, "Bugün'e geç"). qa simülatörde sayar.
-- **H41.3** Deneme ölçütü: kurulumu daha önce görmemiş en az 3 kişi, yardım almadan, kendi evine uyan görevleri seçerek kurar. **Üçü de 2 dakikayı geçmezse** ölçüt karşılanır. Kişi bulunamazsa iki kurucu ve qa ilk denemeleriyle sayılır ve bu yazılır.
+- **H41.3** Deneme ölçütü: kurulumu daha önce görmemiş en az 3 kişi, yardım almadan, kendi evine uyan görevleri seçerek kurar. **Üçü de 2 dakikayı geçmezse** ölçüt karşılanır. Kurucular ve qa bu üç kişiye sayılmaz, çünkü tasarımı önceden görür. Üç kişi bulunamazsa sonuç "ölçülemedi" diye yazılır, "karşılandı" denmez.
 - **H41.4** Her denemede süre, telefonun dili, eklenen görev sayısı ve duraklanan adım qa işine yazılır; ad ya da kişisel bilgi yazılmaz. 2 dakikayı geçen her deneme için duraklanan adıma issue açılır.
 
 ## Bütün hikâyeler için
