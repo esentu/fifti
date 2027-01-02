@@ -246,3 +246,59 @@ test('H25.7: geç gelen istek kişinin sonraki evini etkilemez', async () => {
   expect(server.games.get(next.id)).toBeUndefined();
   expect(server.games.get(home.id)).toBeUndefined();
 });
+
+describe('#105: ev başka telefondan değişti, haberi kaçtı', () => {
+  /** "Ev" sekmesi açıkken ev değişir, sonra ayarlar açılır. */
+  async function openAfter(change: () => void) {
+    server.addHousehold([ADA, CAN]);
+    await renderRouter('./app');
+    await seeTitle(tr.tab.today);
+    await wait(1_000);
+    await fireEvent.press(screen.getByRole('tab', { name: tr.tab.home }));
+    await wait(1_000);
+    change();
+    await press(tr.settings.title);
+    await seeTitle(tr.settings.title);
+    await wait(1_000);
+  }
+
+  test('evden çıkan kişide ev bilgisi yenilenir, bölüm kalkar', async () => {
+    await openAfter(() => server.leave(ADA));
+    expect(shown(tr.error.unexpected)).toBe(false);
+    expect(shown(game.label)).toBe(false);
+  });
+
+  test('başka eve geçen kişide yeni evin ayarı görünür', async () => {
+    await openAfter(() => {
+      server.leave(ADA);
+      server.setGame(server.addHousehold([ADA]).id, true);
+    });
+    expect(shown(game.single)).toBe(true);
+    expect(checked()).toEqual(ON);
+  });
+
+  test('ev bilgisi okunamıyorsa istekler yinelenip durmaz, "Yeniden dene" düzeltir', async () => {
+    const counts = () => [server.count('get_game_setting'), server.count('get_my_household')];
+    await openAfter(() => {
+      server.leave(ADA);
+      server.failures.set('get_my_household', BROKEN);
+    });
+    expect(shown(tr.error.unexpected)).toBe(true);
+    const before = counts();
+    await wait(10_000);
+    expect(counts()).toEqual(before);
+    await press(tr.common.retry);
+    await wait(1_000);
+    // Dokunuşun kendi okuması, sonra haberin tek okuması. Evi görevler ve hafta da yeniden ister.
+    const after = counts();
+    expect(after[0]).toBe(before[0] + 2);
+    expect(after[1]).toBeGreaterThan(before[1]);
+    await wait(10_000);
+    expect(counts()).toEqual(after);
+    server.failures.clear();
+    await press(tr.common.retry);
+    await wait(1_000);
+    expect(shown(tr.error.unexpected)).toBe(false);
+    expect(shown(game.label)).toBe(false);
+  });
+});

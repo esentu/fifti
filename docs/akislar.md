@@ -689,6 +689,8 @@ Her kişinin kendi kanalı vardır (`user:` ve hesap kimliği). Alıcıları her
 - `tasks_changed` gelince `get_tasks`, `expenses_changed` gelince `get_expenses`, `household_changed` gelince `get_my_household` ile ikisi birden çağrılır. 200 ms içinde gelenler birleşir. Evi olmayan kişide `get_my_household`, "Fifti ayarları" açıkken ayrıca `profiles` okunur.
 - "Giderler" bu oturumda hiç açılmadıysa `get_expenses` haberle çağrılmaz; ilk okuma sekme açılınca yapılır. Yalnızca bakılan ay okunur, öbür aylar açılınca yenilenir.
 - "Ayın özeti" açıkken `tasks_changed` ve `household_changed` gelince `get_month_chores` de çağrılır. "Fifti ayarları" açıkken `household_changed` gelince `get_game_setting` çağrılır. `household_changed` ayrıca bakılmayan ayların eldeki kişi sayılarını bıraktırır.
+- "Ayın özeti" yeni ayı `get_month_chores` yanıtından öğrenirse ve içinde bulunulan aya bakılıyorsa `get_expenses` de çağrılır. Eski bir ay ortak gelirse, elde kişi sayıları duran sonraki bir ay da okunur; oyunlaştırmanın kapandığı haberi kaçmışsa o sayılar dönülmeden kalkar.
+- `get_game_setting` kişinin bu evde olmadığını söylerse `household_changed` gelmiş gibi yeniden okunur. Ayarın okunmasını başlatan zaten haberse bu yapılmaz; yoksa döngü olurdu.
 - Haber kaçabilir. Bu yüzden sekme açılınca, uygulama öne gelince, aşağı çekilince ve kanal yeniden kurulunca da okunur; `day_ends_at` anında `get_tasks`, `get_home_week`, `get_expenses` ve özet açıkken `get_month_chores` yeniden istenir ([use-new-day.ts](../src/hooks/use-new-day.ts)).
 - Evi olmayan kişide ev, haber ya da kanal gelince okunur; okuma başarısızsa aralıklarla yeniden denenir. Arka planda durur, yarıda kalan deneme öne gelince kanal kurulamasa da sürer.
 
