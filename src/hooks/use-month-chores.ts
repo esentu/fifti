@@ -35,6 +35,9 @@ export function useMonthChores(
   const currentHome = useRef(homeId);
   // Yeni okuma, daha önce başlamış okumanın geç yanıtını geçersiz kılar (H24.5).
   const latestRead = useRef(0);
+  const current = stored?.homeId === homeId ? stored : null;
+  /** Son çizimdeki aylar */
+  const shownMonths = useRef<Stored['months']>({});
 
   const update = (forHome: string, change: (current: Stored) => Partial<Stored>) => {
     if (forHome !== currentHome.current) return;
@@ -66,6 +69,16 @@ export function useMonthChores(
         error: null,
       }));
       learnToday(fresh.today);
+      // Eski ay, kişi o zaman evde olmadığı için de ortak gelir; ayarın kapandığı haberi kaçtıysa
+      // sonraki ayın eldeki kişi sayıları eskidir. Dönülmeden o ay da okunur (H25.5).
+      const race = Object.values(shownMonths.current).find(
+        (held) => held.view === 'race' && held.month > fresh.month,
+      );
+      if (fresh.view === 'race' || !race) return;
+      const check = await getMonthChores(race.month);
+      if (run !== latestRead.current || !check.ok || check.household_id !== homeId) return;
+      const { ok: _checked, ...checked } = check;
+      update(homeId, ({ months }) => ({ months: withMonth(months, checked) }));
       return;
     }
     // Kişi bu evden ayrılmış ya da başka bir eve geçmiş olabilir.
@@ -80,6 +93,7 @@ export function useMonthChores(
   const refreshAll = useRef(() => {});
   useLayoutEffect(() => {
     currentHome.current = homeId;
+    shownMonths.current = current?.months ?? {};
     refreshQuietly.current = () => void read('quiet');
     refreshAll.current = () => {
       if (homeId) update(homeId, ({ months }) => ({ months: withoutRaces(months, month) }));
@@ -104,7 +118,6 @@ export function useMonthChores(
     [],
   );
 
-  const current = stored?.homeId === homeId ? stored : null;
   useNewDay(current?.latest ?? null, refreshQuietly);
   const error = current?.error;
 

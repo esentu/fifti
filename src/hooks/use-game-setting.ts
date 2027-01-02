@@ -27,19 +27,24 @@ export function useGameSetting(homeId: string) {
   // Yeni okuma ya da kayıt, daha önce başlamış okumanın geç yanıtını geçersiz kılar.
   const latestRead = useRef(0);
 
-  const read = async () => {
+  /** `byNews`: ev bilgisi aynı haberle zaten yenilenir; yeniden haber vermek döngü olurdu. */
+  const read = async ({ byNews = false } = {}) => {
     // Kayıt sürerken okunmaz; bitince zaten yeniden okunur.
     if (busy.current) return;
     const run = ++latestRead.current;
     setReadError(null);
     const result = await getGameSetting();
     if (run !== latestRead.current) return;
+    // Kişi evden çıkmış ya da başka bir eve geçmiş, haberi kaçmış olabilir.
+    const homeChanged = result.ok
+      ? result.household_id !== homeId
+      : result.failure === 'homeChanged';
+    if (homeChanged && !byNews) announceChange('all');
     if (!result.ok) {
       setReadError(toMessage(result.failure));
       return;
     }
-    // Kişi başka bir eve geçmiş; ev bilgisi aynı haberle yenilenir.
-    if (result.household_id !== homeId) return;
+    if (homeChanged) return;
     setEnabled(result.game_enabled);
     // Yanıtı kaybolan istek tamamlanmış ya da diğer kişi aynı şeyi seçmiş: hatası kalkar.
     setFailed((choice) => (choice?.enabled === result.game_enabled ? null : choice));
@@ -71,13 +76,15 @@ export function useGameSetting(homeId: string) {
 
   // Dinleyiciler bir kez kurulur ama hep son çizimdeki işlevi çağırır.
   const refresh = useRef(() => {});
+  const refreshByNews = useRef(() => {});
   useEffect(() => {
     refresh.current = () => void read();
+    refreshByNews.current = () => void read({ byNews: true });
   });
   useEffect(() => {
     refresh.current();
     return onLiveChange((change) => {
-      if (change === 'all') refresh.current();
+      if (change === 'all') refreshByNews.current();
     });
   }, []);
   useAppReturn(refresh);
