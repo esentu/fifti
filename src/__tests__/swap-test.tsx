@@ -461,7 +461,10 @@ describe('karşılama kartı', () => {
 describe('satırlar kaymaz', () => {
   describe('"İstek gönderildi" kutusu (#136)', () => {
     /** Ada isteği "Bugün"den gönderir ve ekranda kalır. */
-    const send = async () => {
+    const send = async (fontScale = 1) => {
+      await act(async () =>
+        Dimensions.set({ window: { width: 375, height: 667, scale: 2, fontScale } } as never),
+      );
       await openToday();
       await fireEvent.press(row('Süpürme'));
       await press(tr.swap.action);
@@ -496,6 +499,23 @@ describe('satırlar kaymaz', () => {
       await see(tr.swap.withdrawn);
       expect(shown(tr.swap.sent)).toBe(false);
       expect(styleOf('notice-place').minHeight).toBe(80);
+    });
+
+    // Ekranın üst boşluğu 24, kutu 80: 104 kaydırılınca kutu ekranın üstünde kalır.
+    test.each([
+      ['görünüyorsa yeri bırakılır', 0, null],
+      ['ucu görünüyorsa yeri bırakılır', 103, null],
+      ['ekranın üstünde kaldıysa yeri durur', 104, 80],
+    ])('#142: çok büyük yazıda kutu %s', async (_name, scrolledBy, height) => {
+      await send(3.1);
+      const [view] = screen.container.queryAll(({ type }) => type === 'RCTScrollView');
+      await fireEvent.scroll(view, { nativeEvent: { contentOffset: { x: 0, y: scrolledBy } } });
+      server.closeSwap(server.swaps[0], 'declined');
+      await news();
+      expect(shown(tr.swap.sent)).toBe(false);
+      expect(place() && styleOf('notice-place').minHeight).toBe(height);
+      await pull();
+      expect(place()).toBeNull();
     });
 
     test('uygulama arkadayken yanıtlandıysa kutuda sonuç yazar', async () => {

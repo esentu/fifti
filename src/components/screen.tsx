@@ -35,6 +35,8 @@ type Reveal = {
   unfollow: (field: Field) => void;
   /** Ekranı başa kaydırır. */
   toStart: () => void;
+  /** İçerikte bu noktada biten bölüm, yukarı kaydırılıp ekrandan tümüyle çıkmış mı? */
+  isAbove: (bottom: number) => boolean;
 };
 
 const RevealContext = createContext<Reveal>({
@@ -42,12 +44,15 @@ const RevealContext = createContext<Reveal>({
   follow: () => {},
   unfollow: () => {},
   toStart: () => {},
+  isAbove: () => false,
 });
 
 /** Verilen bölümü bir kez ekranın görünen kısmına kaydırır. */
 export const useRevealField = () => use(RevealContext).reveal;
 
 export const useScrollToStart = () => use(RevealContext).toStart;
+
+export const useIsAbove = () => use(RevealContext).isAbove;
 
 /**
  * Odaktaki alanı yardım ya da hata metniyle birlikte görünür tutar: klavye sonradan açılınca yeniden
@@ -126,6 +131,7 @@ export function Screen({
         if (followed.current === field) followed.current = null;
       },
       toStart: () => scroll.current?.scrollTo({ y: 0 }),
+      isAbove: (bottom) => scrollY.current >= spacing.lg + bottom,
     }),
     [reveal],
   );

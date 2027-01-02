@@ -75,7 +75,7 @@ Satıra dokununca **özet paneli** açılır (`ortak-bilesenler.md`, "Alttan aç
 
 Ön seçim yoktur, çünkü gönderilen istek haktan düşer; özet görünmeden istek gitmez.
 
-**Gönderildi:** Panel ve ekran kapanır. "Bugün"den açıldıysa üstte, formdan açıldıysa "Takas" kartında `swap.sent` (bilgi). Formdaki yazılanlar kalır. İstek kapanınca (kabul, ret, düşme, geri çekme) bu kutu kalkar, sonuçla çelişmez; "Bugün"de yeri liste yeniden kurulana kadar boş durur, satırlar kaymaz (#136).
+**Gönderildi:** Panel ve ekran kapanır. "Bugün"den açıldıysa üstte, formdan açıldıysa "Takas" kartında `swap.sent` (bilgi). Formdaki yazılanlar kalır. İstek kapanınca (kabul, ret, düşme, geri çekme) bu kutu kalkar, sonuçla çelişmez; "Bugün"de yeri liste yeniden kurulana kadar boş durur, satırlar kaymaz (#136). Yazı `LARGE_TEXT`ten büyükse boş yer ekranı kaplayabilir; kutu görünüyorsa yeri bırakılır, kişi kutuyu geçip aşağı kaydırmışsa durur (#142).
 
 | Durum | Görünen |
 | --- | --- |
