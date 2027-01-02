@@ -1,0 +1,51 @@
+# Görev takası: eş isteği kabul eder, sonuç gönderenin ekranında bir kez çıkar, işler yer değiştirir.
+# takas-akisi.yaml ret ve geri çekmeyle haftalık iki hakkı bitirdiği için ayrıdır. Eş parcalar/es.js
+# ile yerel API'yi kullanır. Gece yarısına dakikalar kala çalıştırılmaz.
+appId: host.exp.Exponent
+name: Eşin takası kabul etmesi
+---
+- runFlow: parcalar/hesap-ve-ev.yaml
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: katil }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gorev, AD: 'Çöpü çıkar', ZORLUK: 'easy', TEKRAR: 'daily', SORUMLU: 'ev' }
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gorev, AD: 'Yerleri sil', ZORLUK: 'hard', TEKRAR: 'daily', SORUMLU: 'es' }
+- extendedWaitUntil:
+    visible: 'Yerleri sil, Ortak'
+    timeout: 10000
+- tapOn: 'Çöpü çıkar, Sen'
+- tapOn: 'Takas öner'
+- tapOn: 'Yerleri sil, bugün, zor'
+- tapOn: 'İsteği gönder'
+- extendedWaitUntil:
+    visible: 'İstek gönderildi\..*'
+    timeout: 10000
+
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: takas-kabul }
+- extendedWaitUntil:
+    visible: 'Takas tamam\. İki iş bu seferlik yer değiştirdi\.'
+    timeout: 10000
+- takeScreenshot: 01-kabul
+- tapOn: 'Tamam'
+- assertVisible: 'Çöpü çıkar, Ortak \(takas\)'
+- assertVisible: 'Yerleri sil, Sen \(takas\)'
+
+# Eşin eklediği iş ekrana gelince liste sunucudan yeniden okunmuştur; sonuç yinelenmez, takas sürer.
+- runScript:
+    file: parcalar/es.js
+    env: { ISLEM: gorev, AD: 'Toz al', ZORLUK: 'easy', TEKRAR: 'daily', SORUMLU: 'es' }
+- extendedWaitUntil:
+    visible: 'Toz al, Ortak'
+    timeout: 10000
+- assertNotVisible: 'Tamam'
+- tapOn: 'Görevler'
+- assertVisible: 'Yerleri sil, Her gün, Sen \(takas\), .*'
+- tapOn: 'Bugün'
+- assertVisible: 'Yerleri sil, Sen \(takas\)'
+- assertNotVisible: 'Takas tamam\..*'
