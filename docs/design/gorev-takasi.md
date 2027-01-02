@@ -75,7 +75,7 @@ Satıra dokununca **özet paneli** açılır (`ortak-bilesenler.md`, "Alttan aç
 
 Ön seçim yoktur, çünkü gönderilen istek haktan düşer; özet görünmeden istek gitmez.
 
-**Gönderildi:** Panel ve ekran kapanır. "Bugün"den açıldıysa üstte, formdan açıldıysa "Takas" kartında `swap.sent` (bilgi). Formdaki yazılanlar kalır.
+**Gönderildi:** Panel ve ekran kapanır. "Bugün"den açıldıysa üstte, formdan açıldıysa "Takas" kartında `swap.sent` (bilgi). Formdaki yazılanlar kalır. İstek kapanınca (kabul, ret, düşme, geri çekme) bu kutu kalkar, sonuçla çelişmez; "Bugün"de yeri liste yeniden kurulana kadar boş durur, satırlar kaymaz (#136).
 
 | Durum | Görünen |
 | --- | --- |
@@ -130,7 +130,7 @@ Başka ekran açılmaz, onay ve gerekçe sorulmaz.
 **İşler parmağın altından kaymaz.** Kart ekran açıkken işlerin üstüne girmez. Liste yeniden kurulunca gelir (`bugun.md`, "Tamamlama"); kişi ekrana henüz dokunmadıysa ilk güncel veriyle de gelir. Öbür durumda **haber çubuğu** çıkar.
 
 ### Haber çubuğu
-Alt menünün `sm` üstünde sabit tek satır: `surface`, kenarlık `outline`, `radius.md`, iç boşluk yatay `md`, en az 52px, ekran kenarından `md` içeride. İçeriğin üstünde durur, hiçbir şeyi itmez; son satır altında kalmasın diye listenin dibine çubuk kadar boşluk eklenir. Çubuk kalksa da bu boşluk liste yeniden kurulana kadar kalır: içerik kısalırsa dipteki kişinin satırları parmağının altından kayar.
+Alt menünün `sm` üstünde sabit çubuk: `surface`, kenarlık `outline`, `radius.md`, iç boşluk yatay `md`, dikey `sm` (tek satırda yükseklik yine 52px'tir), en az 52px, ekran kenarından `md` içeride. İçeriğin üstünde durur, hiçbir şeyi itmez; son satır altında kalmasın diye listenin dibine çubuk kadar boşluk eklenir. Çubuk kalksa da bu boşluk liste yeniden kurulana kadar kalır: içerik kısalırsa dipteki kişinin satırları parmağının altından kayar.
 
 | Ne oldu | Metin | Düğme |
 | --- | --- | --- |
@@ -171,7 +171,9 @@ Aynı anda bir çubuk vardır; gelen istek öndedir. Kendiliğinden kaybolmaz, l
 
 ## Büyük yazı ve dar telefon
 - İkili alt alta iner, düğme yazıları alt satıra geçer, panelin içi kayar. Hiçbir metin kesilmez.
-- Çubukta metin ve düğme sığmazsa düğme alta iner.
+- Yazı `LARGE_TEXT`ten büyükse çubukta düğme alta iner. Çubuk, saatin altından alt menüye kadarki yerin en çok yarısını kaplar; sığmayan metin çubuğun içinde kayar, düğme hep görünür. Metin kısaltılmaz, ekran okuyucu tümünü okur.
+- Takas kartlarında kabul cümlesinin yeri kart açıkken ayrılır: en büyük yazıda düğmelerden uzun olsa da kabulden sonra kart uzamaz.
+- Kart düğmesinde en uzun kelime sığmıyorsa yazı o kadar az büyür; kelime bölünmez.
 - Sınanacaklar: 320 genişlik; yazı 1, 1,235, 2 ve 3,1 kat; 50 karakterlik iş adı; 20 karakterlik kişi adı; "Not this time".
 
 ## Ekran okuyucu
