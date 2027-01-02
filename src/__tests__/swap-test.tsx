@@ -8,6 +8,7 @@ import tr from '@/i18n/tr.json';
 import { getSupabase } from '@/lib/supabase';
 import { live } from '@/testing/fake-socket';
 import { fakeFetch, server, storeSession } from '@/testing/fake-supabase';
+import { textWidth } from '@/theme/fit-words';
 
 jest.mock('expo-localization', () => ({
   useLocales: jest.fn(),
@@ -727,6 +728,22 @@ describe('büyük yazı ve dar telefon (#136)', () => {
     expect(flat(layer.parent!).flexDirection).toBe('row');
     const action = ask === canAsks ? tr.swap.accept : tr.swap.withdraw;
     expect(within(layer.parent as typeof layer).getByText(action)).toBeTruthy();
+  });
+
+  test.each<[string, typeof tr]>([
+    ['tr', tr],
+    ['en', en],
+  ])('kart: düğmelerde kelime bölünmez (%s)', async (language, texts) => {
+    setLanguage(language);
+    await resize(3.1);
+    await openToday({ texts, before: () => void [canAsks(), adaAsks()] });
+    // 320'den ekranın, kartın ve düğmenin iki yanındaki boşluk ve kenarlıklar çıkar.
+    const room = 320 - 2 * 24 - 2 * 17 - 2 * 25;
+    for (const label of [texts.swap.accept, texts.swap.decline, texts.swap.withdraw]) {
+      const scale = screen.getByText(label).props.maxFontSizeMultiplier;
+      const widest = Math.max(...label.split(' ').map((word) => textWidth(word, 16)));
+      expect(widest * scale).toBeLessThanOrEqual(room + 0.01);
+    }
   });
 });
 

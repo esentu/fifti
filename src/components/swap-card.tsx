@@ -179,6 +179,7 @@ export function SwapRequestCard({
       </View>
       <View style={styles.buttons}>
         <Button
+          inCard
           label={t('swap.accept')}
           spokenLabel={answerLabel(t('swap.accept'))}
           busyLabel={busy === 'accept' ? t('swap.accepting') : undefined}
@@ -186,6 +187,7 @@ export function SwapRequestCard({
           onPress={() => onAnswer('accept')}
         />
         <Button
+          inCard
           kind="secondary"
           label={t('swap.decline')}
           spokenLabel={answerLabel(t('swap.decline'))}
@@ -218,6 +220,7 @@ export function PendingSwapCard({
       </AppText>
       {state?.status === 'failed' && <MessageBox message={t(`error.${state.failure}`)} />}
       <Button
+        inCard
         kind="secondary"
         label={t('swap.withdraw')}
         spokenLabel={answerLabel(t('swap.withdraw'))}
