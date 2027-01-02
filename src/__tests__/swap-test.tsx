@@ -438,6 +438,57 @@ describe('karşılama kartı', () => {
 });
 
 describe('satırlar kaymaz', () => {
+  describe('"İstek gönderildi" kutusu (#136)', () => {
+    /** Ada isteği "Bugün"den gönderir ve ekranda kalır. */
+    const send = async () => {
+      await openToday();
+      await fireEvent.press(row('Süpürme'));
+      await press(tr.swap.action);
+      await seeTitle(tr.swap.title);
+      await fireEvent.press(row('Banyo'));
+      await press(tr.swap.send);
+      await see(tr.swap.sent);
+      await wait(1_000);
+      await layout('notice-place', 80);
+      await touch();
+    };
+    const place = () => screen.queryByTestId('notice-place');
+
+    test.each(['accepted', 'declined', 'dropped'] as const)(
+      'istek kapanınca kalkar, yeri liste yeniden kurulana kadar durur: %s',
+      async (state) => {
+        await send();
+        await news();
+        expect(shown(tr.swap.sent)).toBe(true);
+        server.closeSwap(server.swaps[0], state);
+        await news();
+        expect(shown(tr.swap.sent)).toBe(false);
+        expect(styleOf('notice-place').minHeight).toBe(80);
+        await pull();
+        expect(place()).toBeNull();
+      },
+    );
+
+    test('geri çekince de', async () => {
+      await send();
+      await answer(tr.swap.withdraw, 'Banyo', 'Süpürme');
+      await see(tr.swap.withdrawn);
+      expect(shown(tr.swap.sent)).toBe(false);
+      expect(styleOf('notice-place').minHeight).toBe(80);
+    });
+
+    test('uygulama arkadayken yanıtlandıysa kutuda sonuç yazar', async () => {
+      await send();
+      await appState('background');
+      server.closeSwap(server.swaps[0], 'accepted');
+      await appState('active');
+      await wait(1_000);
+      expect(shown(tr.swap.sent)).toBe(false);
+      expect(within(place()!).getByText(tr.swap.accepted)).toBeTruthy();
+      expect(bar()).toBeNull();
+    });
+  });
+
   test('ekran açıkken gelen istek çubukla haber verilir; "Göster" kartı getirir', async () => {
     await openToday();
     await arriveWhileOpen();

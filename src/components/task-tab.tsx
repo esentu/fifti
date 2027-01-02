@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { useHomeTab } from '@/hooks/use-home';
@@ -69,6 +69,14 @@ export function TaskTab({
   const refreshError =
     tasks.error ? (`error.${tasks.error}` as const) : home.message?.retry && home.message.key;
 
+  const notice = tasks.notice?.place === place && list ? tasks.notice : null;
+  const { arrangement } = tasks;
+  /** Ekran açıkken kalkan mesajın yeri; satırlar kaymasın diye liste yeniden dizilene kadar durur. */
+  const [noticePlace, setNoticePlace] = useState({ arrangement, height: 0 });
+  if (noticePlace.arrangement !== arrangement) {
+    setNoticePlace({ arrangement, height: notice ? noticePlace.height : 0 });
+  }
+
   return (
     <Screen
       onTouch={tasks.touch}
@@ -83,17 +91,26 @@ export function TaskTab({
         {showsDate && list && <AppText color="textMuted">{formatDay(list.today)}</AppText>}
         {hasTasks && summary}
       </View>
-      {tasks.notice?.place === place && list ? (
-        <NoticePlace notice={tasks.notice}>
-          <NoticeBox notice={tasks.notice} today={list.today} />
-        </NoticePlace>
-      ) : (
-        refreshError && (
-          <MessageBox
-            message={t(refreshError)}
-            action={{ label: t('common.retry'), onPress: refresh }}
-          />
-        )
+      {(notice || refreshError || noticePlace.height > 0) && (
+        <View
+          testID="notice-place"
+          onLayout={({ nativeEvent }) => {
+            if (notice) setNoticePlace({ arrangement, height: nativeEvent.layout.height });
+          }}
+          style={!notice && { minHeight: noticePlace.height }}>
+          {notice && list ? (
+            <NoticePlace notice={notice}>
+              <NoticeBox notice={notice} today={list.today} />
+            </NoticePlace>
+          ) : (
+            refreshError && (
+              <MessageBox
+                message={t(refreshError)}
+                action={{ label: t('common.retry'), onPress: refresh }}
+              />
+            )
+          )}
+        </View>
       )}
       {card}
       {hasTasks && children(list)}
