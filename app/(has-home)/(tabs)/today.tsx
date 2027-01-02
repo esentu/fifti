@@ -1,25 +1,31 @@
 import { useRouter } from 'expo-router';
-import { Fragment, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { Fragment, useRef, useState, type ComponentRef } from 'react';
+import { AccessibilityInfo, StyleSheet, View, type Text } from 'react-native';
 
 import { AppText } from '@/components/app-text';
 import { Card } from '@/components/card';
 import { EmptyCard } from '@/components/empty-card';
 import { LinkCard } from '@/components/link-card';
+import { NewsBar } from '@/components/news-bar';
+import { useScrollToStart } from '@/components/screen';
+import { PendingSwapCard, SwapRequestCard } from '@/components/swap-card';
 import { TaskSheet } from '@/components/task-sheet';
 import { TaskTab } from '@/components/task-tab';
 import { TodayRow, type TodayRowRef } from '@/components/today-row';
 import { WeekStrip } from '@/components/week-strip';
 import { useHome } from '@/hooks/use-home';
+import { useSwapActions } from '@/hooks/use-swap-actions';
+import { useSwapReason } from '@/hooks/use-swap-reason';
 import { useTaskActions } from '@/hooks/use-task-actions';
 import { useTasks } from '@/hooks/use-tasks';
 import { useTodayLayout } from '@/hooks/use-today-layout';
 import { useWeek } from '@/hooks/use-week';
 import { useTranslation } from '@/i18n';
 import { useFormatDay } from '@/i18n/use-format-day';
-import { sortTasks, type TaskList } from '@/lib/tasks';
+import { incomingStatus, outgoingStatus } from '@/lib/swaps';
+import { sortTasks, turnAssignee, type TaskList } from '@/lib/tasks';
 import { countRemaining, SECTIONS } from '@/lib/today';
-import { size, useColors } from '@/theme';
+import { size, spacing, useColors } from '@/theme';
 
 /** Panel kapanırken verilen ekran okuyucu odağını sistem geri alır. */
 const SHEET_CLOSING_MS = 500;
@@ -30,14 +36,23 @@ export default function TodayScreen() {
   const colors = useColors();
   const router = useRouter();
   const { household } = useHome();
-  const { list, arrangement } = useTasks();
-  const placed = useTodayLayout(list, arrangement);
+  const { list, arrangement, rearrange, swapResults } = useTasks();
+  const members = household?.members ?? [];
+  const alone = members.length === 1;
+  const placed = useTodayLayout(list, arrangement, alone);
   const week = useWeek();
   const actions = useTaskActions(household?.id);
+  const swapActions = useSwapActions(household?.id);
+  const swapReason = useSwapReason();
   const [openTask, setOpenTask] = useState<string | null>(null);
   const openedFrom = useRef<TodayRowRef | null>(null);
 
-  const members = household?.members ?? [];
+  const partnerName = members.find(({ is_me }) => !is_me)?.display_name;
+  // Eş evden ayrılsa da ekrandaki kartta adı durur.
+  const [partner, setPartner] = useState(partnerName);
+  if (partnerName && partnerName !== partner) setPartner(partnerName);
+  const firstRequest = useRef<ComponentRef<typeof Text>>(null);
+
   const byId = new Map(list?.tasks.map((task) => [task.id, task]));
   // Panel açıkken görev silinir ya da diğer kişi tamamlarsa panel kapanır.
   const chosen = openTask ? byId.get(openTask) : undefined;
@@ -55,8 +70,38 @@ export default function TodayScreen() {
   const strip = placed?.game && (
     <WeekStrip week={week.week} error={week.error} onPress={() => router.navigate('/week')} />
   );
-  // İşlerin üstünde en çok bir kart olur; davet kartı varken şerit en alttadır.
-  const stripLast = members.length === 1 || list?.tasks.length === 0;
+  // İşlerin üstünde en çok bir kart olur. Şeridin yeri listeyle birlikte belirlenir: takas isteği
+  // gelince ya da kapanınca satırlar kaymaz.
+  const stripLast = !!placed?.stripLast || list?.tasks.length === 0;
+  // Ekran açıkken ayrılan eşin yerine davet kartı, liste yeniden dizilince gelir.
+  const invites = alone && (!placed || placed.alone);
+
+  const requests = placed?.incoming ?? [];
+  const swapCard = {
+    partner: partner ?? '',
+    today: list?.today ?? '',
+    game: !!placed?.game,
+  };
+
+  const arrived = list?.swaps?.incoming.some(({ id }) => !requests.some((card) => card.id === id));
+  const [result] = swapResults.queue.filter(({ homeId }) => homeId === household?.id);
+  const resultIds = swapResults.queue
+    .filter(({ outcome }) => outcome === result?.outcome)
+    .map(({ id }) => id);
+  /** Listenin dibinde çubuğa ayrılan yer; çubuk kalksa da liste yeniden dizilene kadar kalır. */
+  const [barPlace, setBarPlace] = useState({ arrangement, height: 0 });
+  const barHeight = barPlace.arrangement === arrangement ? barPlace.height : 0;
+  const bar = {
+    onHeight: (height: number) =>
+      setBarPlace({ arrangement, height: Math.max(barHeight, height + spacing.sm) }),
+  };
+  const showRequest = () => {
+    rearrange();
+    setTimeout(() => {
+      const title = firstRequest.current;
+      if (title) AccessibilityInfo.sendAccessibilityEvent(title, 'focus');
+    }, SHEET_CLOSING_MS);
+  };
 
   const closeSheet = () => {
     setOpenTask(null);
@@ -75,15 +120,63 @@ export default function TodayScreen() {
         summary={!showsCard && <AppText variant="captionStrong">{summary}</AppText>}
         emptyBody={t('today.empty.body')}
         card={
-          members.length === 1 && (
+          invites ? (
             <LinkCard
               title={t('today.invite.title')}
               body={t('today.invite.body')}
               onPress={() => router.navigate('/home')}
             />
+          ) : (
+            requests.map((swap, index) => {
+              const state = swapActions.stateOf(swap.id);
+              return (
+                <SwapRequestCard
+                  key={`${arrangement}-${swap.id}`}
+                  {...swapCard}
+                  swap={swap}
+                  state={state}
+                  status={incomingStatus(list?.swaps, swap.id, state)}
+                  titleRef={index === 0 ? firstRequest : undefined}
+                  onAnswer={(answer) => swapActions.answer(swap.id, answer)}
+                />
+              );
+            })
           )
         }
-        end={stripLast && strip}>
+        end={
+          <>
+            {placed?.outgoing.map((swap) => {
+              const state = swapActions.stateOf(swap.id);
+              return (
+                <PendingSwapCard
+                  key={`${arrangement}-${swap.id}`}
+                  {...swapCard}
+                  swap={swap}
+                  state={state}
+                  status={outgoingStatus(list?.swaps, swap.id, state, alone)}
+                  onWithdraw={() => swapActions.answer(swap.id, 'withdraw')}
+                />
+              );
+            })}
+            {stripLast && strip}
+          </>
+        }
+        overlaySpace={barHeight}
+        overlay={
+          arrived ? (
+            <ArrivedBar key={`${arrangement}-arrived`} {...bar} onShow={showRequest} />
+          ) : (
+            result && (
+              <NewsBar
+                key={`${arrangement}-${result.outcome}`}
+                {...bar}
+                message={t(`swap.${result.outcome}`)}
+                action={{ label: t('swap.ok'), onPress: () => swapResults.remove(resultIds) }}
+                onShown={() => swapResults.markSeen(resultIds)}
+              />
+            )
+          )
+        }>
         {(current) => (
           <>
             {!stripLast && strip}
@@ -109,6 +202,7 @@ export default function TodayScreen() {
                           members={members}
                           actions={actions}
                           game={placed?.game ? placed : null}
+                          swapKnown={placed?.swapped.has(task.id)}
                           onOpen={(row) => {
                             openedFrom.current = row;
                             setOpenTask(task.id);
@@ -126,11 +220,22 @@ export default function TodayScreen() {
       {choosable && (
         <TaskSheet
           task={chosen}
-          alone={members.length === 1}
+          alone={alone}
           onComplete={(together) => {
             closeSheet();
             actions.complete(chosen, together);
           }}
+          swap={
+            turnAssignee(chosen)?.is_me === false
+              ? undefined
+              : {
+                  reason: swapReason(chosen),
+                  onPress: () => {
+                    setOpenTask(null);
+                    router.navigate({ pathname: '/swap', params: { from: 'today', id: chosen.id } });
+                  },
+                }
+          }
           onEdit={() => {
             setOpenTask(null);
             router.navigate({ pathname: '/task-form', params: { from: 'today', id: chosen.id } });
@@ -139,6 +244,31 @@ export default function TodayScreen() {
         />
       )}
     </>
+  );
+}
+
+/** Ekran açıkken gelen takas isteği. "Göster" kartı getirir ve ekranı başa kaydırır. */
+function ArrivedBar({
+  onShow,
+  onHeight,
+}: {
+  onShow: () => void;
+  onHeight: (height: number) => void;
+}) {
+  const { t } = useTranslation();
+  const scrollToStart = useScrollToStart();
+  return (
+    <NewsBar
+      message={t('swap.arrived')}
+      action={{
+        label: t('swap.show'),
+        onPress: () => {
+          onShow();
+          scrollToStart();
+        },
+      }}
+      onHeight={onHeight}
+    />
   );
 }
 

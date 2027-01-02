@@ -11,17 +11,21 @@ import { Logo } from './logo';
 
 const MARK = 16;
 
-/** Listelerde sorumlunun adı: "Sen", diğer kişinin adı ya da "Birlikte" */
+/** Listelerde sorumlunun adı: "Sen", diğer kişinin adı ya da "Birlikte"; takaslı seferde "Sen (takas)" */
 export function useAssigneeName() {
   const { t } = useTranslation();
-  return (assignee: Person | null) =>
-    assignee?.is_me
+  return (assignee: Person | null, swapped = false) => {
+    const who = assignee?.is_me
       ? t('task.assignee.you')
       : (assignee?.display_name ?? t('task.assignee.together'));
+    return swapped ? t('task.assignee.swapped', { who }) : who;
+  };
 }
 
 type AssigneeLineProps = {
   assignee: Person | null;
+  /** Bu sefer takasla el değiştirdi. */
+  swapped?: boolean;
   members: Household['members'];
   /** Satırda yanındaki öğelerin yeri ve satırın yazı sınırı */
   besideWidth?: number;
@@ -31,11 +35,12 @@ type AssigneeLineProps = {
 /** Sorumlu işareti ve adı. Evi kuran mercan, katılan mavi yarım daire; "Birlikte" tam logo. */
 export function AssigneeLine({
   assignee,
+  swapped,
   members,
   besideWidth = 0,
   maxScale,
 }: AssigneeLineProps) {
-  const name = useAssigneeName()(assignee);
+  const name = useAssigneeName()(assignee, swapped);
   const founder = assignee?.member_id === members[0]?.member_id;
   return (
     <View style={styles.line}>

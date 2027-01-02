@@ -8,7 +8,7 @@ Ekran tek soruya cevap verir: bugün ne kaldı? Daireye bir dokunuş işi tamaml
 1. Başlık satırı: solda `tab.today` (`title`), sağda metin düğmesi `task.add`. Yan yana sığmazsa düğme alt satıra iner.
 2. Altında sunucunun verdiği gün (`textMuted`): "26 Aralık Cumartesi" / "Saturday, December 26". Onun altında, iş varsa `today.remaining` (`captionStrong`); gecikenleri ve bugünün işlerini sayar, "Gerektiğinde" sayılmaz.
 3. Mesaj kutusu yeri
-4. Davet kartı, yalnızca tek üyeliyken: `LinkCard`, `today.invite.title`, `today.invite.body`. Dokununca "Ev" sekmesi açılır (H8.1). Ekranda takas kartı varken diğer kişi ayrılırsa liste yeniden kurulunca gelir.
+4. Davet kartı, yalnızca tek üyeliyken: `LinkCard`, `today.invite.title`, `today.invite.body`. Dokununca "Ev" sekmesi açılır (H8.1). Ekran açıkken diğer kişi ayrılırsa liste yeniden kurulunca gelir.
    İki üyede bekleyen takas isteği varsa aynı yerde karşılama kartı (`gorev-takasi.md`).
 5. Durum kartı ya da bölümler. Sıra: `today.section.overdue`, `today.section.due`, `today.section.asNeeded`, `today.section.done`. Boş bölümün başlığı da görünmez.
 6. Kişinin kendi gönderdiği, yanıt bekleyen takas (`gorev-takasi.md`)
@@ -117,7 +117,7 @@ Hepsi boş durum kartıdır (`ortak-bilesenler.md`).
 | E8, E9, E17, E18 (takas) | `gorev-takasi.md` | |
 
 ## Ekran okuyucu
-- Sıra: başlık, ekle, gün, kalan iş, mesaj, haber çubuğu, davet ya da karşılama kartı, bölümler, bekleyen takas. Bölüm adları başlık rolündedir.
+- Sıra: başlık, ekle, gün, kalan iş, mesaj, davet ya da karşılama kartı, bölümler, bekleyen takas, en sonda haber çubuğu. Bölüm adları başlık rolündedir.
 - Daire: `checkbox`, `accessibilityState={{ checked, busy }}`, etiketi `task.completeLabel`, ipucu ön seçimin metni.
 - Satırın ortası: düğme; etiket başlık, sorumlu ve varsa düştüğü gün. "⋯" gizlenir, çünkü aynı paneli açar.
 - Tamamlanan satırın ortası düz metindir: başlık, kimin yaptığı ve oyun açıksa puan ("Çöpü çıkar, İkinci yaptı, 5 puan"); görünen puan ayrıca okunmaz. Teşekkür düğmesi `thanks.actionLabel`; gönderirken `thanks.sending`, bitince `thanks.sent` duyurulur ve odak satırda kalır. Teşekkür almak duyurulmaz.

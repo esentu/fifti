@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
 import { useTranslation } from '@/i18n';
-import type { Task } from '@/lib/tasks';
+import { turnAssignee, type Task } from '@/lib/tasks';
 import { spacing } from '@/theme';
 
 import { AppText } from './app-text';
@@ -13,14 +13,16 @@ type TaskSheetProps = {
   /** Evde tek kişi var; "Birlikte yaptık" kapalıdır (H11.4). */
   alone: boolean;
   onComplete: (together: boolean) => void;
+  /** Verilirse takas önerilebilir; `reason` doluysa düğme kapalıdır ve nedeni yazar. */
+  swap?: { reason: string | null; onPress: () => void };
   onEdit: () => void;
   onClose: () => void;
 };
 
 /** Görevi kimin yaptığını seçme ve düzenlemeye geçiş */
-export function TaskSheet({ task, alone, onComplete, onEdit, onClose }: TaskSheetProps) {
+export function TaskSheet({ task, alone, onComplete, swap, onEdit, onClose }: TaskSheetProps) {
   const { t } = useTranslation();
-  const preselected = !alone && !task.assignee;
+  const preselected = !alone && !turnAssignee(task);
   const choice = (together: boolean) => (
     <Button
       kind={together === preselected ? 'primary' : 'secondary'}
@@ -41,6 +43,22 @@ export function TaskSheet({ task, alone, onComplete, onEdit, onClose }: TaskShee
           </AppText>
         )}
       </View>
+      {swap && (
+        <View>
+          <Button
+            kind="text"
+            label={t('swap.action')}
+            hint={swap.reason ?? undefined}
+            disabled={!!swap.reason}
+            onPress={swap.onPress}
+          />
+          {swap.reason && (
+            <AppText variant="caption" color="textMuted" style={{ textAlign: 'center' }}>
+              {swap.reason}
+            </AppText>
+          )}
+        </View>
+      )}
       <Button kind="text" label={t('task.edit')} onPress={onEdit} />
       <Button kind="text" label={t('common.cancel')} onPress={onClose} />
     </BottomSheet>

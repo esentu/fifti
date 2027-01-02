@@ -226,7 +226,8 @@
       "together": "Birlikte",
       "me": "Ben",
       "you": "Sen",
-      "togetherLater": "İkinci kişi katılınca ikinizin olur."
+      "togetherLater": "İkinci kişi katılınca ikinizin olur.",
+      "swapped": "%{who} (takas)"
     },
     "difficulty": {
       "easy": "Kolay",
@@ -269,6 +270,70 @@
       "title": "Son tamamlama",
       "none": "Henüz tamamlanmadı.",
       "expired": "24 saatten uzun oldu, artık geri alınamaz."
+    }
+  },
+  "swap": {
+    "action": "Takas öner",
+    "title": "Takas öner",
+    "subtitle": "Bu işi, diğer kişinin bir işiyle bir seferliğine değiştirebilirsin.",
+    "yours": "Senin işin",
+    "pick": "Hangi işle değişsin?",
+    "empty": {
+      "title": "Şu an değişilecek iş yok",
+      "body": "Diğer kişinin takasa uygun bir işi olunca burada görünür."
+    },
+    "summary": "Takasın özeti",
+    "you": "Sen yapacaksın",
+    "other": "%{name} yapacak",
+    "difficulty": "%{difficulty}, %{points}",
+    "once": "Yalnızca bu sefer için geçerli; görevlerin sorumlusu değişmez. Kalıcı değişiklik için görevi düzenle.",
+    "onceShort": "Yalnızca bu sefer için.",
+    "seen": "%{name} isteği Fifti'yi açınca görür.",
+    "lastDay": "Yanıt için son gün: %{date}.",
+    "lastDayHint": "Sonra kendiliğinden kapanır.",
+    "left": {
+      "one": "Bu hafta %{count} takas hakkın var",
+      "other": "Bu hafta %{count} takas hakkın var"
+    },
+    "leftHint": "Gönderilen her istek bir hak kullanır, geri çeksen de.",
+    "send": "İsteği gönder",
+    "sending": "İstek gönderiliyor",
+    "sent": "İstek gönderildi. Yanıt gelene kadar Bugün ekranının altında durur.",
+    "request": "Takas isteği",
+    "accept": "Kabul et",
+    "accepting": "Takas kabul ediliyor",
+    "decline": "Bu sefer olmasın",
+    "declining": "Yanıtın gönderiliyor",
+    "buttonLabel": "%{action}: %{mine}, %{theirs}",
+    "accepted": "Takas tamam. İki iş bu seferlik yer değiştirdi.",
+    "declined": "Tamam, görevler olduğu gibi kaldı.",
+    "closed": "Bu istek kapandı. Görevler olduğu gibi kaldı.",
+    "failed": "Takas bu sefer olmadı.",
+    "arrived": "Takas isteği geldi",
+    "show": "Göster",
+    "ok": "Tamam",
+    "tabLabel": "%{tab}, takas isteği var",
+    "pending": "Yanıt bekleyen takas",
+    "withdraw": "İsteği geri çek",
+    "withdrawing": "İstek geri çekiliyor",
+    "withdrawn": "İstek geri çekildi.",
+    "form": {
+      "title": "Takas",
+      "body": "Bu sefer yapamayacaksan diğer kişinin bir işiyle değiştirebilirsin.",
+      "mine": "Bu seferi takasla sende.",
+      "theirs": "%{name} bu seferi takasla aldı.",
+      "returns": "Sonraki seferde eski hâline döner.",
+      "pendingHint": "Tekrarı, günü, sorumlusu ya da zorluğu değişirse istek kapanır."
+    },
+    "reason": {
+      "single": "İkinci kişi katılınca kullanabilirsin.",
+      "together": "Bu iş zaten ikinizin.",
+      "asNeeded": "Belirli bir günü olmadığı için takas edilemez.",
+      "overdue": "Günü geçtiği için takas edilemez. Diğer kişi yine tamamlayabilir.",
+      "pending": "Bu iş yanıt bekleyen bir takasta.",
+      "swapped": "Bu seferi zaten takas edildi.",
+      "unknown": "Takas bilgisi şu an alınamadı.",
+      "unsaved": "Önce değişikliklerini kaydet."
     }
   },
   "taskDelete": {
@@ -366,7 +431,9 @@
     "memberLeft": "Diğer kişi evden ayrılmış. Seçimini kontrol et.",
     "undoExpired": "Bu iş tamamlanalı 24 saatten uzun oldu, artık geri alınamaz.",
     "lastMember": "Evde artık yalnızca sen varsın. Çıkmak istersen evi silebilirsin.",
-    "expenseDeleted": "Bu gider silinmiş."
+    "expenseDeleted": "Bu gider silinmiş.",
+    "swapLimit": "Bu hafta 2 takas açtın. Pazartesi yeniden açabilirsin.",
+    "swapChanged": "Bu takas artık geçerli değil. Liste yenilendi."
   },
   "homeLeave": {
     "action": "Evden ayrıl",

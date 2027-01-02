@@ -6,7 +6,7 @@ import { useTranslation } from '@/i18n';
 import { useFormatDay } from '@/i18n/use-format-day';
 import { usePoints } from '@/i18n/use-points';
 import type { Household } from '@/lib/household';
-import { gameOf, type Task } from '@/lib/tasks';
+import { gameOf, turnAssignee, type Task } from '@/lib/tasks';
 import { LARGE_TEXT, size, spacing, typography, useColors } from '@/theme';
 import { textWidth } from '@/theme/fit-words';
 
@@ -27,6 +27,8 @@ type TodayRowProps = {
    * yalnızca bunlarda açılır, sonradan gelen satırı büyütmez.
    */
   game?: { known: ReadonlySet<string> } | null;
+  /** Liste dizilirken takas edilmişti. Sonradan edilenin "(takas)" yazısı satırı uzatamaz. */
+  swapKnown?: boolean;
   /** Paneli açar; `row`, panel kapanınca ekran okuyucu odağının döneceği yerdir. */
   onOpen: (row: TodayRowRef) => void;
 };
@@ -34,15 +36,27 @@ type TodayRowProps = {
 export type TodayRowRef = RefObject<ComponentRef<typeof View> | null>;
 
 /** "Bugün" satırı: daire tamamlar, orta kısım ve "⋯" paneli açar (docs/design/bugun.md). */
-export function TodayRow({ task, members, actions, game = null, onOpen }: TodayRowProps) {
+export function TodayRow({ task, members, actions, game = null, swapKnown = true, onOpen }: TodayRowProps) {
   const { t } = useTranslation();
   const colors = useColors();
   const formatDay = useFormatDay();
   const points = usePoints();
-  const { fontScale } = useWindowDimensions();
+  const { fontScale, width } = useWindowDimensions();
   const largeText = fontScale > LARGE_TEXT;
   const middle = useRef<ComponentRef<typeof View>>(null);
-  const assignee = useAssigneeName()(task.assignee);
+  const person = turnAssignee(task);
+  const swapped = !!task.turn?.swapped;
+  const assignee = useAssigneeName()(person, swapped);
+  /** Takas yazısı gizli ölçülür; ayrılan yere sığdığı görülen hâli */
+  const [fitting, setFitting] = useState('');
+  const swapText = [assignee, width, fontScale].join('|');
+  const showsSwap = swapped && (swapKnown || fitting === swapText);
+  const detailHeights = useRef({ place: 0, trial: 0 });
+  const measure = (part: 'place' | 'trial', height: number) => {
+    detailHeights.current[part] = height;
+    const { place, trial } = detailHeights.current;
+    if (trial > 0 && trial <= place) setFitting(swapText);
+  };
   const partner = members.find(({ is_me }) => !is_me);
   // Tamamlanınca satır kısalmaz; alttaki satırlar parmağın altından kaymaz.
   const [pendingHeight, setPendingHeight] = useState(0);
@@ -54,7 +68,7 @@ export function TodayRow({ task, members, actions, game = null, onOpen }: TodayR
   const state = actions.completeState(task);
   const busy = state?.status === 'busy' && !done;
   const locked = done || busy || state?.status === 'filled';
-  const together = members.length > 1 && !task.assignee;
+  const together = members.length > 1 && !person;
   const dueOn =
     task.status === 'overdue' &&
     task.due_on &&
@@ -149,10 +163,14 @@ export function TodayRow({ task, members, actions, game = null, onOpen }: TodayR
             <AppText variant="label" besideWidth={besideTitle}>
               {task.title}
             </AppText>
-            <View style={styles.details}>
+            <View
+              testID="row-details"
+              onLayout={({ nativeEvent }) => measure('place', nativeEvent.layout.height)}
+              style={styles.details}>
               <View style={styles.detail}>
                 <AssigneeLine
-                  assignee={task.assignee}
+                  assignee={person}
+                  swapped={showsSwap}
                   members={members}
                   besideWidth={besideTitle}
                   maxScale={detailScale}
@@ -179,6 +197,30 @@ export function TodayRow({ task, members, actions, game = null, onOpen }: TodayR
                     maxFontSizeMultiplier={detailScale}>
                     {t('task.done.other', { name: partner.display_name })}
                   </AppText>
+                </View>
+              )}
+              {swapped && !showsSwap && (
+                <View
+                  testID="row-swap-trial"
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  onLayout={({ nativeEvent }) => measure('trial', nativeEvent.layout.height)}
+                  style={[styles.detail, styles.hidden, styles.trial]}>
+                  <AssigneeLine
+                    assignee={person}
+                    swapped
+                    members={members}
+                    besideWidth={besideTitle}
+                    maxScale={detailScale}
+                  />
+                  {dueOn && (
+                    <AppText
+                      variant="caption"
+                      besideWidth={besideTitle}
+                      maxFontSizeMultiplier={detailScale}>
+                      {dueOn}
+                    </AppText>
+                  )}
                 </View>
               )}
             </View>
@@ -277,6 +319,7 @@ const styles = StyleSheet.create({
   details: { flexDirection: 'row', overflow: 'hidden' },
   detail: { width: '100%', flexShrink: 0, gap: spacing.xs },
   hidden: { opacity: 0 },
+  trial: { position: 'absolute', top: 0, left: 0 },
   more: {
     minWidth: size.touchTarget,
     minHeight: size.touchTarget,

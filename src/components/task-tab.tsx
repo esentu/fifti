@@ -29,6 +29,9 @@ type TaskTabProps = {
   card?: ReactNode;
   /** Liste geldikten sonra en altta duran kart */
   end?: ReactNode;
+  /** Ekranın dibinde sabit duran çubuk ve içeriğin dibinde ona ayrılan boşluk */
+  overlay?: ReactNode;
+  overlaySpace?: number;
   /** Evde hiç görev yokken */
   emptyBody: string;
   /** Yalnızca görev varken çizilir. */
@@ -43,6 +46,8 @@ export function TaskTab({
   summary,
   card,
   end,
+  overlay,
+  overlaySpace,
   emptyBody,
   children,
 }: TaskTabProps) {
@@ -67,6 +72,8 @@ export function TaskTab({
   return (
     <Screen
       onTouch={tasks.touch}
+      overlay={overlay}
+      overlaySpace={overlaySpace}
       refreshControl={
         <HomeRefreshControl home={{ pulling: home.pulling || tasks.pulling, refresh }} />
       }>
@@ -113,6 +120,19 @@ function NoticeBox({ notice, today }: { notice: TaskNotice; today: LocalDate }) 
   if (notice.kind === 'memberLeft') return <MessageBox message={t('error.memberLeft')} />;
   if (notice.kind === 'gameOff') return <MessageBox tone="info" message={t('week.gameOff')} />;
   if (notice.kind === 'deleted') return <MessageBox tone="info" message={t('taskDelete.done')} />;
+
+  if (notice.kind === 'swapSent' || notice.kind === 'swapChanged') {
+    const sent = notice.kind === 'swapSent';
+    return (
+      <MessageBox
+        tone={sent ? 'info' : 'error'}
+        message={t(sent ? 'swap.sent' : 'error.swapChanged')}
+      />
+    );
+  }
+  if (notice.kind === 'swapResult') {
+    return <MessageBox tone="info" message={t(`swap.${notice.outcome}`)} />;
+  }
 
   const added = notice.kind === 'added';
   const day = upcomingDay(notice.task);

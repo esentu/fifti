@@ -6,6 +6,7 @@ import {
   type RequestFailure,
 } from './call-function';
 import type { LocalDate } from './local-date';
+import type { Swaps } from './swaps';
 import { normalizeName } from './validation';
 
 // Sözleşme: docs/api/gorev-fonksiyonlari.md
@@ -39,6 +40,18 @@ export type CompletionGame = {
   thanks: 'available' | 'sent' | 'received' | null;
 };
 
+/** Görevin sıradaki seferi. Takas yalnızca bunu değiştirir (docs/api/takas-fonksiyonlari.md). */
+export type Turn = {
+  /** "Gerektiğinde"de null */
+  day: LocalDate | null;
+  /** Bu seferin sorumlusu; takas yoksa görevin sorumlusuyla aynıdır. */
+  assignee: Person | null;
+  /** Bu sefer takasla el değiştirdi. */
+  swapped: boolean;
+  /** Bu seferin neden takas edilemeyeceği (H33.2); null: edilebilir */
+  swap_obstacle: 'together' | 'as_needed' | 'overdue' | 'pending' | 'swapped' | null;
+};
+
 export type Task = {
   id: string;
   title: string;
@@ -48,8 +61,10 @@ export type Task = {
   weekday: number | null;
   /** 1-31; yalnızca ayda birde */
   month_day: number | null;
-  /** null: "Birlikte" */
+  /** Kalıcı sorumlu, yalnızca görev formunda; listelerde `turnAssignee`. null: "Birlikte" */
   assignee: Person | null;
+  /** Takası tanımayan eski sunucuda yoktur. */
+  turn?: Turn;
   status: 'overdue' | 'due' | 'as_needed' | 'done' | 'upcoming';
   /** Bekleyen işin günü; yalnızca `overdue` ve `due` */
   due_on: LocalDate | null;
@@ -69,6 +84,8 @@ export type TaskList = {
   /** ISO 8601, UTC */
   day_ends_at: string;
   tasks: Task[];
+  /** Takas bilgisi alınamadıysa yoktur. */
+  swaps?: Swaps;
 };
 
 /** Formdan gönderilen bilgiler */
@@ -192,6 +209,10 @@ export function matchesDraft(task: Task, draft: TaskDraft): boolean {
     (task.assignee?.member_id ?? null) === args.p_assignee_member_id
   );
 }
+
+/** Sıradaki seferin sorumlusu. null: "Birlikte" */
+export const turnAssignee = ({ turn, assignee }: Task): Person | null =>
+  turn ? turn.assignee : assignee;
 
 /** Sıradaki gün; eklemeden sonraki ilk gün de budur. "Gerektiğinde" görevde null. */
 export const upcomingDay = (task: Task): LocalDate | null => task.due_on ?? task.next_on;

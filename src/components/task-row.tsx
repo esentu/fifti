@@ -5,7 +5,7 @@ import { useFormatDay } from '@/i18n/use-format-day';
 import { WEEKDAYS } from '@/i18n/weekdays';
 import type { Household } from '@/lib/household';
 import type { LocalDate } from '@/lib/local-date';
-import { upcomingDay, type Task } from '@/lib/tasks';
+import { turnAssignee, upcomingDay, type Task } from '@/lib/tasks';
 import { size, spacing } from '@/theme';
 
 import { AppText, useDetailScale } from './app-text';
@@ -25,7 +25,8 @@ export function TaskRow({ task, today, members, onPress }: TaskRowProps) {
   const detailScale = useDetailScale()(task.title, ARROW_SPACE);
   const repeat = useRepeatText()(task);
   const formatDay = useFormatDay();
-  const assignee = useAssigneeName()(task.assignee);
+  const swapped = !!task.turn?.swapped;
+  const assignee = useAssigneeName()(turnAssignee(task), swapped);
   const day = upcomingDay(task);
   const dayText =
     day &&
@@ -50,7 +51,8 @@ export function TaskRow({ task, today, members, onPress }: TaskRowProps) {
           {repeat}
         </AppText>
         <AssigneeLine
-          assignee={task.assignee}
+          assignee={turnAssignee(task)}
+          swapped={swapped}
           members={members}
           besideWidth={ARROW_SPACE}
           maxScale={detailScale}
