@@ -713,6 +713,21 @@ describe('büyük yazı ve dar telefon (#136)', () => {
     expect(within(scroll).queryByRole('button')).toBeNull();
     expect(within(bar()!).getByRole('button', { name: en.swap.ok })).toBeTruthy();
   });
+
+  test.each([
+    ['gelen istek', canAsks],
+    ['gönderilen istek', adaAsks],
+  ])('kart: kabul cümlesinin yeri açıkken de ayrılır (%s)', async (_name, ask) => {
+    await openToday({ before: () => void ask() });
+    const card = within(screen.getByTestId('swap-card'));
+    expect(card.queryByText(tr.swap.accepted)).toBeNull();
+    const layer = card.getByText(tr.swap.accepted, hidden).parent!;
+    expect(flat(layer)).toMatchObject({ width: '100%', flexShrink: 0, opacity: 0 });
+    // Düğmelerle yan yanadır: yükseklik ikisinden uzun olanınkidir.
+    expect(flat(layer.parent!).flexDirection).toBe('row');
+    const action = ask === canAsks ? tr.swap.accept : tr.swap.withdraw;
+    expect(within(layer.parent as typeof layer).getByText(action)).toBeTruthy();
+  });
 });
 
 describe('gönderen', () => {

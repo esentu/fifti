@@ -79,7 +79,22 @@ function SwapCardFrame({ title, titleRef, status, state, pair, children }: Frame
         {title}
       </AppText>
       {(status === 'open' || status === 'accepted') && pair}
-      {status === 'open' ? children : <AppText>{t(RESULTS[status])}</AppText>}
+      {status === 'open' ? (
+        <View style={styles.layers}>
+          <View style={[styles.layer, styles.answer]}>{children}</View>
+          {/* Kabul cümlesi büyük yazıda düğmelerden uzun olabilir; yeri baştan ayrılır. Öbür sonuçlarda
+              ikili de kalktığı için yer yeter. */}
+          <View
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            pointerEvents="none"
+            style={[styles.layer, styles.hidden]}>
+            <AppText>{t(RESULTS.accepted)}</AppText>
+          </View>
+        </View>
+      ) : (
+        <AppText>{t(RESULTS[status])}</AppText>
+      )}
     </View>
   );
 }
@@ -126,8 +141,8 @@ export function SwapRequestCard({
       state={state}
       pair={pairOf(card)}>
       {/* Hata, notun yerine yazılır; yeri baştan ayrılır ki düğmeler parmağın altından kaymasın. */}
-      <View style={styles.note}>
-        <View style={styles.noteText}>
+      <View style={styles.layers}>
+        <View style={styles.layer}>
           {failure ? (
             <AppText variant="caption" color="danger" accessibilityLiveRegion="polite">
               {t(`error.${failure}`)}
@@ -146,7 +161,7 @@ export function SwapRequestCard({
         <View
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={[styles.noteText, styles.hidden]}>
+          style={[styles.layer, styles.hidden]}>
           <AppText variant="caption">{t('swap.onceShort')}</AppText>
           <AppText variant="caption">
             {t('swap.lastDay', { date: formatDay(swap.expires_on, today) })}
@@ -157,7 +172,7 @@ export function SwapRequestCard({
             key={error}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
-            style={[styles.noteText, styles.hidden]}>
+            style={[styles.layer, styles.hidden]}>
             <AppText variant="caption">{t(`error.${error}`)}</AppText>
           </View>
         ))}
@@ -213,16 +228,20 @@ export function PendingSwapCard({
   );
 }
 
+/** Karttaki parçaların arası */
+const GAP = spacing.sm + spacing.xs;
+
 const styles = StyleSheet.create({
   card: {
     padding: spacing.md,
-    gap: spacing.sm + spacing.xs,
+    gap: GAP,
     borderRadius: radius.lg,
     borderWidth: size.outline,
   },
   // Yan yana durur, yalnızca ilki görünür; yükseklik en yükseğininkidir.
-  note: { flexDirection: 'row', overflow: 'hidden' },
-  noteText: { width: '100%', flexShrink: 0 },
+  layers: { flexDirection: 'row', overflow: 'hidden' },
+  layer: { width: '100%', flexShrink: 0 },
+  answer: { gap: GAP },
   hidden: { opacity: 0 },
   buttons: { gap: spacing.sm },
 });
