@@ -172,7 +172,11 @@ export function Screen({
           pointerEvents="box-none"
           style={[
             styles.overlay,
-            { paddingLeft: insets.left + spacing.md, paddingRight: insets.right + spacing.md },
+            {
+              top: insets.top + spacing.sm,
+              paddingLeft: insets.left + spacing.md,
+              paddingRight: insets.right + spacing.md,
+            },
           ]}>
           <RevealContext value={revealing}>{overlay}</RevealContext>
         </View>
@@ -223,6 +227,14 @@ const styles = StyleSheet.create({
   centered: { justifyContent: 'center' },
   footer: { alignItems: 'center', paddingTop: spacing.md, borderTopWidth: size.outline },
   footerColumn: { width: '100%', maxWidth: size.contentMaxWidth, gap: spacing.md },
-  overlay: { position: 'absolute', left: 0, right: 0, bottom: spacing.sm, alignItems: 'center' },
+  // Üstten de sınırlıdır: uzun çubuk saatin altına girmez.
+  overlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: spacing.sm,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+  },
   column: { width: '100%', maxWidth: size.contentMaxWidth, gap: spacing.lg },
 });

@@ -681,6 +681,40 @@ describe('satırlar kaymaz', () => {
   });
 });
 
+describe('büyük yazı ve dar telefon (#136)', () => {
+  const resize = (fontScale: number, width = 320) =>
+    act(async () => Dimensions.set({ window: { width, height: 568, scale: 2, fontScale } } as never));
+  const flat = ({ props }: { props: { style?: object } }) => StyleSheet.flatten(props.style) as Record<string, unknown>;
+
+  test('çubuk: çok satırda dikey boşluk var, tek satırda yükseklik aynı', async () => {
+    await resize(1, 375);
+    await openToday();
+    await arriveWhileOpen();
+    const text = flat(within(bar()!).getByText(tr.swap.arrived)) as { paddingVertical: number; lineHeight: number };
+    expect(text.paddingVertical).toBe(8);
+    expect(text.lineHeight + 2 * text.paddingVertical).toBeLessThanOrEqual(44);
+    expect(flat(bar()!)).toMatchObject({ minHeight: 52 });
+    expect(flat(bar()!).paddingVertical).toBeUndefined();
+  });
+
+  test('çubuk: en büyük yazıda yüksekliği sınırlıdır, metin kayar, düğme dışarıda kalır', async () => {
+    setLanguage('en');
+    await resize(3.1);
+    await openToday({ texts: en, before: () => void adaAsks() });
+    await fireEvent(screen.getByRole('header', { name: en.tab.today }), 'touchStart');
+    server.closeSwap(server.swaps[0], 'accepted');
+    await news();
+    expect(flat(bar()!)).toMatchObject({ maxHeight: '50%', paddingVertical: 8 });
+    // Yüzde, güvenli alanın altından başlayan kapsayıcıya göredir.
+    expect(flat(bar()!.parent!)).toMatchObject({ position: 'absolute', top: expect.any(Number), bottom: 8 });
+    const [scroll] = bar()!.queryAll(({ type }) => type === 'RCTScrollView');
+    const text = within(scroll).getByText(en.swap.accepted);
+    expect(text.props.numberOfLines).toBeUndefined();
+    expect(within(scroll).queryByRole('button')).toBeNull();
+    expect(within(bar()!).getByRole('button', { name: en.swap.ok })).toBeTruthy();
+  });
+});
+
 describe('gönderen', () => {
   test('sonuç ekran açıkken çubukta, kartta da yazar; bir kez duyurulur ve görüldü sayılır', async () => {
     await openToday({ before: () => void adaAsks() });
